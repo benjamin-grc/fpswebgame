@@ -22,7 +22,7 @@ bots.forEach((b,i)=>{const s=SITES[1];b.spawn(s.x+cos(i*1.7)*(5+i%3*3),s.z+sin(i
 for(const b of bots)b.mk0=b.mk.material;
 $('play').disabled=false;$('play').textContent='Dernier debout';
 const go=m=>{for(const b of bots)delete b.think;start(m)};$('play').onclick=()=>go('loot');$('conq').onclick=()=>go('conquest');$('range').onclick=()=>go('range');$('res').onclick=()=>{A.init();resume()};
-window.__g={hurt,MC,quality,get SV(){return SV},lean,castWorld,hitR,bullet,useMap,MA,MB,get blds(){return blds},H,blk,swap,plates,props,slo,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
+window.__g={zoomR,TIRS,get TIR(){return TIR},set TIR(v){TIR=v},hurt,MC,quality,get SV(){return SV},lean,castWorld,hitR,bullet,useMap,MA,MB,get blds(){return blds},H,blk,swap,plates,props,slo,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
 useMap(cfg.map?MB:MC);nav();quality();loadSurv();
 for(const e of document.querySelectorAll('input[name=map]')){e.checked=+e.value===+cfg.map;e.onchange=()=>{cfg.map=+e.value;try{localStorage.setItem('ldr',JSON.stringify(cfg))}catch(_){}if(state!=='pause'){useMap(cfg.map?MB:MC);nav()}}}
 flags.forEach(f=>f.g.visible=false);

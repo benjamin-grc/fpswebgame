@@ -27,7 +27,7 @@ function pads(dt){
  if(hit('opt')){pause();return}
  /* déplacement et visée */
  inp.jx=mx*mm;inp.jy=-my*mm;pad.act=lm>0;
- const zoomed=w_().scope&&me.ads>.5;if(hit('l3'))pad.sp=!pad.sp;if(-my*mm<.45||now[PB.l2]||me.cr)pad.sp=false;key.ShiftLeft=zoomed?now[PB.l3]:pad.sp?1:0;
+ const zoomed=me.ads>.5&&!w_().melee;if(hit('l3'))pad.sp=!pad.sp;if(-my*mm<.45||now[PB.l2]||me.cr)pad.sp=false;key.ShiftLeft=zoomed?now[PB.l3]:pad.sp?1:0;
  const fr=assist(dt);
  if(lm>0&&!me.dead){pad.edge=lm>.96&&me.ads<.3?min(1,pad.edge+dt*3.2):0;const v=lm**1.75*cfg.pad*fr*lerp(1,w_().scope?1:.72,me.ads)*dt/(.0021*cfg.sens);look(lx*v*(205+pad.edge*120)*deg,ly*v*135*deg)}else pad.edge=0;
  /* actions */

@@ -2,6 +2,7 @@
 import {chromium} from 'playwright';
 import {readFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {DUEL} from './duel.mjs';
 const root = new URL('..', import.meta.url), rd = p => readFileSync(new URL(p, root), 'utf8');
 const html = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width"><style>[hidden]{display:none!important}body{margin:0}</style></head><body>' + rd('dist/index.html') + '</body></html>';
 const out = new URL('tests/captures/', root);
@@ -50,10 +51,10 @@ await run(60, 'g.inp.fire=false'); assert.ok(await ev('Math.abs(__g.gun.x.x)<.00
 await run(80, "g.inp.ads=false;g.press('KeyT')"); await snap('11-chargeur');
 await run(40, 'const b=g.blds[0];g.me.p.set(b.x,0,b.z);g.me.yaw=0;g.me.pitch=0'); await run(25, 'g.me.p.z-=2.2'); console.log('mur', await ev('__g.gun.col.toFixed(2)'), 'toit', await ev('__g.me.indoor.toFixed(2)')); await snap('12-mur');
 await go('range'); await run(50, 'g.me.p.z=83'); await run(70, "g.press('Digit1');g.inp.ads=true");
-const just = await ev(`(()=>{const g=__g,m=g.me,b=g.bots[9];let n=0;for(let i=0;i<8;i++){b.hp=1e4;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`);
+const just = await ev(`(()=>{const g=__g,m=g.me,b=g.bots[9];let n=0;for(let i=0;i<8;i++){b.hp=1e4;g.gun.arm=1;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`);
 console.log('justesse à 47 m :', just, '/ 8'); assert.ok(just >= 6, 'la visée ne tombe pas juste');
 // impacts : l'acier sonne, l'ennemi encaisse puis tombe, le mur cède
-const aim = `const at=(x,y,z)=>{const c=g.cam.position;m.yaw=Math.atan2(-(x-c.x),-(z-c.z));m.pitch=Math.atan2(y-c.y,Math.hypot(x-c.x,z-c.z))};const shot=n=>{g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let i=0;i<n;i++)g.step(1/60)}`;
+const aim = `const at=(x,y,z)=>{g.gun.po=0;g.gun.arm=1;const c=g.cam.position;m.yaw=Math.atan2(-(x-c.x),-(z-c.z));m.pitch=Math.atan2(y-c.y,Math.hypot(x-c.x,z-c.z))};const shot=n=>{g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let i=0;i<n;i++)g.step(1/60)}`;
 await go('range'); await run(60, "g.inp.ads=true"); await run(30);
 assert.ok(await ev(`(()=>{const g=__g,m=g.me;${aim};const p=g.plates[2];at(p.x,p.y,p.z);shot(12);g.draw();return p.f>0||Math.abs(p.s.x)>.01})()`), 'acier muet'); await snap('13-acier');
 for (const [n, dy, nm] of [[6, 1.2, 'corps'], [6, 1.66, 'tete']]) {
@@ -82,9 +83,14 @@ const z0 = await ev('__g.me.yaw=0,__g.me.p.z'); await ev('P.axes[1]=-1;bt(10,1);
 await ev('P.axes[1]=0;__g.me.p.z=83;__g.me.vel.set(0,0,0);__g.me.yaw=0;pr(40);bt(6,1);pr(40);bt(7,1);pr(20);bt(7,0);pr(5)');
 assert.ok(await ev('__g.me.ads') === 1); assert.ok(await ev('__g.me.am[0].m') < 30, 'R2 ne tire pas'); assert.ok(await ev('P.vibrationActuator.n') > 2, 'pas de vibration');
 await ev('bt(6,0);bt(2,1);pr(3);bt(2,0);pr(200)'); assert.equal(await ev('__g.me.am[0].m'), 31);
-// ralentissement près d'une cible
+// ralentissement près d'une cible, au niveau de difficulté le plus doux
+await ev('__g.TIR=__g.TIRS[0]');
 const slowT = await ev(`(()=>{const m=__g.me,b=__g.bots[6];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`);
 assert.ok(slowT[0] < slowT[1] * .85, 'aide à la visée sans effet ' + slowT);
+await ev('__g.TIR=__g.TIRS[2]');
+// L3 retient le souffle en visée, même sans lunette
+const br = await ev(`(()=>{const m=__g.me;m.wi=0;m.breath=1;m.rel=0;m.sw=0;m.vel.set(0,0,0);bt(6,1);pr(50);bt(10,1);pr(70);const a=m.breath,b=__g.gun.br;bt(10,0);bt(6,0);pr(40);return [a,b].map(v=>+v.toFixed(2))})()`);
+assert.ok(br[0] < .85 && br[1] < .4, 'L3 ne retient pas le souffle ' + br);
 await ev('bt(9,1);pr(2);bt(9,0);pr(2)'); assert.equal(await ev('__g.state'), 'pause'); await snap('08-manette');
 await ev('bt(0,1);pr(2);bt(0,0);pr(2)'); assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
 await ev('navigator.getGamepads=()=>[];pr(1)'); assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
@@ -93,7 +99,7 @@ await ev('__g.cfg.map=1');
 // difficulté : groupement à 47 m, tir posé contre rafale contre tir en marchant (écart moyen en cm)
 await go('range'); await run(80);
 const grp = await ev(`(()=>{const g=__g,m=g.me,o={};const dir=()=>{const v=new THREE.Vector3(),b=g.bul[g.bul.length-1];return b?b.v.clone().normalize():null};
- const serie=(n,wait,move)=>{const P=[];g.inp.ads=true;m.p.set(86,g.H(86,83),83);m.am[0]={m:30,r:900};m.yaw=0;m.pitch=0;for(let i=0;i<170;i++)g.step(1/60);for(let k=0;k<n;k++){if(wait||move){m.yaw=0;m.pitch=0;m.p.x=86}if(move)g.key.KeyA=1;const N=wait||(move?40:0);for(let i=0;i<N;i++)g.step(1/60);const a=m.am[0].m;let c=0;g.inp.fire=true;while(m.am[0].m===a&&c++<30)g.step(1/60);if(wait||move)g.inp.fire=false;const d=dir();if(d)P.push([Math.atan2(d.x,-d.z)*4700,Math.asin(d.y)*4700])}g.inp.fire=false;g.key.KeyA=0;const X=P.reduce((a,p)=>a+p[0],0)/P.length,Y=P.reduce((a,p)=>a+p[1],0)/P.length;for(let i=0;i<80;i++)g.step(1/60);return Math.round(P.reduce((a,p)=>a+Math.hypot(p[0]-X,p[1]-Y),0)/P.length)};
+ const serie=(n,wait,move)=>{const P=[];g.inp.ads=true;m.p.set(86,g.H(86,83),83);m.am[0]={m:30,r:900};m.yaw=0;m.pitch=0;for(let i=0;i<170;i++)g.step(1/60);for(let k=0;k<n;k++){g.gun.arm=1;if(wait||move){m.yaw=0;m.pitch=0;m.p.x=86}if(move)g.key.KeyA=1;const N=wait||(move?40:0);for(let i=0;i<N;i++)g.step(1/60);const a=m.am[0].m;let c=0;g.inp.fire=true;while(m.am[0].m===a&&c++<30)g.step(1/60);if(wait||move)g.inp.fire=false;const d=dir();if(d)P.push([Math.atan2(d.x,-d.z)*4700,Math.asin(d.y)*4700])}g.inp.fire=false;g.key.KeyA=0;const X=P.reduce((a,p)=>a+p[0],0)/P.length,Y=P.reduce((a,p)=>a+p[1],0)/P.length;for(let i=0;i<80;i++)g.step(1/60);return Math.round(P.reduce((a,p)=>a+Math.hypot(p[0]-X,p[1]-Y),0)/P.length)};
  o.pose=serie(12,130,0);o.rafale=serie(14,0,0);o.marche=serie(12,0,1);g.inp.ads=false;return o})()`);
 console.log('groupement à 47 m, en cm', JSON.stringify(grp)); assert.ok(grp.pose < 32 && grp.rafale > grp.pose * 2 && grp.marche > grp.pose * 1.5);
 // balancement du viseur juste après l'épaulé, puis une fois posé (amplitude en degrés)
@@ -101,8 +107,17 @@ const bal = await ev(`(()=>{const g=__g,m=g.me,o=[0,0];g.key.KeyA=0;m.am[0]={m:3
 console.log('balancement en degrés, au début puis posé', bal); assert.ok(bal[1] < .16 && bal[0] > bal[1] * 5);
 // stabilisation : le viseur part très instable et se pose en deux secondes environ
 await go('range'); await run(80);
-const stab = await ev(`(()=>{const g=__g,m=g.me,M=[0,0,0,0,0,0];for(let e=0;e<24;e++){g.inp.ads=false;for(let i=0;i<40+e*7;i++)g.step(1/60);g.inp.ads=true;while(m.ads<1)g.step(1/60);for(let i=0;i<180;i++){g.step(1/60);M[i/30|0]+=Math.hypot(g.gun.sx,g.gun.sy)*4700/30/24}}g.inp.ads=false;return M.map(v=>Math.round(v))})()`);
+const stab = await ev(`(()=>{const g=__g,m=g.me,M=[0,0,0,0,0,0];for(let e=0;e<24;e++){g.inp.ads=false;for(let i=0;i<40+e*7;i++)g.step(1/60);g.gun.arm=1;g.inp.ads=true;while(m.ads<1)g.step(1/60);for(let i=0;i<180;i++){g.step(1/60);M[i/30|0]+=Math.hypot(g.gun.sx,g.gun.sy)*4700/30/24}}g.inp.ads=false;return M.map(v=>Math.round(v))})()`);
 console.log('écart du viseur à 47 m, en cm, par demi-seconde', JSON.stringify(stab)); assert.ok(stab[0] > stab[4] * 4 && stab[4] < 25);
+// duels simulés : viser doit rapporter plus que vider le chargeur, sauf à bout portant
+await go('range'); await run(30);
+const duel = o => ev(`(${DUEL})(${JSON.stringify({arme: 0, n: 40, v: 2.7, y: 1.18, tol: .22, max: 6, attente: .5, ...o})})`);
+const du = {pres: await duel({d: 7, pose: 0}), pose20: await duel({d: 20, pose: 1}), rafale20: await duel({d: 20, pose: 0})};
+console.log('duels MR-7', JSON.stringify(du));
+assert.ok(du.pres.tue >= 60 && du.pose20.tue >= 40 && du.rafale20.tue < du.pose20.tue && du.rafale20.tue <= 45 && du.pose20.precision > du.rafale20.precision * 4);
+// viser trop longtemps fatigue les bras
+const fat = await ev(`(()=>{const g=__g,m=g.me;m.wi=0;m.vel.set(0,0,0);g.gun.arm=1;g.inp.ads=true;const M=n=>{let a=0;for(let i=0;i<n;i++){g.step(1/60);a+=Math.hypot(g.gun.sx,g.gun.sy)*57.3/n}return a};M(130);const a=M(60);M(330);const b=M(60);g.inp.ads=false;for(let i=0;i<200;i++)g.step(1/60);return [a,b,g.gun.arm].map(v=>+v.toFixed(2))})()`);
+console.log('balancement reposé, fatigué, bras après repos', fat); assert.ok(fat[1] > fat[0] * 1.8 && fat[2] > .9);
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');
 const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};
@@ -126,6 +141,10 @@ const ville = await ev(`(()=>{const g=__g,m=g.me,B=g.MB,N=230,b=g.blk,seen=new U
  for(const p of B.pk){const x=p.x+p.w/2+2.4,z=p.z-p.d/2;m.p.set(x,.2,z-1.2);if(!go(x,z+p.d-1)||Math.abs(m.p.y-3.3)>.4||!go(p.x,z+p.d-1))bad.push(['rampe',p.x|0,p.z|0,m.p.toArray().map(v=>v.toFixed(1)).join()])}
  g.key.KeyW=0;return bad})()`);
 console.log('ville, problèmes :', JSON.stringify(ville)); assert.equal(ville.length, 0);
+// un ennemi pris pour cible se décale au lieu de rester sonné
+await ev('__g.cfg.map=0'); await go('loot'); await run(5);
+const esq = await ev(`(()=>{const g=__g,m=g.me,b=g.bots[4];for(const q of g.bots)if(q!==b){q.dead=true;q.off=1}g.bots[0].dead=false;m.p.set(0,0,30);b.arm(0);b.p.set(0,0,16);b.yaw=Math.PI;b.hp=1e4;for(let i=0;i<40;i++){m.hp=100;g.step(1/60)}const x=b.p.x;g.hurt(b,30,m,m.p,false,'x',new THREE.Vector3(0,0,-4),14);let v=0;for(let i=0;i<60;i++){m.hp=100;g.step(1/60);v=Math.max(v,Math.hypot(b.v.x,b.v.z))}return [+v.toFixed(1),+Math.abs(b.p.x-x).toFixed(1)]})()`);
+console.log('esquive : vitesse, écart', esq); assert.ok(esq[0] > 3 && esq[1] > 1);
 // village : portes, étages, tours, souterrain, lac
 await ev('__g.cfg.map=0'); await go('loot');
 const vil = await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[(-5+115)*N+115],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}

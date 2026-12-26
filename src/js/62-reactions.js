@@ -10,7 +10,9 @@ function upProps(dt){for(let i=props.length;i--;){const p=props[i];p.l-=dt;if(p.
 // touché mais vivant : le tir s'interrompt, le corps encaisse selon la zone
 Bot.prototype.flinch=function(z,imp,d){const q=min(1.7,d/30),f=imp.x*-sin(this.yaw)+imp.z*-cos(this.yaw),s=imp.x*cos(this.yaw)-imp.z*sin(this.yaw),n=hypot(f,s)||1;
  if(z==='leg'){this.limp=2.6;this.dipv=-2.4*q;this.fx.v-=2.2*q}else{const k=z==='head'?8:5;this.fx.v+=-f/n*k*q;this.fz.v+=-s/n*k*q+sr()*2;this.tw.v+=(random()<.5?-1:1)*rnd(3,6)*q;this.dipv=-.9*q}
- this.stg=max(this.stg||0,.22+.2*q);this.fc=max(this.fc,.28+.22*q);this.bu=0;this.ag=max(0,this.ag-.8);this.v.x+=imp.x*.16*q;this.v.z+=imp.z*.16*q};
+ const e_=cfg.real?TIR.esquive:0;this.stg=max(this.stg||0,(.22+.2*q)*(1-.35*min(1,e_)));this.fc=max(this.fc,(.28+.22*q)*(1-.4*min(1,e_)));this.duck_();this.bu=0;this.ag=max(0,this.ag-.8);this.v.x+=imp.x*.16*q;this.v.z+=imp.z*.16*q};
+// sous le feu du joueur : un pas de côté vif, plus d'immobilité
+Bot.prototype.duck_=function(){if(!cfg.real||!TIR.esquive||this.dummy||this.w===FIST)return;if(!(this.ev>0))this.evs=random()<.5?-1:1;this.ev=max(this.ev||0,(.7+random()*.7)*TIR.esquive)};
 // mort : bascule physique autour des pieds, plus ou moins projetée
 Bot.prototype.drop=function(z,imp,d,dist){const f=imp.x*-sin(this.yaw)+imp.z*-cos(this.yaw),s=imp.x*cos(this.yaw)-imp.z*sin(this.yaw),n=hypot(f,s)||1,run=hypot(this.v.x,this.v.z),pw=clamp(n/4.5,.5,2.2);
  // tête : les jambes lâchent d'un coup ; sinon le corps part avec la balle ou son élan

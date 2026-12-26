@@ -1,5 +1,5 @@
 /* ---------- mise à jour du joueur ---------- */
-function look(dx,dy){const z=lerp(1,1/lerp(1,w_().zoom,ss(me.ads)),.92),s=.0021*cfg.sens*z;const x=-dx*s;let y=-dy*s;me.yaw+=x;
+function look(dx,dy){const z=lerp(1,1/lerp(1,zoomR(w_()),ss(me.ads)),.92),s=.0021*cfg.sens*z;const x=-dx*s;let y=-dy*s;me.yaw+=x;
  // compenser le recul à la souris annule le retour automatique
  if(y<0&&me.tp>0){const u=min(me.tp,-y);me.tp-=u;me.rp-=u;me.pitch-=(-y-u);me.pitch+=0}else me.pitch+=y;
  me.pitch=clamp(me.pitch,-1.5,1.5);inp.mx+=dx*z;inp.my+=dy*z}
@@ -28,9 +28,9 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  let rP=0;if(me.rel){me.rel+=dt;rP=me.rel/me.rD;const E=[[.2,()=>{A.click(1300,.5,.05);if(w.rev||w.brk)for(let i=0,n=w.mag-me.am[me.wi].m;i<n;i++)eject(w)}],[.58,()=>{A.click(900,.7,.06);sp.rx.v+=.9;sp.z.v+=.25}],[me.rE?.84:.72,()=>{if(me.rE){A.click(2100,.6,.04);sp.z.v-=.5}else A.click(1500,.25,.03)}]];while(me.ev<3&&rP>E[me.ev][0])E[me.ev++][1]();if(rP>(me.rE?.86:.62)&&!me.dn){const a=me.am[me.wi],n=min(w.mag+(rl&&a.m>0&&!w.nc?1:0)-a.m,a.r);a.m+=n;if(mode!=='range')a.r-=n;me.dn=1;hud()}if(rP>=1){me.rel=0;me.dn=0;rP=0}}else me.dn=0;
  if(me.sw){const o=me.sw;me.sw=max(0,me.sw-dt*(me.swT||1));if(o>.21&&me.sw<=.21){me.wi=me.sn;me.cd=0;me.n=0;me.bc=0;A.click(1600,.3,.04);hud()}}
  /* caméra */
- const zz=lerp(1,w.zoom,ad),bf=2*Math.atan(tan((cfg.fov+me.spr*5)*deg/2)/ (w.scope?lerp(1,w.zoom,ad**3):zz))/deg;me.punch=damp(me.punch||0,0,16,dt);cam.fov=bf*(1-me.punch*.012);cam.updateProjectionMatrix();vc.fov=52;vc.updateProjectionMatrix();
+ const zz=lerp(1,zoomR(w),ad),bf=2*Math.atan(tan((cfg.fov+me.spr*5)*deg/2)/ (w.scope?lerp(1,w.zoom,ad**3):zz))/deg;me.punch=damp(me.punch||0,0,16,dt);cam.fov=bf*(1-me.punch*.012);cam.updateProjectionMatrix();vc.fov=52;vc.updateProjectionMatrix();
  me.trauma=max(0,me.trauma-dt*2.1);const tq=me.trauma**2,nz=s=>(vn(tm*26+s,s*3.7)-.5)*2,sk=tq/sqrt(zz);
- let sx=0,sy2=0;if(w.scope&&ad>.5){const hb=key.ShiftLeft&&me.breath>0;me.breath=clamp(me.breath+(hb?-.28:.2)*dt,0,1);me.br=damp(me.br??1,hb?.08:1,6,dt);const q=(me.cr?.55:1)*me.br*(1+v*.8)*(1+me.sup)*(rl?1+5*gun.po**1.6:1);sx=sin(tm*.9)*.0042*q+sin(tm*2.1)*.0013*q;sy2=sin(tm*1.7)*.0034*q}
+ let sx=0,sy2=0;if(w.scope&&ad>.5){const hb=key.ShiftLeft&&me.breath>0;me.breath=clamp(me.breath+(hb?-.28:.2)*dt,0,1);me.br=damp(me.br??1,hb?.08:1,6,dt);const q=(me.cr?.55:1)*me.br*(1+v*.8)*(1+me.sup)*(rl?(1+TIR.pose*.36*gun.po**1.6)*(1+TIR.fatigue*2.4*(1-gun.arm)**2.2):1);sx=sin(tm*.9)*.0042*q+sin(tm*2.1)*.0013*q;sy2=sin(tm*1.7)*.0034*q}
  const bA=mvk*lerp(1,.18,ad),bx_=sin(me.bob)*.028*bA*(1+me.spr*.5),by=-abs(cos(me.bob))*.04*bA*(1+me.spr*.4);sp.dip.up(dt);sp.cz.up(dt);sp.lean.up(dt,-fx*.012*(1-ad*.6)+(me.sl>0?.07:0));
  leanTick(dt,v);const lx_=bx_+lean.x;cam.position.set(me.p.x+cy_*lx_,me.p.y+me.h+by+sp.dip.x+lean.y-abs(lean.x)*.13,me.p.z-sy*lx_);
  cam.rotation.set(me.pitch+me.rp+nz(1)*.035*sk+sy2,me.yaw+me.ry+nz(7)*.035*sk+sx,nz(13)*.05*sk+sp.cz.x*.09-lean.x*.24+sp.lean.x+sin(me.bob)*.004*bA);cam.updateMatrixWorld(true);
@@ -62,4 +62,4 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  /* affichage */
  const sp2=(w.spr[0]*(1+v*.16+(me.ground?0:1.2))*(me.cr?.75:1)+me.bloom)*deg,gap=tan(sp2)/tan(cam.fov*deg/2)*innerHeight/2+3,cr=$('cross'),i=cr.children;cr.style.opacity=rl?0:(1-ad*1.6)*(1-S1)*(me.rel?0:1);i[0].style.top=-gap-9+'px';i[1].style.top=gap+'px';i[2].style.left=-gap-9+'px';i[3].style.left=gap+'px';
  $('hurt').style.opacity=clamp((100-me.hp)/110,0,.9)+max(0,.35-me.lastHit)*.8;$('vig').style.opacity=.55+me.sup*.45+ad*.25;$('hpb').firstChild.style.width=me.hp+'%';
- const a=me.am[me.wi];$('tip').textContent=mode==='loot'&&lootTip()||(rl&&gun.mc>0&&gun.mc<1.7?magText():me.rel||w.melee?'':rl&&!w.scope?'':!rl&&a.m===0&&a.r===0?'Chargeur et réserve vides':!rl&&a.m<=w.mag*.2&&a.r>0?K('R','Carré')+' pour recharger':w.scope&&ad>.86?(me.breath<=.02?'À bout de souffle':K('Maj','L3')+' pour retenir le souffle'):'')}
+ const a=me.am[me.wi];$('tip').textContent=mode==='loot'&&lootTip()||(rl&&gun.mc>0&&gun.mc<1.7?magText():me.rel||w.melee?'':rl&&gun.arm<.35&&ad>.9?'Bras fatigués, baissez l’arme un instant':rl&&!w.scope?'':!rl&&a.m===0&&a.r===0?'Chargeur et réserve vides':!rl&&a.m<=w.mag*.2&&a.r>0?K('R','Carré')+' pour recharger':w.scope&&ad>.86?(me.breath<=.02?'À bout de souffle':K('Maj','L3')+' pour retenir le souffle'):'')}
