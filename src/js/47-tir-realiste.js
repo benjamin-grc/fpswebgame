@@ -15,13 +15,13 @@ const RL=[
  {rk:3,cam:.75,w:.7,mo:2.5,z:15,k:92,d:11,lat:.5,q:[1],cr:.85}];                      // C-2 : tout ou rien
 // difficulté du tir réaliste, tout se règle ici
 // recul : force ; retour : vitesse de remise en ligne ; derive : part latérale ; camera : part du recul qui reste à corriger
-// pose : flottement avant que l'arme se stabilise ; souffle : balancement de base ; pas : gêne en marchant ; inertie : retard sur le regard ; aide : aide à la visée manette
-const TIR={recul:1.5,retour:.6,derive:1.35,camera:1.45,pose:2.2,souffle:1.5,pas:2,inertie:1.4,aide:.5};
+// pose : ampleur du flottement au début de la visée ; calme : vitesse à laquelle il se dissipe (0,6 = environ 1,7 s) ; souffle : balancement de base ; pas : gêne en marchant ; inertie : retard sur le regard ; aide : aide à la visée manette
+const TIR={recul:1.5,retour:.6,derive:1.35,camera:1.45,pose:2,souffle:.7,pas:1.4,inertie:1.1,aide:.5};
 // poids de l'arme en main, valable dans les deux modes de tir
 const heft=()=>(RL[me.wi]||{w:.4}).w;
 const gun={po:1,x:new Sp(150,14.5),y:new Sp(130,13),lx:new Sp(95,11.5),ly:new Sp(95,11.5),col:0,hd:0,heat:0,ws:0,sta:1,mc:0,ic:0,sx:0,sy:0,br:1};
 const real=()=>cfg.real&&!w_().melee;
-function kick(w){gun.po=min(1,gun.po+.28);const r=RL[me.wi],q=TIR.recul*r.q[min(me.n,r.q.length-1)]*(me.cr?r.cr:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
+function kick(w){gun.po=min(1,gun.po+.2);const r=RL[me.wi],q=TIR.recul*r.q[min(me.n,r.q.length-1)]*(me.cr?r.cr:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
  // dérive latérale : elle change de côté sans prévenir, impossible à apprendre par cœur
  gun.hd=clamp(gun.hd*.8+sr()*.75,-1,1);gun.x.v+=r.rk*q*rnd(.88,1.12);gun.y.v+=r.rk*q*r.lat*TIR.derive*gun.hd;
  const c=w.rec(me.n)[0]*r.cam*deg*q*TIR.camera/TIR.recul;me.tp+=c;me.ty+=c*.35*gun.hd;me.pitch=min(1.5,me.pitch+c*.42);me.yaw-=c*.2*gun.hd; // cette part ne revient pas toute seule
@@ -30,7 +30,7 @@ function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
  const sp_=me.spr>.5&&v>3;gun.sta=clamp(gun.sta+(sp_?-.11:.16)*dt,0,1);
  const hold=ad>.6&&key.ShiftLeft&&me.breath>0&&!w.scope;if(!w.scope)me.breath=clamp(me.breath+(hold?-.25:.2)*dt,0,1);gun.br=damp(gun.br,hold?.18:1,5,dt);
  // l'arme flotte après l'épaulé, un pas, un coup de souris ou un tir, puis se pose
- if(ad<.95||v>.6||hypot(ix,iy)>14)gun.po=min(1,gun.po+dt*3.5);else gun.po=max(0,gun.po-dt*(me.cr?2:1.15)/r.w);
+ if(ad<.95||v>.6||hypot(ix,iy)>22)gun.po=min(1,gun.po+dt*3);else gun.po=max(0,gun.po-dt*(me.cr?2.4:1.5)/r.w);
  const a=(1+TIR.pose*gun.po)*TIR.souffle*(.0025+.0085*(1-gun.sta)+me.sup*.005+(100-me.hp)*.00004)*gun.br*(me.cr?.6:1)*lerp(1.7,1,ad)*(.7+.3*r.w)+min(v,5)*.0014*TIR.pas;gun.ws+=dt*(1+(1-gun.sta)*1.2);const t=gun.ws;
  gun.sx=(sin(t*1.13)+.45*sin(t*2.7+1)+.2*sin(t*5.3))*a;gun.sy=(sin(t*1.71+.6)+.4*sin(t*3.3)+.15*sin(t*6.1+2))*a*.85+sin(me.bob*2)*.0026*TIR.pas*min(1,v/3)*lerp(1,.8,ad);gun.sx+=sin(me.bob)*.0042*TIR.pas*min(1,v/3)*lerp(1,.75,ad);
  // inertie : l'arme arrive après le regard et le dépasse un peu

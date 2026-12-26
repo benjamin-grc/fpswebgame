@@ -96,6 +96,9 @@ const grp = await ev(`(()=>{const g=__g,m=g.me,o={};const dir=()=>{const v=new T
  const serie=(n,wait,move)=>{const P=[];g.inp.ads=true;m.p.set(86,g.H(86,83),83);m.am[0]={m:30,r:900};m.yaw=0;m.pitch=0;for(let i=0;i<110;i++)g.step(1/60);for(let k=0;k<n;k++){if(wait||move){m.yaw=0;m.pitch=0;m.p.x=86}if(move)g.key.KeyA=1;const N=wait||(move?40:0);for(let i=0;i<N;i++)g.step(1/60);const a=m.am[0].m;let c=0;g.inp.fire=true;while(m.am[0].m===a&&c++<30)g.step(1/60);if(wait||move)g.inp.fire=false;const d=dir();if(d)P.push([Math.atan2(d.x,-d.z)*4700,Math.asin(d.y)*4700])}g.inp.fire=false;g.key.KeyA=0;const X=P.reduce((a,p)=>a+p[0],0)/P.length,Y=P.reduce((a,p)=>a+p[1],0)/P.length;for(let i=0;i<80;i++)g.step(1/60);return Math.round(P.reduce((a,p)=>a+Math.hypot(p[0]-X,p[1]-Y),0)/P.length)};
  o.pose=serie(12,110,0);o.rafale=serie(14,0,0);o.marche=serie(12,0,1);g.inp.ads=false;return o})()`);
 console.log('groupement à 47 m, en cm', JSON.stringify(grp)); assert.ok(grp.pose < 32 && grp.rafale > grp.pose * 2 && grp.marche > grp.pose * 1.5);
+// balancement du viseur juste après l'épaulé, puis une fois posé (amplitude en degrés)
+const bal = await ev(`(()=>{const g=__g,m=g.me,o=[0,0];g.key.KeyA=0;m.am[0]={m:30,r:90};for(let k=0;k<12;k++){g.inp.ads=false;for(let i=0;i<70;i++)g.step(1/60);g.inp.ads=true;let a=0;while(m.ads<1&&a++<90)g.step(1/60);for(let i=0;i<150;i++){g.step(1/60);const h=Math.hypot(g.gun.sx,g.gun.sy)*57.3;if(i<15)o[0]+=h/180;if(i>90)o[1]+=h/708}}g.inp.ads=false;return o.map(v=>+v.toFixed(2))})()`);
+console.log('balancement en degrés, au début puis posé', bal); assert.ok(bal[1] < .16 && bal[0] > bal[1] * 1.7);
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');
 const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};
