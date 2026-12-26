@@ -30,8 +30,8 @@ const scene = (nom, js, o = {}) => pg.evaluate(async ([js, o]) => {
   const r = new Function('g', 'A', 'V', 'at', js)(g, A, V, at);
   // suite d'instants : le même code rejoué à des moments précis
   if (o.suite) {const [t, code] = o.suite, f = new Function('g', 'A', 'V', 'at', 'i', code); t.forEach((u, i) => c.suspend(u).then(() => {f(g, A, V, at, i); c.resume()}))}
-  const buf = await c.startRendering(), e = [], pk = [], d = []; for (let i = 0; i < ch; i++) {const x = buf.getChannelData(i); let s = 0, m = 0; for (const v of x) {s += v * v; m = Math.max(m, Math.abs(v))} e.push(Math.sqrt(s / x.length)); pk.push(m); d.push(o.wav ? Array.from(x) : 0)}
-  return {e, pk, env: {piece: A.env.piece, tunnel: A.env.tunnel, rue: A.env.rue, champ: A.env.champ, murs: (A.env.murs || []).length}, mode: A.mode, nan: e.some(v => !isFinite(v)), wav: o.wav ? d : 0, r}}, [js, o]).then(r => {
+  const buf = await c.startRendering(), e = [], pk = [], d = []; let hf = 0; for (let i = 0; i < ch; i++) {const x = buf.getChannelData(i); let s = 0, m = 0; let q = 0; for (const v of x) {s += v * v; hf += (v - q) * (v - q); q = v; m = Math.max(m, Math.abs(v))} e.push(Math.sqrt(s / x.length)); pk.push(m); d.push(o.wav ? Array.from(x) : 0)}
+  return {e, pk, hf: Math.sqrt(hf), env: {piece: A.env.piece, tunnel: A.env.tunnel, rue: A.env.rue, champ: A.env.champ, murs: (A.env.murs || []).length}, mode: A.mode, nan: e.some(v => !isFinite(v)), wav: o.wav ? d : 0, r}}, [js, o]).then(r => {
     const T = Math.hypot(...r.e) || 1, db = v => v < 1e-5 ? '  -∞' : (20 * Math.log10(v)).toFixed(0).padStart(4);
     console.log(nom.padEnd(34), r.mode.padEnd(6), 'part', r.e.map(v => String(Math.round(v * v / T / T * 100)).padStart(3)).join(' '), '| total', db(T), 'dB | crête', r.pk.map(v => v.toFixed(2)).join(' '), r.r !== undefined && r.r !== null ? JSON.stringify(r.r) : '');
     assert.ok(!r.nan, nom + ' : valeurs non finies');
@@ -64,8 +64,9 @@ if (process.env.DETAIL) console.log({champ: ch, village: vi, souterrain: so, tu}
 assert.ok(ch.champ > .8 && ch.piece < .05 && vi.rue > ch.rue, 'plein air mal reconnu');
 assert.ok(ins.filter(i => i.piece > .3).length >= 4, 'intérieurs mal reconnus'); assert.ok(so.tunnel > .8, 'souterrain mal reconnu');
 // 4. un mur étouffe : même distance, avec et sans maison entre les deux
-const [mx, mz, nx] = maisons[0], ou = await scene('tir dégagé', tir(-18, 0), champ), et = await scene('tir derrière une maison', `return (A.farReal(V(${mx - nx - 4},g.H(${mx - nx - 4},${mz})+1.3,${mz}),0),A.occ(V(${mx - nx - 4},g.H(${mx - nx - 4},${mz})+1.3,${mz}),20))`, {pos: [mx + nx + 4, mz]});
-assert.ok(et.r > .5 && et.T < ou.T * .75, 'le mur n’étouffe pas');
+const [mx, mz, nx] = maisons[0], ou = await scene('tir dégagé', '', {...champ, dur: 4, suite: [[.05, .9, 1.8, 2.6], tir(-18, 0)]}), dq = `V(${mx - nx - 4},g.H(${mx - nx - 4},${mz})+1.3,${mz})`, et = await scene('tir derrière une maison', `return A.occ(${dq},20)`, {pos: [mx + nx + 4, mz], dur: 4, suite: [[.05, .9, 1.8, 2.6], `A.farReal(${dq},0)`]});
+console.log('  aigus restants derrière la maison :', Math.round(et.hf / ou.hf * 100), '% ; volume :', Math.round(et.T / ou.T * 100), '%');
+assert.ok(et.r > .5 && et.hf < ou.hf * .5 && et.T < ou.T, 'le mur n’étouffe pas');
 // 5. autres sorties
 const ca = await scene('casque, tir à droite', tir(18, 0), {...champ, ch: 2, out: 1}), st = await scene('stéréo, tir à gauche', tir(-18, 0), {...champ, ch: 2, out: 2}), au = await scene('automatique, sortie 6 voies', tir(0, 18), {...champ, out: 0}), a2 = await scene('automatique, sortie stéréo', tir(0, 18), {...champ, ch: 2, out: 0});
 assert.ok(ca.mode === 'casque' && ca.part[1] > .6 && st.part[0] > .7 && au.mode === '5.1' && a2.mode === 'casque', 'mauvaise sortie');
