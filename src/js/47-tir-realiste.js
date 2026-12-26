@@ -7,28 +7,34 @@ const RL=[
  {rk:1.05,cam:.3,w:.5,mo:.12,z:25,k:240,d:20,lat:.35,q:[1],cr:.9},                    // P-11 : nerveux, revient vite
  {rk:1.75,cam:.45,w:1.15,mo:1.35,z:25,k:115,d:13,lat:.3,q:[1],cr:.8},                 // T-12 : lourd, il pousse
  {rk:.27,cam:.24,w:.68,mo:.09,z:40,k:250,d:15,lat:.85,q:[1.1,1.1,1,.95,.9],cr:.85},   // K-5 : léger, il tremble de côté
- {rk:.66,cam:.42,w:1.15,mo:.06,z:60,k:118,d:11.5,lat:.75,q:[1.3,1.3,1.2,1.05,.95],cr:.8},// KR-762 : brutal, il part en biais
+ {rk:.66,cam:.42,w:1.15,mo:.06,z:60,k:118,d:12,lat:.58,q:[1.3,1.3,1.2,1.05,.95],cr:.8},// KR-762 : brutal, il part en biais
  {rk:.5,cam:.34,w:2,mo:.08,z:60,k:100,d:17,lat:.3,q:[1.7,1.4,1.1,.8,.42],cr:.45},     // LX-8 : lente à mettre en ligne, puis stable
  {rk:1.15,cam:.8,w:1.25,mo:.018,z:100,k:175,d:18,lat:.25,q:[1,1.1,1.2,1.25,1.3],cr:.7},// DM-4 : tirs posés
  {rk:.2,cam:.18,w:.85,mo:.05,z:40,k:210,d:21,lat:.2,q:[1.1,1,.95,.9,.85],cr:.8},      // VS-9 : douce, feutrée
  {rk:2.7,cam:.5,w:.6,mo:.05,z:25,k:88,d:11,lat:.3,q:[1],cr:.9},                       // R-44 : se cabre, revient lentement
  {rk:3,cam:.75,w:.7,mo:2.5,z:15,k:92,d:11,lat:.5,q:[1],cr:.85}];                      // C-2 : tout ou rien
+// difficulté du tir réaliste, tout se règle ici
+// recul : force ; retour : vitesse de remise en ligne ; derive : part latérale ; camera : part du recul qui reste à corriger
+// pose : flottement avant que l'arme se stabilise ; souffle : balancement de base ; pas : gêne en marchant ; inertie : retard sur le regard ; aide : aide à la visée manette
+const TIR={recul:1.5,retour:.6,derive:1.35,camera:1.45,pose:2.2,souffle:1.5,pas:2,inertie:1.4,aide:.5};
 // poids de l'arme en main, valable dans les deux modes de tir
 const heft=()=>(RL[me.wi]||{w:.4}).w;
-const gun={x:new Sp(150,14.5),y:new Sp(130,13),lx:new Sp(95,11.5),ly:new Sp(95,11.5),col:0,hd:0,heat:0,ws:0,sta:1,mc:0,ic:0,sx:0,sy:0,br:1};
+const gun={po:1,x:new Sp(150,14.5),y:new Sp(130,13),lx:new Sp(95,11.5),ly:new Sp(95,11.5),col:0,hd:0,heat:0,ws:0,sta:1,mc:0,ic:0,sx:0,sy:0,br:1};
 const real=()=>cfg.real&&!w_().melee;
-function kick(w){const r=RL[me.wi],q=r.q[min(me.n,r.q.length-1)]*(me.cr?r.cr:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
+function kick(w){gun.po=min(1,gun.po+.28);const r=RL[me.wi],q=TIR.recul*r.q[min(me.n,r.q.length-1)]*(me.cr?r.cr:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
  // dérive latérale : elle change de côté sans prévenir, impossible à apprendre par cœur
- gun.hd=clamp(gun.hd*.8+sr()*.75,-1,1);gun.x.v+=r.rk*q*rnd(.88,1.12);gun.y.v+=r.rk*q*r.lat*gun.hd;
- const c=w.rec(me.n)[0]*r.cam*deg*q;me.tp+=c;me.ty+=c*.35*gun.hd;me.pitch=min(1.5,me.pitch+c*.28);
+ gun.hd=clamp(gun.hd*.8+sr()*.75,-1,1);gun.x.v+=r.rk*q*rnd(.88,1.12);gun.y.v+=r.rk*q*r.lat*TIR.derive*gun.hd;
+ const c=w.rec(me.n)[0]*r.cam*deg*q*TIR.camera/TIR.recul;me.tp+=c;me.ty+=c*.35*gun.hd;me.pitch=min(1.5,me.pitch+c*.42);me.yaw-=c*.2*gun.hd; // cette part ne revient pas toute seule
  sp.z.v+=w.kz*34*rnd(.9,1.1);sp.rz.v+=(gun.hd*.8+sr()*.5)*w.kr*20;sp.cz.v+=gun.hd*w.shk*1.7;me.trauma=min(1,max(me.trauma,w.shk*.8+.05));gun.heat=min(1.6,gun.heat+(w.auto?.13:.3))}
 function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
  const sp_=me.spr>.5&&v>3;gun.sta=clamp(gun.sta+(sp_?-.11:.16)*dt,0,1);
  const hold=ad>.6&&key.ShiftLeft&&me.breath>0&&!w.scope;if(!w.scope)me.breath=clamp(me.breath+(hold?-.25:.2)*dt,0,1);gun.br=damp(gun.br,hold?.18:1,5,dt);
- const a=(.0025+.0085*(1-gun.sta)+me.sup*.005+(100-me.hp)*.00004)*gun.br*(me.cr?.6:1)*lerp(1.7,1,ad)*(.7+.3*r.w)+min(v,5)*.0014;gun.ws+=dt*(1+(1-gun.sta)*1.2);const t=gun.ws;
- gun.sx=(sin(t*1.13)+.45*sin(t*2.7+1)+.2*sin(t*5.3))*a;gun.sy=(sin(t*1.71+.6)+.4*sin(t*3.3)+.15*sin(t*6.1+2))*a*.85+sin(me.bob*2)*.0026*min(1,v/3)*lerp(1,.8,ad);gun.sx+=sin(me.bob)*.0042*min(1,v/3)*lerp(1,.75,ad);
+ // l'arme flotte après l'épaulé, un pas, un coup de souris ou un tir, puis se pose
+ if(ad<.95||v>.6||hypot(ix,iy)>14)gun.po=min(1,gun.po+dt*3.5);else gun.po=max(0,gun.po-dt*(me.cr?2:1.15)/r.w);
+ const a=(1+TIR.pose*gun.po)*TIR.souffle*(.0025+.0085*(1-gun.sta)+me.sup*.005+(100-me.hp)*.00004)*gun.br*(me.cr?.6:1)*lerp(1.7,1,ad)*(.7+.3*r.w)+min(v,5)*.0014*TIR.pas;gun.ws+=dt*(1+(1-gun.sta)*1.2);const t=gun.ws;
+ gun.sx=(sin(t*1.13)+.45*sin(t*2.7+1)+.2*sin(t*5.3))*a;gun.sy=(sin(t*1.71+.6)+.4*sin(t*3.3)+.15*sin(t*6.1+2))*a*.85+sin(me.bob*2)*.0026*TIR.pas*min(1,v/3)*lerp(1,.8,ad);gun.sx+=sin(me.bob)*.0042*TIR.pas*min(1,v/3)*lerp(1,.75,ad);
  // inertie : l'arme arrive après le regard et le dépasse un peu
- gun.lx.up(dt,-ix*.0028*r.w*lerp(1,.62,ad));gun.ly.up(dt,-iy*.0024*r.w*lerp(1,.62,ad));gun.x.k=r.k;gun.x.d=r.d;gun.y.k=r.k*.87;gun.y.d=r.d*.9;gun.x.up(dt);gun.y.up(dt);
+ gun.lx.up(dt,-ix*.0028*TIR.inertie*r.w*lerp(1,.62,ad));gun.ly.up(dt,-iy*.0024*TIR.inertie*r.w*lerp(1,.62,ad));{const k=TIR.retour,d=sqrt(k);gun.x.k=r.k*k;gun.x.d=r.d*d;gun.y.k=r.k*.87*k;gun.y.d=r.d*.9*d}gun.x.up(dt);gun.y.up(dt);
  // canon contre un mur
  const L=.38-w.g.mz.z*.85,d=_v.set(0,0,-1).transformDirection(cam.matrixWorld),h=castWorld(cam.position,d,L)?clamp((L-hitR.t)/(L*.55),0,1):0;gun.col=damp(gun.col,h,h>gun.col?16:9,dt);
  // plafond au-dessus ? le son change

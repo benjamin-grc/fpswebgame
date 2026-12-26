@@ -45,8 +45,8 @@ console.table(sig); assert.equal(new Set(sig.map(s => s['montée °'] + '/' + s[
 await go('range'); await run(50);
 await run(60, 'g.inp.ads=true'); await snap('09-visee-reel');
 const rise = await ev(`(()=>{const g=__g;g.inp.fire=true;let m=0;const l=[];for(let i=0;i<60;i++){g.step(1/60);l.push(+(g.gun.x.x*57.3).toFixed(2));m=Math.max(m,g.gun.x.x)}g.draw();return {m:m*57.3,l:l.filter((_,i)=>i%6===0),p:g.me.pitch*57.3}})()`); console.log('recul en degrés', JSON.stringify(rise)); await snap('10-rafale');
-assert.ok(rise.m > .8 && rise.m < 7, 'recul hors plage');
-await run(60, 'g.inp.fire=false'); assert.ok(await ev('Math.abs(__g.gun.x.x)<.004'), 'arme pas revenue');
+assert.ok(rise.m > .8 && rise.m < 9, 'recul hors plage');
+await run(60, 'g.inp.fire=false'); assert.ok(await ev('Math.abs(__g.gun.x.x)<.006'), 'arme pas revenue');
 await run(80, "g.inp.ads=false;g.press('KeyT')"); await snap('11-chargeur');
 await run(40, 'const b=g.blds[0];g.me.p.set(b.x,0,b.z);g.me.yaw=0;g.me.pitch=0'); await run(25, 'g.me.p.z-=2.2'); console.log('mur', await ev('__g.gun.col.toFixed(2)'), 'toit', await ev('__g.me.indoor.toFixed(2)')); await snap('12-mur');
 await go('range'); await run(50, 'g.me.p.z=83'); await run(70, "g.press('Digit1');g.inp.ads=true");
@@ -84,12 +84,18 @@ assert.ok(await ev('__g.me.ads') === 1); assert.ok(await ev('__g.me.am[0].m') < 
 await ev('bt(6,0);bt(2,1);pr(3);bt(2,0);pr(200)'); assert.equal(await ev('__g.me.am[0].m'), 31);
 // ralentissement près d'une cible
 const slowT = await ev(`(()=>{const m=__g.me,b=__g.bots[6];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`);
-assert.ok(slowT[0] < slowT[1] * .7, 'aide à la visée sans effet ' + slowT);
+assert.ok(slowT[0] < slowT[1] * .85, 'aide à la visée sans effet ' + slowT);
 await ev('bt(9,1);pr(2);bt(9,0);pr(2)'); assert.equal(await ev('__g.state'), 'pause'); await snap('08-manette');
 await ev('bt(0,1);pr(2);bt(0,0);pr(2)'); assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
 await ev('navigator.getGamepads=()=>[];pr(1)'); assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
 await go('loot'); await run(30);
 await ev('__g.cfg.map=1');
+// difficulté : groupement à 47 m, tir posé contre rafale contre tir en marchant (écart moyen en cm)
+await go('range'); await run(80);
+const grp = await ev(`(()=>{const g=__g,m=g.me,o={};const dir=()=>{const v=new THREE.Vector3(),b=g.bul[g.bul.length-1];return b?b.v.clone().normalize():null};
+ const serie=(n,wait,move)=>{const P=[];g.inp.ads=true;m.p.set(86,g.H(86,83),83);m.am[0]={m:30,r:900};m.yaw=0;m.pitch=0;for(let i=0;i<110;i++)g.step(1/60);for(let k=0;k<n;k++){if(wait||move){m.yaw=0;m.pitch=0;m.p.x=86}if(move)g.key.KeyA=1;const N=wait||(move?40:0);for(let i=0;i<N;i++)g.step(1/60);const a=m.am[0].m;let c=0;g.inp.fire=true;while(m.am[0].m===a&&c++<30)g.step(1/60);if(wait||move)g.inp.fire=false;const d=dir();if(d)P.push([Math.atan2(d.x,-d.z)*4700,Math.asin(d.y)*4700])}g.inp.fire=false;g.key.KeyA=0;const X=P.reduce((a,p)=>a+p[0],0)/P.length,Y=P.reduce((a,p)=>a+p[1],0)/P.length;for(let i=0;i<80;i++)g.step(1/60);return Math.round(P.reduce((a,p)=>a+Math.hypot(p[0]-X,p[1]-Y),0)/P.length)};
+ o.pose=serie(12,110,0);o.rafale=serie(14,0,0);o.marche=serie(12,0,1);g.inp.ads=false;return o})()`);
+console.log('groupement à 47 m, en cm', JSON.stringify(grp)); assert.ok(grp.pose < 32 && grp.rafale > grp.pose * 2 && grp.marche > grp.pose * 1.5);
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');
 const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};

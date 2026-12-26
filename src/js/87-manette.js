@@ -15,8 +15,8 @@ function assist(dt){
   const ty=atan2(-dx,-dz),tp=atan2(e.p.y+(e.cr?.85:1.2)-o.y,d),a=atan2(sin(ty-vy),cos(ty-vy)),b=tp-vp,cone=max(1.1*deg*lerp(1,.5,me.ads),.95/d),s=hypot(a,b*.75)/cone;if(s<bs){bs=s;best={e,ty,tp}}}
  if(best&&(best.e!==pad.tg||(pad.chk-=dt)<0)){pad.chk=.12;if(!los(o.clone(),V(best.e.p.x,best.e.p.y+1.25*(best.e.cr?.75:1),best.e.p.z)))best=null}
  if(!best){pad.tg=null;return 1}
- if(pad.tg===best.e&&(me.ads>.3||inp.fire)&&(pad.act||hypot(me.vel.x,me.vel.z)>.5)){const a=atan2(sin(best.ty-pad.ty),cos(best.ty-pad.ty)),b=best.tp-pad.tp,k=.42*(1-bs*.6);if(abs(a)<.2){me.yaw+=a*k;me.pitch=clamp(me.pitch+b*k*.6,-1.5,1.5)}}
- pad.tg=best.e;pad.ty=best.ty;pad.tp=best.tp;return lerp(.45,1,bs*bs)}
+ if(pad.tg===best.e&&(me.ads>.3||inp.fire)&&(pad.act||hypot(me.vel.x,me.vel.z)>.5)){const a=atan2(sin(best.ty-pad.ty),cos(best.ty-pad.ty)),b=best.tp-pad.tp,k=.42*(1-bs*.6)*(cfg.real?TIR.aide:1);if(abs(a)<.2){me.yaw+=a*k;me.pitch=clamp(me.pitch+b*k*.6,-1.5,1.5)}}
+ pad.tg=best.e;pad.ty=best.ty;pad.tp=best.tp;return lerp(cfg.real?1-.55*TIR.aide:.45,1,bs*bs)}
 function pads(dt){
  let g=null;try{for(const q of navigator.getGamepads?navigator.getGamepads():[])if(q&&q.connected&&(!g||q.mapping==='standard'&&g.mapping!=='standard'))g=q}catch(e){}
  pad.gp=g;padInfo(g);if(!g||g.mapping!=='standard')return;
