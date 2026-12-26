@@ -30,7 +30,7 @@ const scene = (nom, js, o = {}) => pg.evaluate(async ([js, o]) => {
   const r = new Function('g', 'A', 'V', 'at', js)(g, A, V, at);
   // suite d'instants : le même code rejoué à des moments précis
   if (o.suite) {const [t, code] = o.suite, f = new Function('g', 'A', 'V', 'at', 'i', code); t.forEach((u, i) => c.suspend(u).then(() => {f(g, A, V, at, i); c.resume()}))}
-  const buf = await c.startRendering(), e = [], pk = [], d = []; let hf = 0; for (let i = 0; i < ch; i++) {const x = buf.getChannelData(i); let s = 0, m = 0; let q = 0; for (const v of x) {s += v * v; hf += (v - q) * (v - q); q = v; m = Math.max(m, Math.abs(v))} e.push(Math.sqrt(s / x.length)); pk.push(m); d.push(o.wav ? Array.from(x) : 0)}
+  const buf = await c.startRendering(), e = [], pk = [], d = []; let hf = 0; for (let i = 0; i < ch; i++) {const x = buf.getChannelData(i).subarray((o.apres || 0) * sr); let s = 0, m = 0; let q = 0; for (const v of x) {s += v * v; hf += (v - q) * (v - q); q = v; m = Math.max(m, Math.abs(v))} e.push(Math.sqrt(s / x.length)); pk.push(m); d.push(o.wav ? Array.from(x) : 0)}
   return {e, pk, hf: Math.sqrt(hf), env: {piece: A.env.piece, tunnel: A.env.tunnel, rue: A.env.rue, champ: A.env.champ, murs: (A.env.murs || []).length}, mode: A.mode, nan: e.some(v => !isFinite(v)), wav: o.wav ? d : 0, r}}, [js, o]).then(r => {
     const T = Math.hypot(...r.e) || 1, db = v => v < 1e-5 ? '  -∞' : (20 * Math.log10(v)).toFixed(0).padStart(4);
     console.log(nom.padEnd(34), r.mode.padEnd(6), 'part', r.e.map(v => String(Math.round(v * v / T / T * 100)).padStart(3)).join(' '), '| total', db(T), 'dB | crête', r.pk.map(v => v.toFixed(2)).join(' '), r.r !== undefined && r.r !== null ? JSON.stringify(r.r) : '');
@@ -51,9 +51,15 @@ assert.ok(re.part[G] + re.part[AG] > .55, 'tourner la tête ne déplace pas le s
 // 2. caisson : tirs et explosions seulement
 const gr = await scene('grenade à 6 m', 'A.boom(at(4,-4,0))', {...champ, dur: 4}), g60 = await scene('grenade à 60 m', 'A.boom(at(40,-40,0))', {...champ, dur: 4});
 assert.ok(gr.part[L] > .15 && gr.T > g60.T * 1.8, 'explosion sans grave ou sans distance');
-const mt = await scene('mon tir', 'A.real(0)', champ); assert.ok(mt.part[AG] + mt.part[AD] > .1 && mt.part[G] + mt.part[D] > .5, 'traîne du tir absente à l’arrière');
+const mt = await scene('mon tir', 'A.real(0)', champ); const ec = await scene('mon tir, écho seul (après 0,12 s)', 'A.real(0)', {...champ, apres: .12});
+assert.ok(mt.part[G] + mt.part[D] > .7, 'mon tir doit rester devant'); assert.ok(ec.part[AG] + ec.part[AD] > .35 && ec.part[G] + ec.part[D] > .35 && ec.T > mt.T * .12 && ec.T < mt.T * .8, 'l’écho du tir n’entoure pas le joueur');
 const pa = await scene('pas ennemi derrière, 12 m', 'A.foot(.24,at(0,12,0),{p:at(0,12,0)})', champ); assert.ok(pa.part[L] < .01 && pa.part[AG] + pa.part[AD] > .6 && Math.max(...pa.pk) > .05, 'pas ennemi inaudible ou mal placé');
 const raf = await scene('rafale', '', {...champ, suite: [[.05, .13, .21, .29, .37, .45, .53], 'A.real(0)']}); assert.ok(Math.max(...raf.pk) <= .99, 'saturation');
+// chaque arme joue bien l'arme réelle qui lui correspond, sauf la silencieuse (n° 9), et les volumes suivent les calibres
+const ar = await pg.evaluate(() => {const A = __g.A; A.sb = null; const t = performance.now(); A.bake(); const ms = Math.round(performance.now() - t); return {ms, l: A.sb.map((b, i) => {const x = b[0].getChannelData(0); let s = 0; for (let k = 0; k < 3528; k++) s += x[k] * x[k]; return {prises: b.length, voies: b[0].numberOfChannels, echo: !!A.te[i], loin: A.lo[i]?.length || 0, rms: +Math.sqrt(s / 3528).toFixed(2)}})}});
+console.log('préparation des tirs (ms, processeur lent) :', ar.ms, '| force par arme :', ar.l.map(a => a.rms).join(' '));
+ar.l.forEach((a, i) => i === 8 ? assert.ok(a.rms < .25) : assert.ok(a.prises >= 2 && a.voies === 2 && a.echo && a.loin === 2 && a.rms > .25, `arme ${i + 1} sans enregistrement`));
+assert.ok(ar.l[10].rms > ar.l[0].rms && ar.l[0].rms > ar.l[4].rms, 'volumes mal équilibrés');
 // 3. lieux : champ, village, maison, souterrain
 const lieu = async (nom, o) => {const r = await scene(nom, 'return A.sol(g.me)', o); return {...r.env, sol: r.r}};
 const maisons = await pg.evaluate("__g.blds.filter(b=>b.F>=1).map(b=>[b.x,b.z,b.nx,b.nz])"), ch = await lieu('lieu : champ', champ), vi = await lieu('lieu : village', {pos: [4, -12]});
@@ -69,8 +75,8 @@ console.log('  aigus restants derrière la maison :', Math.round(et.hf / ou.hf *
 assert.ok(et.r > .5 && et.hf < ou.hf * .5 && et.T < ou.T, 'le mur n’étouffe pas');
 // 5. autres sorties
 const ca = await scene('casque, tir à droite', tir(18, 0), {...champ, ch: 2, out: 1}), st = await scene('stéréo, tir à gauche', tir(-18, 0), {...champ, ch: 2, out: 2}), au = await scene('automatique, sortie 6 voies', tir(0, 18), {...champ, out: 0}), a2 = await scene('automatique, sortie stéréo', tir(0, 18), {...champ, ch: 2, out: 0});
-assert.ok(ca.mode === 'casque' && ca.part[1] > .6 && st.part[0] > .7 && au.mode === '5.1' && a2.mode === 'casque', 'mauvaise sortie');
+assert.ok(ca.mode === 'casque' && ca.part[1] > .55 && ca.pk[1] > ca.pk[0] * 1.2 && st.part[0] > .7 && au.mode === '5.1' && a2.mode === 'casque', 'mauvaise sortie');
 const am = await scene('ambiance du village', 'for(let i=0;i<200;i++)A.vie(1/60)', {pos: [4, -12], amb: 1, dur: 4}); assert.ok(am.T > .001 && am.T < .06, 'ambiance muette ou trop forte');
 // 6. changer de sortie en pleine partie ne casse rien
-const chg = await scene('changement de sortie à chaud', 'for(const m of [1,2,3,0,2,1,3]){g.cfg.out=m;A.output()}A.farReal(at(0,18),0);A.real(0)', champ); assert.ok(chg.part[AG] + chg.part[AD] > .1 && Math.max(...chg.pk) < 1, 'changement de sortie cassé');
+const chg = await scene('changement de sortie à chaud', 'for(const m of [1,2,3,0,2,1,3]){g.cfg.out=m;A.output()}A.real(0)', {...champ, apres: .12}); assert.ok(chg.part[AG] + chg.part[AD] > .35 && Math.max(...chg.pk) < 1, 'changement de sortie cassé');
 assert.deepEqual(errs, []); console.log('OK son'); await b.close();

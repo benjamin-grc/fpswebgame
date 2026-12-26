@@ -11,6 +11,7 @@ FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par
     npm run build    # assemble src/ dans dist/index.html (Node suffit, rien à installer)
     npm install && npx playwright install chromium
     npm test         # simule des parties complètes et prend des captures
+    python3 outils/prepare_tirs.py DOSSIER # redécoupe les coups de feu depuis la banque d'origine
     npm run test:son # calcule les sons sur 6 voies et vérifie d'où ils sortent, sans les écouter
 
 Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour charger three.js).

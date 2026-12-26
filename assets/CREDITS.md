@@ -8,11 +8,33 @@ Le reste des modèles (armes, bâtiments, véhicules, textures) est généré pa
 
 # Enregistrements sonores
 
-Tous sous licence CC0 1.0 (domaine public), récupérés via le paquet npm `game-sound-effects` 0.2.6, qui liste l'origine de chaque fichier.
+Tous sous licence CC0 1.0 (domaine public).
+
+## Coups de feu
+
+**The Free Firearm Sound Library**, créée et enregistrée par **Ben Jaszczak, Brian Nelson, Kevin Heras et Matthew Nanney** (https://opengameart.org/content/the-free-firearm-sound-library).
+Découpée, compressée et renforcée dans les graves par `outils/prepare_tirs.py` : `tir_*` (coup proche), `echo_*` (écho naturel du lieu), `loin_*` (détonation à distance).
+
+| Arme du jeu | Arme enregistrée |
+|---|---|
+| Fusil MR-7 | AR-15, 5.56 |
+| Fusil de précision L-90 | Mosin-Nagant, 7.62x54R |
+| Pistolet P-11 | Walther PPQ, 9 mm |
+| Fusil à pompe T-12 | Benelli Nova, calibre 12 |
+| PM K-5 | Carl Gustav M45, 9 mm |
+| Fusil KR-762 | AK-47, 7.62x39 |
+| Mitrailleuse LX-8 | SKS, 7.62x39 |
+| Fusil d'élite DM-4 | Tikka T3, .30-06 |
+| Revolver R-44 | Smith & Wesson 642, .38 Special |
+| Canon scié C-2 | Winchester Model 12, calibre 12 |
+| Carabine silencieuse VS-9 | son calculé (la banque n'a pas d'arme avec silencieux) |
+
+## Le reste
+
+Récupéré via le paquet npm `game-sound-effects` 0.2.6, qui liste l'origine de chaque fichier.
 Découpés, renommés et parfois raccourcis ici.
 
 - **Kenney** (https://kenney.nl), packs Impact Sounds, RPG Audio et Sci-fi Sounds : pas (`herbe`, `bois`, `pierre`, `terre`), `choc_*`, `cloche_acier`, `clic`, `sangle`, `tissu`, `metal_tombe`, `explosion`, `grave`.
-- **kurt**, « Gunshots » (https://opengameart.org/content/gunshots) : `coup`, mélangés aux coups de feu calculés par le jeu.
 - **pauliuw**, « Forest bird sounds » (https://opengameart.org/content/forest-bird-sounds) : `oiseau`.
 - **Freesound** via FSD50K : `douille` (Anthousai 337234 et 337235, Yin_Yang_Jake007 406091), `coq` (jsbarrett 200339, signorvaso 154957), `poule` et `canard-1` (JarredGibb 233093, 233092, 233103), `canard-0` (DrMaysta 418509), `goutte` (Spring_Tide 259499).
 
