@@ -8,13 +8,13 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  rig.visible=true;me.lastHit+=dt;if(mode!=='loot'&&me.lastHit>5&&me.hp<100)me.hp=min(100,me.hp+22*dt);me.sup=max(0,me.sup-dt*.55);
  let fx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+(inp.jx||0),fz=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)+(inp.jy||0);const l=hypot(fx,fz);if(l>1){fx/=l;fz/=l}
  const wantF=inp.fire||inp.q>0,sprint=(key.ShiftLeft||isT&&inp.jy>.92)&&fz>.5&&!inp.ads&&!wantF&&!me.cr&&me.ads<.2;me.spr=damp(me.spr||0,sprint&&!me.rel?1:0,sprint?9:16,dt);
- if(me.sl>0)me.sl-=dt;const mv=(me.sl>0?8*max(.3,me.sl/.7):me.cr?2.3:sprint?7:inp.ads?2.9:4.8)*(1.13-.13*heft());
+ if(me.sl>0)me.sl-=dt;const mv=(me.sl>0?8*max(.3,me.sl/.7):me.cr?2.3:sprint?7:inp.ads?2.9:4.8)*(1.13-.13*heft())*(cur===MC?(me.p.y<WATER-.35&&MC.lac(me.p.x,me.p.z)<1?.5:MC.ble(me.p.x,me.p.z)>.5&&me.p.y<9?.86:1):1);
  const cy_=cos(me.yaw),sy=sin(me.yaw),tx=(cy_*fx-sy*fz)*mv,tz=(-sy*fx-cy_*fz)*mv,ac=me.sl>0?2:me.ground?(l>0?12:14):2.2;me.vel.x=damp(me.vel.x,tx,ac,dt);me.vel.z=damp(me.vel.z,tz,ac,dt);
  me.p.x+=me.vel.x*dt;me.p.z+=me.vel.z*dt;if(me.ground&&key.jump){me.vy=5.6;me.ground=false;key.jump=0;me.cr=false;sp.dip.v+=.5;A.foot(.2)}key.jump=0;
  me.vy-=15.5*dt;me.p.y+=me.vy*dt;const gd=move(me,.34,me.h+.12);
  if(me.p.y<=gd+(me.ground&&me.vy<=0?.28:0)){if(!me.ground){const f=-me.vy;sp.dip.v-=min(2.6,f*.24);sp.cz.v+=sr()*f*.06;A.foot(min(.8,f*.08));if(f>13)hurt(me,(f-13)*11,me,me.p)}me.p.y=gd>me.p.y?damp(me.p.y,gd,26,dt):gd;if(gd-me.p.y>.6)me.p.y=gd;me.vy=0;me.ground=true}else me.ground=false;
  me.h=damp(me.h,me.sl>0?.85:me.cr?1.12:1.68,11,dt);const v=hypot(me.vel.x,me.vel.z);
- const ob=me.bob;if(me.ground&&!(me.sl>0))me.bob+=v*dt*(sprint?1.42:1.65);if(floor(ob/PI)!==floor(me.bob/PI)&&v>1&&me.ground)A.foot(sprint?.34:me.cr?.09:.2);
+ const ob=me.bob;if(me.ground&&!(me.sl>0))me.bob+=v*dt*(sprint?1.42:1.65);if(floor(ob/PI)!==floor(me.bob/PI)&&v>1&&me.ground){A.foot(sprint?.34:me.cr?.09:.2);if(cur===MC&&MC.ble(me.p.x,me.p.z)>.5&&A.c)A.noise(A.c.currentTime,.16,me.cr?.05:.12,'highpass',2600,4200,.6,A.master)};
  const mvk=me.ground&&!(me.sl>0)?min(1,v/6):0;
  /* visée */
  const canA=inp.ads&&!(rl&&(gun.col>.45||gun.mc>.9))&&!w.melee&&!(me.heal>0)&&!me.rel&&!me.sw&&!(me.gt>0)&&!(w.bolt&&!w.pump&&me.bc>.12&&me.bc<.95);me.ads=clamp(me.ads+(canA?1:-1)*dt/(w.ads*(rl?1.25+.35*RL[me.wi].w:1)),0,1);const ad=ss(me.ads);

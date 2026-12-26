@@ -18,6 +18,7 @@
   <div id="ammo"><div class="n"><span id="mg"></span> <small id="rs"></small></div><div id="wn"></div><div id="inv" hidden></div><div id="arb" hidden><i></i></div><div id="hpb"><i></i></div></div>
   <div id="dead" hidden><b>Vous êtes à terre</b><span id="dtx"></span></div>
 </div>
+<div id="fps" hidden></div>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
   <button data-k="fire" style="right:26px;bottom:120px;width:84px;height:84px">Tir</button>
@@ -32,15 +33,17 @@
 </div>
 <div id="menu"><div class="in">
   <h1 id="ttl">Ligne de rupture</h1>
-  <p id="sub">Vous arrivez les mains vides en plein centre-ville, et la zone se referme. Fouillez les immeubles, armez-vous et survivez aux quatorze autres.</p>
+  <p id="sub">Vous arrivez les mains vides, et la zone se referme. Fouillez les maisons, armez-vous et survivez aux quatorze autres.</p>
   <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="play" disabled>Chargement…</button><button id="conq">Conquête</button><button id="range">Stand de tir</button></div>
+  <div class="ck" id="maps"><span>Carte de Dernier debout</span><label><input type="radio" name="map" value="0">Village</label><label><input type="radio" name="map" value="1">Centre-ville</label></div>
   <div class="set">
     <label>Sensibilité souris<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>
     <label>Sensibilité manette<input type="range" id="sPad" min="0.3" max="2.5" step="0.05"><output></output></label>
     <label>Champ de vision<input type="range" id="sFov" min="60" max="105" step="1"><output></output></label>
+    <label>Qualité<input type="range" id="sQ" min="0" max="2" step="1"><output></output></label>
     <label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05"><output></output></label>
   </div>
-  <div class="ck"><label><input type="checkbox" id="sReal">Tir réaliste, sans viseur ni compteur à l'écran</label><label><input type="checkbox" id="sConf">Confirmer les touches et les éliminations</label><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label></div>
+  <div class="ck"><label><input type="checkbox" id="sReal">Tir réaliste, sans viseur ni compteur à l'écran</label><label><input type="checkbox" id="sConf">Confirmer les touches et les éliminations</label><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label><label><input type="checkbox" id="sFps">Afficher les images par seconde</label></div>
   <div id="pads" hidden>
     <p id="padn"></p>
     <div class="ck"><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>
@@ -49,4 +52,6 @@
   <dl><dt>ZQSD</dt><dd>se déplacer</dd><dt>Clic gauche</dt><dd>tirer</dd><dt>Maj</dt><dd>sprint, retenir son souffle</dd><dt>Clic droit</dt><dd>viser</dd><dt>C</dt><dd>s'accroupir, glisser</dd><dt>R</dt><dd>recharger</dd><dt>Espace</dt><dd>sauter</dd><dt>G</dt><dd>grenade</dd><dt>1 à 0</dt><dd>changer d'arme</dd><dt>V</dt><dd>mode de tir</dd><dt>E</dt><dd>ramasser</dd><dt>F</dt><dd>se soigner</dd><dt>T</dt><dd>vérifier le chargeur</dd></dl>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
 <!-- SCRIPT -->

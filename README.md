@@ -1,9 +1,9 @@
 # Ligne de rupture
 
-FPS 3D jouable dans le navigateur, avec three.js. Tout est généré par le code : modèles, textures et sons.
+FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
 
 ## Modes
-- **Dernier debout** (principal) : en centre-ville, départ sans arme, fouille des immeubles étage par étage, zone qui se referme, 14 bots en chacun pour soi.
+- **Dernier debout** (principal) : au village ou en centre-ville, départ sans arme, fouille des immeubles étage par étage, zone qui se referme, 14 bots en chacun pour soi.
 - **Conquête** : trois drapeaux, 6 alliés contre 8 ennemis.
 - **Stand de tir** : munitions illimitées, cibles de 10 à 160 m.
 
@@ -21,6 +21,9 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/10-audio.js` | sons synthétisés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
 | `src/js/46-ville.js` | **centre-ville** du mode Dernier debout : trame des rues, plan des îlots (`PLAN`), immeubles |
+| `src/js/465-village.js` | **village** : relief, maisons, église, moulin, ferme, lac, souterrain, blé |
+| `src/js/63-survivant.js`, `assets/` | personnage animé, crédits des modèles |
+| `src/js/16-style.js` | **style cartoon** : lumière en paliers, contours, étalonnage chaud |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
 | `src/js/44-arsenal.js` | modèles des six armes ajoutées en v0.4 |
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |

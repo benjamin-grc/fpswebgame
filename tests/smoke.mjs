@@ -4,19 +4,19 @@ import {readFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const root = new URL('..', import.meta.url), rd = p => readFileSync(new URL(p, root), 'utf8');
 const html = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width"><style>[hidden]{display:none!important}body{margin:0}</style></head><body>' + rd('dist/index.html') + '</body></html>';
-const three = rd('node_modules/three/build/three.min.js'), out = new URL('tests/captures/', root);
+const out = new URL('tests/captures/', root);
 mkdirSync(out, {recursive: true});
 const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const pg = await b.newPage({viewport: {width: 1120, height: 630}}), errs = [];
 pg.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
 pg.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errs.push(m.text().slice(0, 400)));
 await pg.route('**/*', r => {const u = r.request().url();
-  if (u.includes('three.min')) return r.fulfill({body: three, contentType: 'text/javascript'});
+  if (u.includes('three@')) return r.fulfill({body: rd('node_modules/three/' + u.split('three@0.147.0/')[1]), contentType: 'text/javascript'});
   if (u === 'http://jeu.test/') return r.fulfill({body: html, contentType: 'text/html'});
   return r.abort()});
 await pg.addInitScript('window.requestAnimationFrame=()=>1'); // on avance le temps à la main
 await pg.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'});
-const t0 = Date.now(); await pg.waitForFunction('window.__g'); console.log('chargement (ms, processeur seul) :', await pg.evaluate('Math.round(performance.now())'));
+const t0 = Date.now(); await pg.waitForFunction('window.__g'); console.log('chargement (ms, processeur seul) :', await pg.evaluate('Math.round(performance.now())')); await pg.waitForFunction('window.__g.SV');
 const run = (n, js = '') => pg.evaluate(([n, js]) => {const g = window.__g, f = new Function('g', js); f(g); for (let i = 0; i < n; i++) g.step(1 / 60); g.draw()}, [n, js]);
 const snap = n => pg.screenshot({path: new URL(n + '.png', out).pathname, timeout: 90000});
 const ev = js => pg.evaluate(js), go = m => ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
@@ -89,6 +89,7 @@ await ev('bt(9,1);pr(2);bt(9,0);pr(2)'); assert.equal(await ev('__g.state'), 'pa
 await ev('bt(0,1);pr(2);bt(0,0);pr(2)'); assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
 await ev('navigator.getGamepads=()=>[];pr(1)'); assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
 await go('loot'); await run(30);
+await ev('__g.cfg.map=1');
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');
 const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};
@@ -112,6 +113,21 @@ const ville = await ev(`(()=>{const g=__g,m=g.me,B=g.MB,N=230,b=g.blk,seen=new U
  for(const p of B.pk){const x=p.x+p.w/2+2.4,z=p.z-p.d/2;m.p.set(x,.2,z-1.2);if(!go(x,z+p.d-1)||Math.abs(m.p.y-3.3)>.4||!go(p.x,z+p.d-1))bad.push(['rampe',p.x|0,p.z|0,m.p.toArray().map(v=>v.toFixed(1)).join()])}
  g.key.KeyW=0;return bad})()`);
 console.log('ville, problèmes :', JSON.stringify(ville)); assert.equal(ville.length, 0);
+// village : portes, étages, tours, souterrain, lac
+await ev('__g.cfg.map=0'); await go('loot');
+const vil = await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[(-5+115)*N+115],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}
+ for(const t of B.blds){let n=0,r=0;for(let x=t.x-t.nx+1;x<t.x+t.nx-1;x++)for(let z=t.z-t.nz+1;z<t.z+t.nz-1;z++){const c=(z+115|0)*N+(x+115|0);if(!b[c]){n++;r+=seen[c]}}if(r<n*.75)bad.push(['porte',t.x|0,t.z|0,n,r])}
+ let fr=0,ok=0;for(let j=8;j<222;j++)for(let i=8;i<222;i++)if(!b[j*N+i]){fr++;ok+=seen[j*N+i]}if(ok<fr*.97)bad.push(['zones isolées',fr,ok]);
+ for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;
+ const go=(x,z,n=420)=>{for(let i=0;i<n;i++){const dx=x-m.p.x,dz=z-m.p.z;if(Math.hypot(dx,dz)<.25)return true;m.yaw=Math.atan2(-dx,-dz);g.key.KeyW=1;m.hp=100;g.zone.r=400;g.step(1/60)}return false},at=()=>m.p.toArray().map(v=>v.toFixed(1)).join();
+ for(const t of B.blds){const up=t.attic?t.F-1:t.F-1;if(t.nz<4||t.nx<3||up<1||!t.attic)continue;const X=t.x-t.nx+1.12,z0=t.z-t.nz+1.1,z1=t.z-t.nz+6.3;m.p.set(X,.1,z0);m.vel.set(0,0,0);for(let f=0;f<up;f++){if(!go(X,f===up-1?z1-.6:z1)||Math.abs(m.p.y-3.2-f*3)>.5||f<up-1&&!(go(X+2.05,z1)&&go(X+2.05,z0)&&go(X,z0))){bad.push(['escalier',t.x|0,t.z|0,f,at()]);break}}}
+ for(const t of B.tours){const I=1.8,c=[[-I,-I],[I,-I],[I,I],[-I,I]];m.p.set(t.x-I,t.y+.1,t.z-I);m.vel.set(0,0,0);let k=0;for(;k<t.h/2.4;k++){const e=c[(k+1)%4];if(!go(t.x+e[0],t.z+e[1])||Math.abs(m.p.y-t.y-2.4*(k+1))>.45){bad.push(['tour',t.x,k,at()]);break}}}
+ m.p.set(-14.75,.1,-13.6);m.vel.set(0,0,0);const pts=[[-23,-14],[-23,9],[-23,17.5],[-29.5,17.5],[-29.5,38],[-29.5,50]];for(const [i,p] of pts.entries()){if(!go(...p)){bad.push(['souterrain',i,at()]);break}if(i===1&&m.p.y>-2.7)bad.push(['pas sous terre',at()])}if(Math.abs(m.p.y)>.4)bad.push(['sortie souterrain',at()]);
+ m.p.set(-23,.3,3);m.vel.set(0,0,0);g.key.KeyW=0;for(let i=0;i<40;i++)g.step(1/60);if(m.p.y<-.4)bad.push(['le sol du dessus cède',at()]);
+ g.key.KeyW=0;return bad})()`);
+console.log('village, problèmes :', JSON.stringify(vil)); assert.equal(vil.length, 0);
+// caché accroupi dans le blé, visible debout
+const ble = await ev(`(()=>{const g=__g,m=g.me;return [g.MC.ble(30,60)>.5||g.MC.ble(-20,75)>.5,g.SV.animations.length]})()`); assert.ok(ble[0]);
 await go('loot'); await run(30);
 // partie complète entre bots, joueur mis à l'écart
 const t = await pg.evaluate(() => {const g = window.__g, r = []; let s = 0, slow = 0, at = 0, n25 = 0;

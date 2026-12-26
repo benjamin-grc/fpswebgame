@@ -15,7 +15,7 @@ const GN=216,GS=1.5,G0=-GN*GS/2,HG=new Float32Array((GN+1)**2);
 for(let j=0;j<=GN;j++)for(let i=0;i<=GN;i++)HG[j*(GN+1)+i]=rawH(G0+i*GS,G0+j*GS);
 let HF=null; // sol défini par une fonction (carte en ville)
 function H(x,z){if(HF)return HF(x,z);const u=clamp((x-G0)/GS,0,GN-.001),v=clamp((z-G0)/GS,0,GN-.001),i=floor(u),j=floor(v),f=u-i,g=v-j,o=j*(GN+1)+i;return lerp(lerp(HG[o],HG[o+1],f),lerp(HG[o+GN+1],HG[o+GN+2],f),g)}
-{const g=new T.PlaneGeometry(GN*GS,GN*GS,GN,GN);g.rotateX(-PI/2);const p=g.attributes.position,c=new Float32Array(p.count*3),G1=C('#7f8a4c'),G2=C('#a99a5c'),D=C('#a88d67'),Q=C('#8f8674'),k=new T.Color();
+{const g=new T.PlaneGeometry(GN*GS,GN*GS,GN,GN);g.rotateX(-PI/2);const p=g.attributes.position,c=new Float32Array(p.count*3),G1=C('#74bd4c'),G2=C('#b4c654'),D=C('#dcb27a'),Q=C('#c9b896'),k=new T.Color();
  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,HG[i]);k.copy(G1).lerp(G2,smooth(.3,.7,vn(x*.05+3,z*.05)));
   k.lerp(D,(1-smooth(1.8,4.6,roadD(x,z)+vn(x*.4,z*.4)*2))*.95);for(const s of SITES)k.lerp(Q,(1-smooth(12,24,hypot(x-s.x,z-s.z)+vn(x*.3,z*.3)*6))*.7);
   if(abs(x-LX)<9&&abs(z)<92)k.lerp(D,.7);for(const [a,b,r] of craters)k.lerp(C('#4c4034'),(1-smooth(r*.5,r*1.5,hypot(x-a,z-b)))*.8);c.set([k.r,k.g,k.b],i*3)}
