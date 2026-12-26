@@ -9,7 +9,7 @@ function vm2w(v){const k=tan(cam.fov*deg/2)/tan(vc.fov*deg/2);v.x*=k;v.y*=k;retu
 const foe=(a,b)=>mode==='loot'?a!==b:a.team!==b.team;
 function punch(w){me.cd+=60/w.rpm;me.since=0;me.pn=-(me.pn||1);sp.z.v-=5.2;sp.rz.v+=me.pn*3;sp.ry.v+=me.pn*3.4;A.foot(.22);const d=V(0,0,-1).transformDirection(cam.matrixWorld);let b=null;const wh=castWorld(cam.position,d,2.1),end=wh?hitR.t:2.1,m=hitR.m,n=hitR.n.clone();
  for(const e of bots){if(e.dead||!foe(e,me))continue;const h=hitBot(e,cam.position,d,b?b.t:end);if(h)b={...h,e}}
- if(b){A.foot(.9);rumble(.5,.4,90);sp.cz.v+=me.pn*.5;hurt(b.e,w.dmg*(b.z==='head'?w.hs:1),me,me.p,b.z==='head',w.name,d.multiplyScalar(4),b.t)}else if(wh){A.mat(_p.copy(cam.position).addScaledVector(d,end),m);sp.cz.v+=.3}}
+ if(b){A.blow(1,b.e.p);rumble(.5,.4,90);sp.cz.v+=me.pn*.5;hurt(b.e,w.dmg*(b.z==='head'?w.hs:1),me,me.p,b.z==='head',w.name,d.multiplyScalar(4),b.t)}else if(wh){A.mat(_p.copy(cam.position).addScaledVector(d,end),m);sp.cz.v+=.3}}
 function shoot(){const w=w_(),a=me.am[me.wi];if(w.melee){punch(w);return}
  if(a.m<=0){A.click(1500,.35);me.cd=.22;inp.q=0;if(cfg.real){inp.fire=false;return}if(a.r>0)reload();else inp.fire=false;return}
  if(mode!=='range'||true)a.m--;me.shots++;me.since=0;

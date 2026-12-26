@@ -24,16 +24,22 @@ function synthShot(sr,c){const n=floor(sr*.4),o=new Float32Array(n),k=f=>1-exp(-
 function synthTail(sr,inside){const n=floor(sr*(inside?.75:2.6)),r=[];for(let ch=0;ch<2;ch++){const o=new Float32Array(n);let a=0,b=0;const ec=inside?[]:[[.13,.55],[.24,.42],[.41,.34],[.68,.2],[1.05,.1]].map(([t,g])=>[t+sr_()*.02+ch*.011,g]);
   for(let i=0;i<n;i++){const t=i/sr,f=inside?lerp(4800,700,min(1,t*2.4)):lerp(2300,190,min(1,sqrt(t)*.95)),k=1-exp(-2*PI*f/sr);a+=(random()*2-1-a)*k;b+=(a-b)*k;let e=inside?(1-exp(-t/.003))*exp(-t/.13):(1-exp(-t/.03))*exp(-t/.3)*.6;for(const [q,g] of ec){const u=(t-q);if(u>-.03)e+=g*exp(-(u*u)/(u<0?.0002:.006))}o[i]=b*e*(inside?1.9:3.4)*min(1,(n-i)/(sr*.1))}r.push(o)}return r}
 const sr_=()=>random()*2-1;
+// ajoute l'attaque d'un vrai coup de feu enregistré, ralentie selon le calibre
+function mixShot(o,x,sr,s0,f,g){const r=(.5+clamp((f-68)/92,0,1)*.48)*rnd(.96,1.04)*s0/sr;let p=0;for(let i=0;i<o.length;i++){const u=i*r,k=u|0;if(k+1>=x.length)break;const v=x[k]+(x[k+1]-x[k])*(u-k);o[i]=o[i]*.8+v*g*min(1,(o.length-i)/(sr*.05));p=max(p,abs(o[i]))}if(p>.96){const q=.96/p;for(let i=0;i<o.length;i++)o[i]*=q}return o}
 Object.assign(A,{
- bake(){if(this.sb||!this.c)return;const c=this.c,mk=a=>{const b=c.createBuffer(a.length,a[0].length,c.sampleRate);a.forEach((d,i)=>b.copyToChannel(d,i));return b};
-  this.sb=SHOTS.map(g=>[0,1,2,3].map(()=>mk([synthShot(c.sampleRate,g)])));this.tb=[0,1].map(i=>[0,1,2].map(()=>mk(synthTail(c.sampleRate,!!i))));this.vi=0},
+ bake(){if(this.sb||!this.c)return;const c=this.c,R_=(this.s.coup||[]).filter(Boolean),mk=a=>{const b=c.createBuffer(a.length,a[0].length,c.sampleRate);a.forEach((d,i)=>b.copyToChannel(d,i));return b};
+  this.sb=SHOTS.map((g,w)=>[0,1,2,3].map(i=>{const o=synthShot(c.sampleRate,g),b=R_.length&&g.g>.7?R_[(w*5+i*3)%R_.length]:null;return mk([b?mixShot(o,b.getChannelData(0),c.sampleRate,b.sampleRate,g.f,.42):o])}));this.tb=[0,1].map(i=>[0,1,2].map(()=>mk(synthTail(c.sampleRate,!!i))));this.vi=0},
  play(b,g,out,t,rate){const c=this.c,s=c.createBufferSource(),q=c.createGain();s.buffer=b;s.playbackRate.value=rate||1;q.gain.value=g;s.connect(q);q.connect(out);s.start(t||c.currentTime);return q},
- real(i){if(!this.c)return;this.bake();const c=this.c,t=c.currentTime,g=SHOTS[i],v=this.vi=(this.vi+1+floor(random()*2))%4,j=rnd(.975,1.025),In=me.indoor||0;
-  this.play(this.sb[i][v],g.g*(1+In*.12),this.gun,t,j);
+ real(i){if(!this.c)return;this.bake();const c=this.c,t=c.currentTime,g=SHOTS[i],v=this.vi=(this.vi+1+floor(random()*2))%4,j=rnd(.975,1.025),In=me.indoor||0,E=this.env,loud=g.g>.7?1:.15;this.tir=9*loud;
+  this.play(this.sb[i][v],g.g*(1+In*.12),this.gun,t,j);this.sub(t,g.sub*.42*loud,g.f*.55,.13);
   // la traîne précédente s'efface pour garder chaque coup net
   if(this.lt)this.lt.forEach(q=>q.gain.setTargetAtTime(0,t,.07));const tb=k=>this.tb[k][floor(random()*3)];
-  this.lt=[this.play(tb(0),g.tail*(1-In*.72),this.gun,t+.004,j)];if(In>.05)this.lt.push(this.play(tb(1),g.tail*1.15*In,this.gun,t+.002,j));
+  this.lt=[this.play(tb(0),g.tail*(1-In*.8),this.queue,t+.004,j)];if(E.piece>.05)this.lt.push(this.play(tb(1),g.tail*1.15*E.piece,this.queue,t+.002,j));
+  // le lieu répond : réverbération du lieu, puis renvoi par les façades autour de nous
+  this.play(this.sb[i][v],g.g*loud*(.1+E.tunnel*.5+E.piece*.2),this.rev,t,j);
+  if(loud===1&&E.tunnel<.4&&t-(this.le||0)>.07){this.le=t;const mu=E.murs||[],a=[];for(const m of mu)if(m.d>6&&a.length<3&&a.every(b=>abs(b.d-m.d)>4))a.push(m);for(const m of a){const {o,t:u}=this.at(m.p,{oc:0,rev:.5,air:26,k:.05,g:.34*(1-E.piece*.7),life:1800});this.play(this.sb[i][(v+1)%4],g.g,o,u+m.d/343,j*.97)}}
   // l'oreille se referme un instant : le reste du monde baisse
-  const d=this.duck.gain;d.cancelScheduledValues(t);d.setValueAtTime(max(.12,d.value),t);d.linearRampToValueAtTime(In>.5?.12:.25,t+.012);d.setTargetAtTime(1,t+.09,In>.5?.5:.28)},
- farReal(p,i){if(!this.c)return;this.bake();const {o,t,d}=this.at(p),n=this.c.currentTime;if(n-this.last<.015)return;this.last=n;const g=SHOTS[i]||SHOTS[0];this.play(this.sb[i][floor(random()*4)],1.25*g.g,o,t,rnd(.94,1.03));this.play(this.tb[0][floor(random()*3)],g.tail*min(1.5,.5+d*.018),o,t+.01,rnd(.85,1))},
- flesh(p,h){if(!this.c)return;const {o,t}=this.at(p);this.noise(t,.05,h?1.1:.8,'lowpass',h?2600:1100,200,1.2,o);this.tone(t,.045,.6,h?420:170,70,'triangle',o)}});
+  const d=this.duck.gain;d.cancelScheduledValues(t);d.setValueAtTime(max(.12,d.value),t);d.linearRampToValueAtTime(In>.5?.14:.28,t+.012);d.setTargetAtTime(1,t+.09,In>.5?.5:.28)},
+ farReal(p,i){if(!this.c)return;const n=this.c.currentTime;if(n-this.last<.015)return;this.last=n;this.bake();const g=SHOTS[i]||SHOTS[0],loud=g.g>.7,{o,t,d,oc}=this.at(p,{k:loud?.036:.12,air:loud?75:40,rev:loud?1.2:.4});if(loud)this.tir=max(this.tir,d<120?6:3);
+  this.play(this.sb[i][floor(random()*4)],1.3*g.g,o,t,rnd(.94,1.03));this.play(this.tb[0][floor(random()*3)],g.tail*min(1.7,.35+d*.02),o,t+.01,rnd(.85,1));if(loud&&d<45&&oc<.7)this.sub(t,.32*(1-d/45),60,.14)},
+ flesh(p,h){if(!this.c)return;const {o,t}=this.at(p);this.smp('choc_corps',o,t,h?1:.9,h?1.35:rnd(.9,1.1),.3);this.noise(t,.05,h?1:.6,'lowpass',h?2600:1100,200,1.2,o);this.tone(t,.045,.4,h?420:170,70,'triangle',o)}});

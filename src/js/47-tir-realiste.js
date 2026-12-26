@@ -57,7 +57,7 @@ function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
  // canon contre un mur
  const L=.38-w.g.mz.z*.85,d=_v.set(0,0,-1).transformDirection(cam.matrixWorld),h=castWorld(cam.position,d,L)?clamp((L-hitR.t)/(L*.55),0,1):0;gun.col=damp(gun.col,h,h>gun.col?16:9,dt);
  // plafond au-dessus ? le son change
- if((gun.ic-=dt)<0){gun.ic=.2;_q.set(0,1,0);me.inT=castWorld(cam.position,_q,5)?1:0}me.indoor=damp(me.indoor||0,me.inT||0,8,dt);
+ 
  // fumée qui s'échappe du canon après une rafale
  gun.heat=max(0,gun.heat-dt*.42);if(gun.heat>.25&&me.since>.09&&me.since<1.8&&!$('scope').hidden===false&&random()<gun.heat*dt*34){const p=vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));smoke.add(p,sr()*.12,rnd(.25,.5),sr()*.12,rnd(.7,1.3),.018,rnd(.1,.2),[.86,.85,.83],.2*min(1,gun.heat),-.15,1.2)}
  gun.mc=max(0,gun.mc-dt)}

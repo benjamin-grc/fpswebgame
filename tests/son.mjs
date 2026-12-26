@@ -1,0 +1,75 @@
+// Mesure le son sans l'écouter : chaque scène est calculée hors ligne sur 6 canaux, puis on vérifie d'où il sort et à quel niveau.
+import {chromium} from 'playwright';
+import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const root = new URL('..', import.meta.url), rd = p => readFileSync(new URL(p, root), 'utf8');
+const html = '<!doctype html><html><head><meta charset=utf8></head><body>' + rd('dist/index.html') + '</body></html>';
+const out = new URL('tests/captures/', root); mkdirSync(out, {recursive: true});
+const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const pg = await b.newPage({viewport: {width: 640, height: 360}}), errs = [];
+pg.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
+pg.on('console', m => ['error', 'warning'].includes(m.type()) && /son|audio/i.test(m.text()) && errs.push(m.text().slice(0, 400)));
+await pg.route('**/*', r => {const u = r.request().url();
+  if (u.includes('three@')) return r.fulfill({body: rd('node_modules/three/' + u.split('three@0.147.0/')[1]), contentType: 'text/javascript'});
+  if (u === 'http://jeu.test/') return r.fulfill({body: html, contentType: 'text/html'});
+  return r.abort()});
+await pg.addInitScript('window.requestAnimationFrame=()=>1');
+await pg.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'}); await pg.waitForFunction('window.__g&&window.__g.SV');
+await pg.evaluate("__g.soft=true;__g.go('loot');for(const b of __g.bots)b.off=1");
+// scène : canaux, réglage de sortie, position du joueur, code à jouer ; rend l'énergie, la crête et le détail par canal
+const scene = (nom, js, o = {}) => pg.evaluate(async ([js, o]) => {
+  const g = window.__g, A = g.A, sr = 44100, ch = o.ch ?? 6, c = new OfflineAudioContext(ch, sr * (o.dur || 2), sr);
+  g.cfg.out = o.out ?? 3; g.me.dead = false; g.me.hp = 100; A.mode = null; A.out = null; A.pret = 0; A.last = A.lm = A.lh = A.lk = A.le = -1; A.hb = 9; A.lt = null; A.tir = 0; A.vr = {};
+  const p = o.pos || [20, 0]; g.me.p.set(p[0], o.y ?? g.H(p[0], p[1]), p[1]); g.me.yaw = o.yaw || 0; g.cam.position.set(p[0], (o.y ?? g.H(p[0], p[1])) + 1.6, p[1]); g.cam.updateMatrixWorld();
+  A.init(c); for (let i = 0; i < 400 && !A.pret; i++) await new Promise(r => setTimeout(r, 10)); if (!A.pret) throw new Error('sons non décodés');
+  if (!o.amb) Object.assign(A.nx, {o: 99, f: 99, c: 99, g: 99, m: 99});
+  for (let i = 0; i < 60; i++) A.env.t = -1, A.frame(1 / 30); if (!o.amb) A.fond.gain.value = 0;
+  A.vol.gain.value = 1;
+  // la scène tourne avec le regard fixé à zéro : devant = -z, droite = +x
+  const V = (x, y, z) => g.me.p.clone().set(x, y, z), at = (x, z, y = 1.6) => V(g.cam.position.x + x, g.cam.position.y + y - 1.6, g.cam.position.z + z);
+  const r = new Function('g', 'A', 'V', 'at', js)(g, A, V, at);
+  // suite d'instants : le même code rejoué à des moments précis
+  if (o.suite) {const [t, code] = o.suite, f = new Function('g', 'A', 'V', 'at', 'i', code); t.forEach((u, i) => c.suspend(u).then(() => {f(g, A, V, at, i); c.resume()}))}
+  const buf = await c.startRendering(), e = [], pk = [], d = []; for (let i = 0; i < ch; i++) {const x = buf.getChannelData(i); let s = 0, m = 0; for (const v of x) {s += v * v; m = Math.max(m, Math.abs(v))} e.push(Math.sqrt(s / x.length)); pk.push(m); d.push(o.wav ? Array.from(x) : 0)}
+  return {e, pk, env: {piece: A.env.piece, tunnel: A.env.tunnel, rue: A.env.rue, champ: A.env.champ, murs: (A.env.murs || []).length}, mode: A.mode, nan: e.some(v => !isFinite(v)), wav: o.wav ? d : 0, r}}, [js, o]).then(r => {
+    const T = Math.hypot(...r.e) || 1, db = v => v < 1e-5 ? '  -∞' : (20 * Math.log10(v)).toFixed(0).padStart(4);
+    console.log(nom.padEnd(34), r.mode.padEnd(6), 'part', r.e.map(v => String(Math.round(v * v / T / T * 100)).padStart(3)).join(' '), '| total', db(T), 'dB | crête', r.pk.map(v => v.toFixed(2)).join(' '), r.r !== undefined && r.r !== null ? JSON.stringify(r.r) : '');
+    assert.ok(!r.nan, nom + ' : valeurs non finies');
+    if (r.wav) {const n = r.wav[0].length, k = r.wav.length, w = Buffer.alloc(44 + n * k * 2); w.write('RIFF', 0); w.writeUInt32LE(36 + n * k * 2, 4); w.write('WAVEfmt ', 8); w.writeUInt32LE(16, 16); w.writeUInt16LE(1, 20); w.writeUInt16LE(k, 22); w.writeUInt32LE(44100, 24); w.writeUInt32LE(44100 * k * 2, 28); w.writeUInt16LE(k * 2, 32); w.writeUInt16LE(16, 34); w.write('data', 36); w.writeUInt32LE(n * k * 2, 40); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) w.writeInt16LE(Math.round(Math.max(-1, Math.min(1, r.wav[j][i])) * 32767), 44 + (i * k + j) * 2); writeFileSync(new URL('son-' + nom.replace(/[^a-z0-9]+/gi, '-') + '.wav', out), w)}
+    r.part = r.e.map(v => v * v / T / T); r.T = T; return r});
+console.log('ordre des voies : avant gauche, avant droite, centre, caisson, arrière gauche, arrière droite');
+const G = 0, D = 1, C = 2, L = 3, AG = 4, AD = 5, tir = (x, z) => `A.farReal(at(${x},${z}),0)`;
+
+// 1. chaque direction sort de la bonne enceinte (champ dégagé)
+const champ = {pos: [-20, 95]};
+for (const [nom, x, z, v] of [['devant', 0, -18, [C]], ['avant droite', 9, -15.6, [D]], ['droite', 18, 0, [D, AD]], ['arrière droite', 16.9, 6.2, [AD]], ['derrière', 0, 18, [AG, AD]], ['arrière gauche', -16.9, 6.2, [AG]], ['gauche', -18, 0, [G, AG]], ['avant gauche', -9, -15.6, [G]]]) {
+  const r = await scene('tir ennemi ' + nom, tir(x, z), champ), s = v.reduce((a, i) => a + r.part[i], 0) / (1 - r.part[L]);
+  assert.ok(s > .55, `tir ${nom} : ${Math.round(s * 100)} % seulement dans la bonne direction`);
+}
+const re = await scene('tir devant, regard à droite', tir(0, -18), {...champ, yaw: -Math.PI / 2});
+assert.ok(re.part[G] + re.part[AG] > .55, 'tourner la tête ne déplace pas le son');
+// 2. caisson : tirs et explosions seulement
+const gr = await scene('grenade à 6 m', 'A.boom(at(4,-4,0))', {...champ, dur: 4}), g60 = await scene('grenade à 60 m', 'A.boom(at(40,-40,0))', {...champ, dur: 4});
+assert.ok(gr.part[L] > .15 && gr.T > g60.T * 1.8, 'explosion sans grave ou sans distance');
+const mt = await scene('mon tir', 'A.real(0)', champ); assert.ok(mt.part[AG] + mt.part[AD] > .1 && mt.part[G] + mt.part[D] > .5, 'traîne du tir absente à l’arrière');
+const pa = await scene('pas ennemi derrière, 12 m', 'A.foot(.24,at(0,12,0),{p:at(0,12,0)})', champ); assert.ok(pa.part[L] < .01 && pa.part[AG] + pa.part[AD] > .6 && Math.max(...pa.pk) > .05, 'pas ennemi inaudible ou mal placé');
+const raf = await scene('rafale', '', {...champ, suite: [[.05, .13, .21, .29, .37, .45, .53], 'A.real(0)']}); assert.ok(Math.max(...raf.pk) <= .99, 'saturation');
+// 3. lieux : champ, village, maison, souterrain
+const lieu = async (nom, o) => {const r = await scene(nom, 'return A.sol(g.me)', o); return {...r.env, sol: r.r}};
+const maisons = await pg.evaluate("__g.blds.filter(b=>b.F>=1).map(b=>[b.x,b.z,b.nx,b.nz])"), ch = await lieu('lieu : champ', champ), vi = await lieu('lieu : village', {pos: [4, -12]});
+const vide = await scene('silence', '', champ); assert.ok(Math.max(...vide.pk) < 1e-4, 'bruit parasite dans le silence');
+const ins = []; for (const [x, z] of maisons.slice(0, 6)) ins.push(await lieu(`lieu : maison ${Math.round(x)} ${Math.round(z)}`, {pos: [x, z]}));
+const tu = await pg.evaluate("(()=>{let m=0,p=null;for(let x=-110;x<110;x+=.5)for(let z=-110;z<110;z+=.5){const d=__g.MC.dep(x,z);if(d>m){m=d;p=[x,z]}}return [...p,m,__g.H(...p)]})()"), so = await lieu('lieu : souterrain', {pos: [tu[0], tu[1]]});
+if (process.env.DETAIL) console.log({champ: ch, village: vi, souterrain: so, tu}, ins);
+assert.ok(ch.champ > .8 && ch.piece < .05 && vi.rue > ch.rue, 'plein air mal reconnu');
+assert.ok(ins.filter(i => i.piece > .3).length >= 4, 'intérieurs mal reconnus'); assert.ok(so.tunnel > .8, 'souterrain mal reconnu');
+// 4. un mur étouffe : même distance, avec et sans maison entre les deux
+const [mx, mz, nx] = maisons[0], ou = await scene('tir dégagé', tir(-18, 0), champ), et = await scene('tir derrière une maison', `return (A.farReal(V(${mx - nx - 4},g.H(${mx - nx - 4},${mz})+1.3,${mz}),0),A.occ(V(${mx - nx - 4},g.H(${mx - nx - 4},${mz})+1.3,${mz}),20))`, {pos: [mx + nx + 4, mz]});
+assert.ok(et.r > .5 && et.T < ou.T * .75, 'le mur n’étouffe pas');
+// 5. autres sorties
+const ca = await scene('casque, tir à droite', tir(18, 0), {...champ, ch: 2, out: 1}), st = await scene('stéréo, tir à gauche', tir(-18, 0), {...champ, ch: 2, out: 2}), au = await scene('automatique, sortie 6 voies', tir(0, 18), {...champ, out: 0}), a2 = await scene('automatique, sortie stéréo', tir(0, 18), {...champ, ch: 2, out: 0});
+assert.ok(ca.mode === 'casque' && ca.part[1] > .6 && st.part[0] > .7 && au.mode === '5.1' && a2.mode === 'casque', 'mauvaise sortie');
+const am = await scene('ambiance du village', 'for(let i=0;i<200;i++)A.vie(1/60)', {pos: [4, -12], amb: 1, dur: 4}); assert.ok(am.T > .001 && am.T < .06, 'ambiance muette ou trop forte');
+// 6. changer de sortie en pleine partie ne casse rien
+const chg = await scene('changement de sortie à chaud', 'for(const m of [1,2,3,0,2,1,3]){g.cfg.out=m;A.output()}A.farReal(at(0,18),0);A.real(0)', champ); assert.ok(chg.part[AG] + chg.part[AD] > .1 && Math.max(...chg.pk) < 1, 'changement de sortie cassé');
+assert.deepEqual(errs, []); console.log('OK son'); await b.close();

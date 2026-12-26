@@ -75,7 +75,7 @@ function startLoot(){Object.assign(zone,{x:0,z:0,r:150,ph:0,on:true});nextZone()
  const q=V(),P=[];for(let k=0;k<=bots.length;k++){let best=null,bd=-1;for(let i=0;i<14;i++){const u=rnd(-102,102),v=rnd(-102,102);if(!free(u,v))continue;const d=P.reduce((m,o)=>min(m,hypot(o.x-u,o.z-v)),99);if(d>bd){bd=d;best={x:u,z:v}}}P.push(best||{x:0,z:42})}
  const s=P[0];me.p.set(s.x,H(s.x,s.z),s.z);me.yaw=atan2(s.x,s.z);me.wi=FIST;me.gr=0;me.am=W.map(w=>({m:w.melee?1:0,r:0}));bots.forEach((b,i)=>{b.off=0;b.spawn(P[i+1].x,P[i+1].z);b.gt=0;b.ho=0});wallM.visible=true;hud()}
 function upLoot(dt){const p=PH[min(zone.ph,PH.length-1)];bfsN=0;zone.t-=dt;
- if(zone.mv){const k=clamp(1-zone.t/p[1],0,1);zone.x=lerp(zone.fx,zone.nx,k);zone.z=lerp(zone.fz,zone.nz,k);zone.r=lerp(zone.fr,zone.nr,k);if(zone.t<=0){if(zone.ph<PH.length-1){zone.ph++;nextZone()}else zone.t=0}}else if(zone.t<=0){zone.mv=true;zone.t=p[1];feed('La zone se referme');A.click(500,.5,.3)}
+ if(zone.mv){const k=clamp(1-zone.t/p[1],0,1);zone.x=lerp(zone.fx,zone.nx,k);zone.z=lerp(zone.fz,zone.nz,k);zone.r=lerp(zone.fr,zone.nr,k);if(zone.t<=0){if(zone.ph<PH.length-1){zone.ph++;nextZone()}else zone.t=0}}else if(zone.t<=0){zone.mv=true;zone.t=p[1];feed('La zone se referme');cur===MC?A.cloche(3):A.click(500,.5,.3)}
  wallM.position.set(zone.x,12,zone.z);wallM.scale.set(zone.r,50,zone.r);
  const out=outside(me.p)&&!me.dead;if(out){me.hp-=p[3]*dt;me.sup=max(me.sup,.45);if(me.hp<=0)die(null)}
  for(const b of bots)if(!b.dead&&!b.off){if(outside(b.p)){b.hp-=p[3]*dt;if(b.hp<=0){b.ar=0;hurt(b,999,null,b.p,false,'Zone',V(0,0,1))}}else if(b.alert<=0&&b.hp<80)b.hp+=2.5*dt}

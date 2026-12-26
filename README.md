@@ -11,6 +11,7 @@ FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par
     npm run build    # assemble src/ dans dist/index.html (Node suffit, rien à installer)
     npm install && npx playwright install chromium
     npm test         # simule des parties complètes et prend des captures
+    npm run test:son # calcule les sons sur 6 voies et vérifie d'où ils sortent, sans les écouter
 
 Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour charger three.js).
 
@@ -18,7 +19,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | Fichier | Contenu |
 |---|---|
 | `src/page.html`, `src/style.css` | menu, HUD, commandes tactiles |
-| `src/js/10-audio.js` | sons synthétisés |
+| `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
 | `src/js/46-ville.js` | **centre-ville** du mode Dernier debout : trame des rues, plan des îlots (`PLAN`), immeubles |
 | `src/js/465-village.js` | **village** : relief, maisons, église, moulin, ferme, lac, souterrain, blé |

@@ -14,7 +14,7 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  me.vy-=15.5*dt;me.p.y+=me.vy*dt;const gd=move(me,.34,me.h+.12);
  if(me.p.y<=gd+(me.ground&&me.vy<=0?.28:0)){if(!me.ground){const f=-me.vy;sp.dip.v-=min(2.6,f*.24);sp.cz.v+=sr()*f*.06;A.foot(min(.8,f*.08));if(f>13)hurt(me,(f-13)*11,me,me.p)}me.p.y=gd>me.p.y?damp(me.p.y,gd,26,dt):gd;if(gd-me.p.y>.6)me.p.y=gd;me.vy=0;me.ground=true}else me.ground=false;
  me.h=damp(me.h,me.sl>0?.85:me.cr?1.12:1.68,11,dt);const v=hypot(me.vel.x,me.vel.z);
- const ob=me.bob;if(me.ground&&!(me.sl>0))me.bob+=v*dt*(sprint?1.42:1.65);if(floor(ob/PI)!==floor(me.bob/PI)&&v>1&&me.ground){A.foot(sprint?.34:me.cr?.09:.2);if(cur===MC&&MC.ble(me.p.x,me.p.z)>.5&&A.c)A.noise(A.c.currentTime,.16,me.cr?.05:.12,'highpass',2600,4200,.6,A.master)};
+ const ob=me.bob;if(me.ground&&!(me.sl>0))me.bob+=v*dt*(sprint?1.42:1.65);if(floor(ob/PI)!==floor(me.bob/PI)&&v>1&&me.ground){A.foot(sprint?.34:me.cr?.09:.2);};
  const mvk=me.ground&&!(me.sl>0)?min(1,v/6):0;
  /* visée */
  const canA=inp.ads&&!(rl&&(gun.col>.45||gun.mc>.9))&&!w.melee&&!(me.heal>0)&&!me.rel&&!me.sw&&!(me.gt>0)&&!(w.bolt&&!w.pump&&me.bc>.12&&me.bc<.95);me.ads=clamp(me.ads+(canA?1:-1)*dt/(w.ads*(rl?1.25+.35*RL[me.wi].w:1)),0,1);const ad=ss(me.ads);
@@ -25,7 +25,7 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  /* culasse manuelle */
  if(w.bolt&&me.cd>0&&me.since<1.25){const o=me.bc||0;me.bc=clamp(w.pump?(me.since-.14)/.52:(me.since-.28)/.8,0,1);if(o<.2&&me.bc>=.2){A.click(1700,.5,.05);eject(w)}if(o<.68&&me.bc>=.68)A.click(1200,.55,.05)}else me.bc=0;
  /* rechargement */
- let rP=0;if(me.rel){me.rel+=dt;rP=me.rel/me.rD;const E=[[.2,()=>{A.click(1300,.5,.05);if(w.rev||w.brk)for(let i=0,n=w.mag-me.am[me.wi].m;i<n;i++)eject(w)}],[.58,()=>{A.click(900,.7,.06);sp.rx.v+=.9;sp.z.v+=.25}],[me.rE?.84:.72,()=>{if(me.rE){A.click(2100,.6,.04);sp.z.v-=.5}else A.click(1500,.25,.03)}]];while(me.ev<3&&rP>E[me.ev][0])E[me.ev++][1]();if(rP>(me.rE?.86:.62)&&!me.dn){const a=me.am[me.wi],n=min(w.mag+(rl&&a.m>0&&!w.nc?1:0)-a.m,a.r);a.m+=n;if(mode!=='range')a.r-=n;me.dn=1;hud()}if(rP>=1){me.rel=0;me.dn=0;rP=0}}else me.dn=0;
+ let rP=0;if(me.rel){me.rel+=dt;rP=me.rel/me.rD;const E=[[.2,()=>{A.meca('sort',heft());if(w.rev||w.brk)for(let i=0,n=w.mag-me.am[me.wi].m;i<n;i++)eject(w)}],[.58,()=>{A.meca('entre',heft());sp.rx.v+=.9;sp.z.v+=.25}],[me.rE?.84:.72,()=>{if(me.rE){A.meca('culasse',heft());sp.z.v-=.5}else A.click(1500,.25,.03)}]];while(me.ev<3&&rP>E[me.ev][0])E[me.ev++][1]();if(rP>(me.rE?.86:.62)&&!me.dn){const a=me.am[me.wi],n=min(w.mag+(rl&&a.m>0&&!w.nc?1:0)-a.m,a.r);a.m+=n;if(mode!=='range')a.r-=n;me.dn=1;hud()}if(rP>=1){me.rel=0;me.dn=0;rP=0}}else me.dn=0;
  if(me.sw){const o=me.sw;me.sw=max(0,me.sw-dt*(me.swT||1));if(o>.21&&me.sw<=.21){me.wi=me.sn;me.cd=0;me.n=0;me.bc=0;A.click(1600,.3,.04);hud()}}
  /* caméra */
  const zz=lerp(1,zoomR(w),ad),bf=2*Math.atan(tan((cfg.fov+me.spr*5)*deg/2)/ (w.scope?lerp(1,w.zoom,ad**3):zz))/deg;me.punch=damp(me.punch||0,0,16,dt);cam.fov=bf*(1-me.punch*.012);cam.updateProjectionMatrix();vc.fov=52;vc.updateProjectionMatrix();
