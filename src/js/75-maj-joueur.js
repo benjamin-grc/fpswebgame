@@ -32,8 +32,8 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  me.trauma=max(0,me.trauma-dt*2.1);const tq=me.trauma**2,nz=s=>(vn(tm*26+s,s*3.7)-.5)*2,sk=tq/sqrt(zz);
  let sx=0,sy2=0;if(w.scope&&ad>.5){const hb=key.ShiftLeft&&me.breath>0;me.breath=clamp(me.breath+(hb?-.28:.2)*dt,0,1);me.br=damp(me.br??1,hb?.08:1,6,dt);const q=(me.cr?.55:1)*me.br*(1+v*.8)*(1+me.sup);sx=sin(tm*.9)*.0042*q+sin(tm*2.1)*.0013*q;sy2=sin(tm*1.7)*.0034*q}
  const bA=mvk*lerp(1,.18,ad),bx_=sin(me.bob)*.028*bA*(1+me.spr*.5),by=-abs(cos(me.bob))*.04*bA*(1+me.spr*.4);sp.dip.up(dt);sp.cz.up(dt);sp.lean.up(dt,-fx*.012*(1-ad*.6)+(me.sl>0?.07:0));
- cam.position.set(me.p.x+cy_*bx_,me.p.y+me.h+by+sp.dip.x,me.p.z-sy*bx_);
- cam.rotation.set(me.pitch+me.rp+nz(1)*.035*sk+sy2,me.yaw+me.ry+nz(7)*.035*sk+sx,nz(13)*.05*sk+sp.cz.x*.09+sp.lean.x+sin(me.bob)*.004*bA);cam.updateMatrixWorld(true);
+ leanTick(dt,v);const lx_=bx_+lean.x;cam.position.set(me.p.x+cy_*lx_,me.p.y+me.h+by+sp.dip.x+lean.y-abs(lean.x)*.13,me.p.z-sy*lx_);
+ cam.rotation.set(me.pitch+me.rp+nz(1)*.035*sk+sy2,me.yaw+me.ry+nz(7)*.035*sk+sx,nz(13)*.05*sk+sp.cz.x*.09-lean.x*.24+sp.lean.x+sin(me.bob)*.004*bA);cam.updateMatrixWorld(true);
  /* arme à l'écran */
  for(const q of W)q.g.visible=q===w&&!(w.scope&&ad>.86);$('scope').hidden=!(w.scope&&ad>.86);
  const ix=clamp(inp.mx/(dt*60+.01),-40,40),iy=clamp(inp.my/(dt*60+.01),-40,40);inp.mx=inp.my=0;sp.sx.up(dt,rl?0:-ix*.0032*lerp(1,.22,ad));sp.sy.up(dt,rl?0:iy*.0028*lerp(1,.22,ad));sp.z.up(dt);sp.rx.up(dt);sp.ry.up(dt);sp.rz.up(dt);

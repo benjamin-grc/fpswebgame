@@ -89,6 +89,19 @@ await ev('bt(9,1);pr(2);bt(9,0);pr(2)'); assert.equal(await ev('__g.state'), 'pa
 await ev('bt(0,1);pr(2);bt(0,0);pr(2)'); assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
 await ev('navigator.getGamepads=()=>[];pr(1)'); assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
 await go('loot'); await run(30);
+// se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
+await go('loot');
+const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};
+ const st=n=>{for(let i=0;i<n;i++){m.hp=100;g.zone.r=400;m.vel.set(0,0,0);g.step(1/60)}};
+ for(const t of g.MB.blds){if(t.open||t.nz<4)continue;const dx=t.x+(Math.floor(t.nx/2)-(t.nx-1)/2)*2;for(const F of [1,-1])for(const s of [-1,1]){const x=dx+s*1.38,z=t.z+t.nz-.15-F;const o=new V3(x,1.82,z),f=new V3(0,0,F);if(!g.castWorld(o,f,1.9)||g.castWorld(new V3(dx,1.82,z),f,4)||g.castWorld(o,new V3(-s,0,0),1))continue;
+    g.inp.ads=false;m.cr=false;m.p.set(x,.14,z);m.yaw=F>0?Math.PI:0;m.pitch=0;st(20);if(Math.abs(m.p.x-x)>.1)continue;if(Math.abs(L.x)>.02)out.ko.push('penché sans viser');g.inp.ads=true;st(60);out.n++;const c=g.cam.position,ok=L.x*s*F>.15&&!g.castWorld(c.clone(),f,3)&&m.ads>.9;if(!ok)out.ko.push([x|0,z|0,s,L.x.toFixed(2),m.ads.toFixed(2)]);else{out[s*F>0?'d':'g']++;out.v=[x,z,F]}}}
+ g.inp.ads=false;st(30);if(Math.abs(L.x)>.03)out.ko.push('ne revient pas');m.p.set(4,0,-4);m.yaw=0;g.inp.ads=true;st(40);if(Math.abs(L.x)+L.y>.03)out.ko.push('penché en terrain dégagé');
+ // accroupi derrière une voiture
+ for(const k of g.MB.bx){if(!k.ghost||Math.abs(k.hy-.3)>.01||k.y>2)continue;const nx=k.s,nz=k.c,X=k.x+nx*1.55,Z=k.z+nz*1.55;m.p.set(X,g.H(X,Z),Z);m.yaw=Math.atan2(nx,nz);m.pitch=0;m.cr=true;g.inp.ads=true;st(70);if(Math.hypot(m.p.x-X,m.p.z-Z)<.1&&L.y>.12){out.muret=+L.y.toFixed(2);break}}
+ // penché, on peut être touché à la tête
+ const [x,z,s]=out.v;m.cr=false;m.p.set(x,.14,z);m.yaw=s>0?Math.PI:0;st(70);const c=g.cam.position,h=m.hp;const b=g.bots[0];m.ar=0;b.dead=false;g.bullet(b,new V3(c.x,c.y-.05,c.z+s*2),new V3(0,0,-s),560,20,new V3(c.x,c.y,c.z+s*2),null);for(let i=0;i<6;i++)g.step(1/60);out.touche=m.hp<100;m.hp=100;b.off=1;st(50);g.draw();return out})()`);
+console.log('pencher', JSON.stringify(pen)); await snap('15-penche'); await ev('__g.inp.ads=false;__g.me.cr=false');
+assert.ok(pen.d > 2 && pen.g > 2 && !pen.ko.length && pen.muret > .15 && pen.touche);
 // ville : tout bâtiment est accessible, chaque escalier et chaque rampe se monte
 await go('loot');
 const ville = await ev(`(()=>{const g=__g,m=g.me,B=g.MB,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[111*N+119],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}

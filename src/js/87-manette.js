@@ -4,7 +4,7 @@ const pad={on:false,ok:false,b:[],sp:false,edge:0,rep:0,tg:null,ty:0,tp:0,chk:0,
 const PB={x:0,o:1,c:2,t:3,l1:4,r1:5,l2:6,r2:7,opt:9,l3:10,r3:11,up:12,dn:13,lf:14,rt:15};
 function K(k,p){return pad.on?p:k}
 function rumble(s,w,ms){if(!pad.on||!cfg.vib||!pad.gp)return;const v=pad.gp.vibrationActuator;if(v&&v.playEffect)try{const p=v.playEffect('dual-rumble',{duration:ms,strongMagnitude:min(1,s),weakMagnitude:min(1,w)});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
-for(const [id,k] of [['sReal','real'],['sConf','conf'],['sAide','aide'],['sVib','vib']]){const e=$(id);e.checked=!!cfg[k];e.onchange=()=>{cfg[k]=e.checked?1:0;try{localStorage.setItem('ldr',JSON.stringify(cfg))}catch(_){}}}
+for(const [id,k] of [['sReal','real'],['sConf','conf'],['sLean','lean'],['sAide','aide'],['sVib','vib']]){const e=$(id);e.checked=!!cfg[k];e.onchange=()=>{cfg[k]=e.checked?1:0;try{localStorage.setItem('ldr',JSON.stringify(cfg))}catch(_){}}}
 function padInfo(g){const ok=!!g;if(ok!==pad.ok){pad.ok=ok;$('pads').hidden=!ok;if(!ok){pad.on=false;if(state==='play')pause()}}if(ok)$('padn').textContent=g.mapping==='standard'?`Manette détectée${/dualsense|0ce6|0df2/i.test(g.id)?' : DualSense':''}. Cliquez une fois dans la page pour activer le son.`:'Manette détectée, mais ce navigateur ne reconnaît pas ses boutons. Essayez avec Chrome ou Edge.'}
 const stick=(x,y,dz)=>{const l=hypot(x,y);if(l<dz)return[0,0,0];const m=min(1,(l-dz)/(.96-dz));return[x/l,y/l,m]};
 /* aide à la visée : ralentit près d'une cible visible et suit une partie de son mouvement */

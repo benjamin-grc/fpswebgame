@@ -7,7 +7,7 @@ function hitBot(e,o,d,mx){const y=e.p.y,k=e.cr?.72:1;if(hypot(e.p.x-o.x-d.x*clam
 function upBullets(dt){let n=0;for(let i=bul.length;i--;){const b=bul[i];b.t+=dt;b.v.y-=9.8*dt;const sp_=b.v.length(),l=sp_*dt,d=_v.copy(b.v).multiplyScalar(1/sp_);let end=l,ent=null,z=null,dead=false;const wh=castWorld(b.p,d,l);if(wh){end=hitR.t;dead=true}
   const wn=hitR.n.clone(),wm=hitR.m,wb=hitR.b;
   for(const e of bots){if(e.dead||!foe(e,b.o))continue;const r=hitBot(e,b.p,d,end);if(r){end=r.t;ent=e;z=r.z;dead=true}}
-  if(b.o!==me&&foe(b.o,me)&&!me.dead){const B={x:me.p.x,z:me.p.z,y:me.p.y+me.h*.52,hx:.27,hz:.27,hy:me.h*.52,c:1,s:0},t=rayBox(B,b.p.x,b.p.y,b.p.z,d.x,d.y,d.z,end);if(t>=0){end=t;ent=me;z='body';dead=true}
+  if(b.o!==me&&foe(b.o,me)&&!me.dead){const B={x:me.p.x,z:me.p.z,y:me.p.y+me.h*.52,hx:.27,hz:.27,hy:me.h*.52,c:1,s:0},t=rayBox(B,b.p.x,b.p.y,b.p.z,d.x,d.y,d.z,end);if(t>=0){end=t;ent=me;z='body';dead=true}else if(leaning()){const c=cam.position,h={x:c.x,y:c.y-.06,z:c.z,hx:.16,hy:.2,hz:.16,c:1,s:0},u=rayBox(h,b.p.x,b.p.y,b.p.z,d.x,d.y,d.z,end);if(u>=0){end=u;ent=me;z='body';dead=true}}
    if(!b.near&&!ent){const u=clamp(_p.subVectors(cam.position,b.p).dot(d),0,end);_q.copy(b.p).addScaledVector(d,u);const q=_q.distanceTo(cam.position);if(q<2.6&&u<end){b.near=1;A.crack(_q);me.sup=min(1,me.sup+.3);me.trauma=max(me.trauma,.17)}}}
   let pl=null;if(mode==='range'&&!ent&&(pl=hitPlate(b.p,d,end))){end=pl.t;dead=true}
   b.p.addScaledVector(d,end);b.d+=end;if(pl){ring(pl,b,d,b.w)}else
