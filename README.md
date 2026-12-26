@@ -1,0 +1,35 @@
+# Ligne de rupture
+
+FPS 3D jouable dans le navigateur, avec three.js. Tout est généré par le code : modèles, textures et sons.
+
+## Modes
+- **Dernier debout** (principal) : départ sans arme, fouille des bâtiments, zone qui se referme, 14 bots en chacun pour soi.
+- **Conquête** : trois drapeaux, 6 alliés contre 8 ennemis.
+- **Stand de tir** : munitions illimitées, cibles de 10 à 160 m.
+
+## Commandes
+    npm run build    # assemble src/ dans dist/index.html (Node suffit, rien à installer)
+    npm install && npx playwright install chromium
+    npm test         # simule des parties complètes et prend des captures
+
+Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour charger three.js).
+
+## Organisation
+| Fichier | Contenu |
+|---|---|
+| `src/page.html`, `src/style.css` | menu, HUD, commandes tactiles |
+| `src/js/10-audio.js` | sons synthétisés |
+| `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
+| `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
+| `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
+| `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |
+| `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
+| `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
+| `src/js/80-partie.js`, `90-boucle.js` | débuts et fins de partie, boucle principale |
+
+Les fichiers de `src/js` sont mis bout à bout dans l'ordre de leur numéro et partagent la même portée :
+ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichier de numéro inférieur
+à celui qui l'utilise au chargement.
+
+## Branches
+`main` reste jouable. Une branche par fonctionnalité, fusionnée quand `npm test` passe, puis une étiquette de version.

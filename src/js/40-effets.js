@@ -30,5 +30,5 @@ function explode(p,own){A.boom(p);boomL.position.copy(p).y+=1;boomL.intensity=60
  const g=H(p.x,p.z);if(p.y-g<1.2)decal(scorch,_p.set(p.x,g+.05,p.z),_n.set(0,1,0),5);
  for(const b of bx){if(!b.on||!b.br)continue;const dx=max(0,hypot(b.x-p.x,b.z-p.z)-max(b.hx,b.hz)*.7),dd=hypot(dx,b.y-p.y);if(b.red){if(dd<5)pop(b,own,rnd(.08,.3));continue}if(dd<2.9)kill1(b,p)}
  for(const b of blds)if(!b.down&&b.n<b.w.length*.45)collapse(b);
- for(const e of [...bots,me]){if(e.dead)continue;const q=_p.set(e.p.x,e.p.y+1,e.p.z),r=q.distanceTo(p);if(r>8.5||(own&&own.team===e.team&&own!==e))continue;_q.copy(p);_q.y+=.35;if(r>1.5&&!los(_q.clone(),q.clone()))continue;hurt(e,150*(1-r/8.5),own,p,false,'Explosion',V(e.p.x-p.x,2.5,e.p.z-p.z).normalize().multiplyScalar(9))}}
+ for(const e of [...bots,me]){if(e.dead)continue;const q=_p.set(e.p.x,e.p.y+1,e.p.z),r=q.distanceTo(p);if(r>8.5||(own&&own!==e&&!foe(own,e)))continue;_q.copy(p);_q.y+=.35;if(r>1.5&&!los(_q.clone(),q.clone()))continue;hurt(e,150*(1-r/8.5),own,p,false,'Explosion',V(e.p.x-p.x,2.5,e.p.z-p.z).normalize().multiplyScalar(9))}}
 function pop(b,own,t){if(b.fuse)return;b.fuse=1;setTimeout(()=>{if(!b.on)return;b.on=false;place(b);navDirty=1;explode(V(b.x,b.y+.2,b.z),own)},t*1000)}

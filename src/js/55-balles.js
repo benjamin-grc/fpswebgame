@@ -1,16 +1,16 @@
 /* ---------- balles ---------- */
 const bul=[],trm=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}),90);trm.frustumCulled=false;for(let i=0;i<90;i++)trm.setColorAt(i,new T.Color(1,1,1));scene.add(trm);
 const tC=[new T.Color(1,.82,.5),new T.Color(1,.42,.28)];
-function bullet(o,p,d,vel,dmg,mz,w){bul.push({o,p,o0:p.clone(),v:d.multiplyScalar(vel),dmg,off:mz.clone().sub(p),d:0,w,t:0,near:o.team===me.team})}
+function bullet(o,p,d,vel,dmg,mz,w){bul.push({o,p,o0:p.clone(),v:d.multiplyScalar(vel),dmg,off:mz.clone().sub(p),d:0,w,t:0,near:!foe(o,me)})}
 function hitBot(e,o,d,mx){const y=e.p.y,k=e.cr?.72:1;if(hypot(e.p.x-o.x-d.x*clamp((e.p.x-o.x)*d.x+(e.p.z-o.z)*d.z,0,mx),e.p.z-o.z-d.z*clamp((e.p.x-o.x)*d.x+(e.p.z-o.z)*d.z,0,mx))>1.2)return null;
  const B={x:e.p.x,z:e.p.z,c:cos(e.yaw),s:sin(e.yaw)};let r=null;const f=(y0,y1,hx,hz,z,zf=0)=>{B.y=y+(y0+y1)/2*k;B.hy=(y1-y0)/2*k;B.hx=hx;B.hz=hz;B.x=e.p.x-sin(e.yaw)*zf;B.z=e.p.z-cos(e.yaw)*zf;const t=rayBox(B,o.x,o.y,o.z,d.x,d.y,d.z,mx);if(t>=0&&(!r||t<r.t))r={t,z}};f(1.49,1.84,.135,.15,'head',.04);f(.86,1.49,.27,.2,'body');f(0,.86,.21,.17,'leg');return r}
 function upBullets(dt){let n=0;for(let i=bul.length;i--;){const b=bul[i];b.t+=dt;b.v.y-=9.8*dt;const sp_=b.v.length(),l=sp_*dt,d=_v.copy(b.v).multiplyScalar(1/sp_);let end=l,ent=null,z=null,dead=false;const wh=castWorld(b.p,d,l);if(wh){end=hitR.t;dead=true}
   const wn=hitR.n.clone(),wm=hitR.m,wb=hitR.b;
-  for(const e of bots){if(e.dead||e.team===b.o.team)continue;const r=hitBot(e,b.p,d,end);if(r){end=r.t;ent=e;z=r.z;dead=true}}
-  if(b.o.team!==me.team&&!me.dead){const B={x:me.p.x,z:me.p.z,y:me.p.y+me.h*.52,hx:.27,hz:.27,hy:me.h*.52,c:1,s:0},t=rayBox(B,b.p.x,b.p.y,b.p.z,d.x,d.y,d.z,end);if(t>=0){end=t;ent=me;z='body';dead=true}
+  for(const e of bots){if(e.dead||!foe(e,b.o))continue;const r=hitBot(e,b.p,d,end);if(r){end=r.t;ent=e;z=r.z;dead=true}}
+  if(b.o!==me&&foe(b.o,me)&&!me.dead){const B={x:me.p.x,z:me.p.z,y:me.p.y+me.h*.52,hx:.27,hz:.27,hy:me.h*.52,c:1,s:0},t=rayBox(B,b.p.x,b.p.y,b.p.z,d.x,d.y,d.z,end);if(t>=0){end=t;ent=me;z='body';dead=true}
    if(!b.near&&!ent){const u=clamp(_p.subVectors(cam.position,b.p).dot(d),0,end);_q.copy(b.p).addScaledVector(d,u);const q=_q.distanceTo(cam.position);if(q<2.6&&u<end){b.near=1;A.crack(_q);me.sup=min(1,me.sup+.3);me.trauma=max(me.trauma,.17)}}}
   b.p.addScaledVector(d,end);b.d+=end;
-  if(ent){const f=b.w&&b.w.scope?1:clamp(1.15-b.d/130,.55,1),D=b.dmg*f*(z==='head'?(b.w?b.w.hs:1.6):z==='leg'?.8:1);const c=COL.flesh;for(let k=0;k<5;k++)smoke.add(b.p,d.x*rnd(-1,2)+sr(),rnd(1.2),d.z*rnd(-1,2)+sr(),rnd(.2,.45),.08,.36,c,.6,2,2);hurt(ent,D,b.o,b.o0,z==='head',b.w?b.w.name:'Fusil',d.clone().multiplyScalar(b.w&&b.w.scope?6:3),b.d)}
+  if(ent){const f=b.w&&b.w.scope?1:clamp(1.15-b.d/130,.55,1),D=b.dmg*f*(z==='head'?(b.w?b.w.hs:1.6):z==='leg'?.8:1);const c=COL.flesh;for(let k=0;k<5;k++)smoke.add(b.p,d.x*rnd(-1,2)+sr(),rnd(1.2),d.z*rnd(-1,2)+sr(),rnd(.2,.45),.08,.36,c,.6,2,2);hurt(ent,D,b.o,b.o0,z==='head',b.w?b.w.name:'Fusil',d.clone().multiplyScalar(b.w&&b.w.scope?6:b.w&&b.w.pel?1.6:3),b.d)}
   else if(wh){impact(b.p,wn,wm,wb,b.w&&b.w.scope?1.7:1);if(wb&&wb.red){wb.hpb=(wb.hpb||0)+1;if(wb.hpb>=2)pop(wb,b.o,.05)}if(wb&&wb.m==='wood'&&wb.br){wb.hpb=(wb.hpb||0)+(b.w&&b.w.scope?3:1);if(wb.hpb>7)kill1(wb,b.o0)}}
   if(n<90&&b.d>1.5){const L=min(b.d*.8,b.o===me?7:9),fd=max(0,1-b.d/28);_o.position.copy(b.p).addScaledVector(b.off,fd).addScaledVector(d,-L/2);_o.lookAt(_p.copy(_o.position).add(d));const th=.012+_o.position.distanceTo(cam.position)*.0011;_o.scale.set(th,th,L);_o.updateMatrix();trm.setMatrixAt(n,_o.matrix);trm.setColorAt(n,tC[b.o.team]);n++}
   if(dead||b.t>2.2||b.p.y<-30)bul.splice(i,1)}

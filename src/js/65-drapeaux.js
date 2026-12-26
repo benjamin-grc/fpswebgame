@@ -1,5 +1,5 @@
 /* ---------- drapeaux ---------- */
-const flags=SITES.map(s=>{const f={...s,v:0,own:0,con:0},g=new T.Group();g.position.set(s.x,H(s.x,s.z),s.z);const p=new T.Mesh(new T.CylinderGeometry(.05,.07,9,10),S('#c9ccc6',.4,.6));p.position.y=4.5;p.castShadow=true;g.add(p);f.cl=new T.Mesh(new T.PlaneGeometry(2.4,1.4,12,4),new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9,color:C('#e8e4d8')}));f.cl.castShadow=true;f.cl.position.y=8.1;g.add(f.cl);f.b0=f.cl.geometry.attributes.position.array.slice();scene.add(g);return f});
+const flags=SITES.map(s=>{const f={...s,v:0,own:0,con:0},g=new T.Group();g.position.set(s.x,H(s.x,s.z),s.z);const p=new T.Mesh(new T.CylinderGeometry(.05,.07,9,10),S('#c9ccc6',.4,.6));p.position.y=4.5;p.castShadow=true;g.add(p);f.cl=new T.Mesh(new T.PlaneGeometry(2.4,1.4,12,4),new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.9,color:C('#e8e4d8')}));f.cl.castShadow=true;f.cl.position.y=8.1;g.add(f.cl);f.g=g;f.b0=f.cl.geometry.attributes.position.array.slice();scene.add(g);return f});
 const FC=[C('#e8e4d8'),C('#2f8fe0'),C('#e23b26')];
 flags.forEach((f,i)=>{$('fls').insertAdjacentHTML('beforeend',`<div class="fl"><u></u><b>${f.n}</b></div>`);f.el=$('fls').children[i]});
 const tk=[150,150];let bleed=0;
