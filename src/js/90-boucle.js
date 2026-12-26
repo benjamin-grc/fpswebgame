@@ -2,7 +2,7 @@
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=vc.aspect=w/h;cam.updateProjectionMatrix();vc.updateProjectionMatrix();for(const p of [smoke,fire])p.m.material.uniforms.h.value=h*ren.getPixelRatio()*.75}addEventListener('resize',size);size();
 let last=performance.now(),smT=0,slow=0,fr=0;
 function step(dt){tm+=dt;gU.value=tm;sky.material.uniforms.t.value=tm;
- if(state==='menu'||state==='end'){const a=tm*.035+2.5;cam.fov=58;cam.position.set(4+cos(a)*34,11,-4+sin(a)*34);cam.up.set(0,1,0);cam.lookAt(4+cos(a+1.9)*7,3,-4+sin(a+1.9)*7);cam.updateProjectionMatrix();rig.visible=false}
+ if(state==='menu'||state==='end'){const a=tm*.035+2.5;cam.fov=58;const cy2=cur===MB;cam.position.set(4+cos(a)*(cy2?52:34),cy2?27:11,-4+sin(a)*(cy2?52:34));cam.up.set(0,1,0);cam.lookAt(4+cos(a+1.9)*(cy2?12:7),cy2?2:3,-4+sin(a+1.9)*(cy2?12:7));cam.updateProjectionMatrix();rig.visible=false}
  if(state==='play'){upMe(dt);if(state!=='play')return;upBullets(dt);upNades(dt)}
  for(const b of bots)if(!b.off)b.up_(dt);
  if(state==='play'&&mode==='loot')upLoot(dt);else if(state==='play')upFlags(dt);else for(const f of flags){const p=f.cl.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=f.b0[i*3]+1.2;p.setXYZ(i,x+.05,f.b0[i*3+1]-x*x*.03,sin(x*2.6-tm*5.5)*.13*x)}p.needsUpdate=true}
@@ -20,5 +20,6 @@ bots.forEach((b,i)=>{const s=SITES[1];b.spawn(s.x+cos(i*1.7)*(5+i%3*3),s.z+sin(i
 for(const b of bots)b.mk0=b.mk.material;
 $('play').disabled=false;$('play').textContent='Dernier debout';
 const go=m=>{for(const b of bots)delete b.think;start(m)};$('play').onclick=()=>go('loot');$('conq').onclick=()=>go('conquest');$('range').onclick=()=>go('range');$('res').onclick=()=>{A.init();resume()};
-window.__g={swap,plates,props,slo,bx,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,blds,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
+window.__g={useMap,MA,MB,get blds(){return blds},H,blk,swap,plates,props,slo,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
+useMap(MB);nav();flags.forEach(f=>f.g.visible=false);
 requestAnimationFrame(loop);

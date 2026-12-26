@@ -29,7 +29,7 @@ function explode(p,own){A.boom(p);boomL.position.copy(p).y+=1;boomL.intensity=60
  for(let i=0;i<26;i++)fire.add(p,sr()*9,rnd(1,9),sr()*9,rnd(.12,.45),rnd(1,2),rnd(2.5,4.5),[1,rnd(.35,.6),.12],1.2,0,5);for(let i=0;i<34;i++)fire.add(p,sr()*16,rnd(2,17),sr()*16,rnd(.4,1.1),.12,.03,[1,.7,.3],1.6,14,.7);
  for(let i=0;i<20;i++)smoke.add(p,sr()*6,rnd(1,7),sr()*6,rnd(1.6,4.2),1,rnd(3.5,6),i%2?[.2,.18,.16]:COL.dirt,.75,-.3,2.2);for(let i=0;i<12;i++){_v.set(sr()*7,rnd(4,11),sr()*7);rubble.add(p,_v,rnd(2,4),rnd(.08,.25),C('#6b5a43'))}
  const g=H(p.x,p.z);if(p.y-g<1.2)decal(scorch,_p.set(p.x,g+.05,p.z),_n.set(0,1,0),5);
- for(const b of bx){if(!b.on||!b.br)continue;const dx=max(0,hypot(b.x-p.x,b.z-p.z)-max(b.hx,b.hz)*.7),dd=hypot(dx,b.y-p.y);if(b.red){if(dd<5)pop(b,own,rnd(.08,.3));continue}if(dd<2.9)kill1(b,p)}
+ for(const b of bx){if(!b.on||!b.br||b.hard)continue;const dx=max(0,hypot(b.x-p.x,b.z-p.z)-max(b.hx,b.hz)*.7),dd=hypot(dx,b.y-p.y);if(b.red){if(dd<5)pop(b,own,rnd(.08,.3));continue}if(dd<2.9)kill1(b,p)}
  for(const b of blds)if(!b.down&&b.n<b.w.length*.45)collapse(b);
  for(const e of [...bots,me]){if(e.dead)continue;const q=_p.set(e.p.x,e.p.y+1,e.p.z),r=q.distanceTo(p);if(r>8.5||(own&&own!==e&&!foe(own,e)))continue;_q.copy(p);_q.y+=.35;if(r>1.5&&!los(_q.clone(),q.clone()))continue;hurt(e,150*(1-r/8.5),own,p,false,'Explosion',V(e.p.x-p.x,2.5,e.p.z-p.z).normalize().multiplyScalar(9))}}
 function pop(b,own,t){if(b.fuse)return;b.fuse=1;setTimeout(()=>{if(!b.on)return;b.on=false;place(b);navDirty=1;explode(V(b.x,b.y+.2,b.z),own)},t*1000)}

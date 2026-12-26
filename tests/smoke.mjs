@@ -16,7 +16,7 @@ await pg.route('**/*', r => {const u = r.request().url();
   return r.abort()});
 await pg.addInitScript('window.requestAnimationFrame=()=>1'); // on avance le temps à la main
 await pg.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'});
-await pg.waitForFunction('window.__g');
+const t0 = Date.now(); await pg.waitForFunction('window.__g'); console.log('chargement (ms, processeur seul) :', await pg.evaluate('Math.round(performance.now())'));
 const run = (n, js = '') => pg.evaluate(([n, js]) => {const g = window.__g, f = new Function('g', js); f(g); for (let i = 0; i < n; i++) g.step(1 / 60); g.draw()}, [n, js]);
 const snap = n => pg.screenshot({path: new URL(n + '.png', out).pathname, timeout: 90000});
 const ev = js => pg.evaluate(js), go = m => ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
@@ -88,6 +88,17 @@ assert.ok(slowT[0] < slowT[1] * .7, 'aide à la visée sans effet ' + slowT);
 await ev('bt(9,1);pr(2);bt(9,0);pr(2)'); assert.equal(await ev('__g.state'), 'pause'); await snap('08-manette');
 await ev('bt(0,1);pr(2);bt(0,0);pr(2)'); assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
 await ev('navigator.getGamepads=()=>[];pr(1)'); assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
+await go('loot'); await run(30);
+// ville : tout bâtiment est accessible, chaque escalier et chaque rampe se monte
+await go('loot');
+const ville = await ev(`(()=>{const g=__g,m=g.me,B=g.MB,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[111*N+119],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}
+ for(const t of B.blds){let n=0,r=0;for(let x=t.x-t.nx+1;x<t.x+t.nx-1;x++)for(let z=t.z-t.nz+1;z<t.z+t.nz-1;z++){const c=(z+115|0)*N+(x+115|0);if(!b[c]){n++;r+=seen[c]}}if(r<n*.8)bad.push(['porte',t.x|0,t.z|0])}
+ for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;
+ const go=(x,z)=>{for(let i=0;i<420;i++){const dx=x-m.p.x,dz=z-m.p.z;if(Math.hypot(dx,dz)<.25)return true;m.yaw=Math.atan2(-dx,-dz);g.key.KeyW=1;m.hp=100;g.zone.r=400;g.step(1/60)}return false};
+ for(const t of B.blds){if(t.nz<4||t.nx<3)continue;const X=t.x-t.nx+1.02,z0=t.z-t.nz+1.1,z1=t.z-t.nz+6.3;m.p.set(X,.2,z0);m.vel.set(0,0,0);for(let f=0;f<t.F;f++){if(!go(X,z1)||Math.abs(m.p.y-3.3-f*3)>.5||f<t.F-1&&!(go(X+2.05,z1)&&go(X+2.05,z0)&&go(X,z0))){bad.push(['escalier',t.x|0,t.z|0,f]);break}}}
+ for(const p of B.pk){const x=p.x+p.w/2+2.4,z=p.z-p.d/2;m.p.set(x,.2,z-1.2);if(!go(x,z+p.d-1)||Math.abs(m.p.y-3.3)>.4||!go(p.x,z+p.d-1))bad.push(['rampe',p.x|0,p.z|0,m.p.toArray().map(v=>v.toFixed(1)).join()])}
+ g.key.KeyW=0;return bad})()`);
+console.log('ville, problèmes :', JSON.stringify(ville)); assert.equal(ville.length, 0);
 await go('loot'); await run(30);
 // partie complète entre bots, joueur mis à l'écart
 const t = await pg.evaluate(() => {const g = window.__g, r = []; let s = 0, slow = 0, at = 0, n25 = 0;

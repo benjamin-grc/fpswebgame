@@ -39,7 +39,10 @@ function mat(o,kind){const m=new T.MeshStandardMaterial(Object.assign({roughness
   float g1=texture2D(gr,uv_*.11).r,g2=texture2D(gr,uv_*.73).r,g3=texture2D(gr,uv_*.021).r;
   ${kind==='rib'?'if(a_.y<.6){float r_=sin((a_.x>a_.z?wP.z:wP.x)*15.);diffuseColor.rgb*=.8+.24*smoothstep(-.5,.5,r_);}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.07,.035),smoothstep(.62,.8,g1*.7+g2*.3)*.85);':
     kind==='wood'?'diffuseColor.rgb*=.75+.5*texture2D(gr,uv_*vec2(.2,2.2)).r;diffuseColor.rgb*=.75+.25*smoothstep(.03,.09,abs(fract(uv_.y*4.)-.5));':
+    kind==='fac'?`diffuseColor.rgb*=.66+.4*g1+.12*g2;if(a_.y<.6){vec2 c_=vec2(uv_.x/2.5,(uv_.y-.1)/3.1),f_=fract(c_),i_=floor(c_);float r_=fract(sin(dot(i_,vec2(12.9898,78.233))+(a_.x>a_.z?7.:0.))*43758.5);float w_=step(.25,f_.x)*step(f_.x,.75)*step(.27,f_.y)*step(f_.y,.83),o_=step(.2,f_.x)*step(f_.x,.8)*step(.23,f_.y)*step(f_.y,.87);vec3 v_=mix(vec3(.02,.032,.042),vec3(.16,.2,.23),smoothstep(.3,.83,f_.y)*.7+.3*r_);if(r_>.82)v_=vec3(.42,.38,.3)*(.7+.3*g2);v_*=.35+.65*step(.02,abs(f_.x-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.68,.6),o_);diffuseColor.rgb=mix(diffuseColor.rgb,v_,w_);diffuseColor.rgb*=.82+.18*smoothstep(0.,.05,f_.y);}`:
     kind==='bag'?'diffuseColor.rgb*=.75+.45*g2;':
+    kind==='mur'?'diffuseColor.rgb*=.66+.46*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wP.y*4.))),smoothstep(.735,.76,g1*.5+g2*.18+g3*.32)*step(a_.y,.6));diffuseColor.rgb*=(.88+.24*g2)*(.8+.2*smoothstep(0.,1.3,wP.y));':
     kind==='wall'?'diffuseColor.rgb*=.62+.55*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wP.y*4.))),smoothstep(.66,.7,g1*.55+g2*.2+g3*.25)*step(a_.y,.6));diffuseColor.rgb*=.86+.28*g2;':
     'diffuseColor.rgb*=.5+.42*g1+.34*g2+.2*g3;'}`)};
  m.customProgramCacheKey=()=>'k'+kind;return m}
+let WG=new T.Group();scene.add(WG); // groupe de la carte en construction

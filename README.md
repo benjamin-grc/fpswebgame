@@ -3,7 +3,7 @@
 FPS 3D jouable dans le navigateur, avec three.js. Tout est généré par le code : modèles, textures et sons.
 
 ## Modes
-- **Dernier debout** (principal) : départ sans arme, fouille des bâtiments, zone qui se referme, 14 bots en chacun pour soi.
+- **Dernier debout** (principal) : en centre-ville, départ sans arme, fouille des immeubles étage par étage, zone qui se referme, 14 bots en chacun pour soi.
 - **Conquête** : trois drapeaux, 6 alliés contre 8 ennemis.
 - **Stand de tir** : munitions illimitées, cibles de 10 à 160 m.
 
@@ -20,6 +20,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/page.html`, `src/style.css` | menu, HUD, commandes tactiles |
 | `src/js/10-audio.js` | sons synthétisés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
+| `src/js/46-ville.js` | **centre-ville** du mode Dernier debout : trame des rues, plan des îlots (`PLAN`), immeubles |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
 | `src/js/44-arsenal.js` | modèles des six armes ajoutées en v0.4 |
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
