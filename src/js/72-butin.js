@@ -1,6 +1,6 @@
 /* ---------- mode « Dernier debout » : butin, zone, largage ---------- */
 const items=[],lootG=new T.Group();scene.add(lootG);
-const AMMO=[45,8,24,10,48],RANK=[4,3,1,3,3,0],MAXMED=5;
+const AMMO=[45,8,24,10,48,45,100,14,40,12,8],RANK=[4,3,1,3,3,4,5,4,3,2,2,0],LOOTW=[13,6,11,10,12,12,6,8,8,8,6],MAXMED=5;
 const zone={x:0,z:0,r:150,nx:0,nz:0,nr:80,fx:0,fz:0,fr:150,ph:0,t:0,mv:false,on:false};
 // attente, durée de fermeture, rayon final, dégâts par seconde
 const PH=[[45,35,78,1],[35,30,46,2],[30,25,25,4],[25,25,11,7],[20,30,.5,12]];
@@ -24,12 +24,12 @@ const addI=(k,x,z,o={})=>put({k,x,z,y:o.y??H(x,z),...o});
 function drip(it){lootG.remove(it.g);const i=items.indexOf(it);if(i>=0)items.splice(i,1)}
 const nc=v=>clamp(floor(v-N0),1,NN-2),cell=(x,z)=>nc(z)*NN+nc(x),free=(x,z)=>abs(x)<108&&abs(z)<108&&!blk[cell(x,z)]&&flow[1][cell(x,z)]<65535;
 function near(x,z,r,out){for(let i=0;i<30;i++){const a=rnd(6.283),q=sqrt(random())*r,u=x+cos(a)*q,v=z+sin(a)*q;if(free(u,v)){out.set(u,0,v);return true}}return false}
-const pickW=()=>{const r=random();return r<.27?0:r<.36?1:r<.57?2:r<.76?3:4},pickR=()=>{const r=random();return r<.66?0:r<.92?1:2};
+const pickW=()=>{let r=random()*100;for(let i=0;i<LOOTW.length;i++)if((r-=LOOTW[i])<0)return i;return 0},pickR=()=>{const r=random();return r<.66?0:r<.92?1:2};
 function clearLoot(){for(const it of [...items])drip(it);if(drop){scene.remove(drop.g);drop=null}zone.on=false;wallM.visible=false}
 function pair(x,z,rar,o){const i=pickW();addW(i,x,z,rar??pickR(),o);const q=V();if(o&&o.roof)addI('a',x+.8,z+.3,{i,...o});else if(near(x,z,1.6,q))addI('a',q.x,q.z,{i})}
 function scatter(){const q=V();
  for(const b of blds){const X=b.nx-1.1,Z=b.nz-1.1,n=b.nx*b.nz>9?2:1;for(let k=0;k<n;k++)for(let t=0;t<12;t++){const x=b.x+sr()*X,z=b.z+sr()*Z;if(free(x,z)){pair(x,z);break}}
-  for(const k of ['m','p','g','a'])if(random()<(k==='m'?.75:.42))for(let t=0;t<10;t++){const x=b.x+sr()*X,z=b.z+sr()*Z;if(free(x,z)){addI(k,x,z,{i:floor(rnd(5))});break}}
+  for(const k of ['m','p','g','a'])if(random()<(k==='m'?.75:.42))for(let t=0;t<10;t++){const x=b.x+sr()*X,z=b.z+sr()*Z;if(free(x,z)){addI(k,x,z,{i:floor(rnd(FIST))});break}}
   if(b.stairs)pair(b.x-b.stairs*.8,b.z-.6,random()<.5?2:1,{y:H(b.x,b.z)+b.F*3+.18,roof:b})}
  for(const s of [...SITES,...SITES,...BASE,...BASE,...FARMS,{x:LX,z:60},{x:LX,z:-30},{x:-26,z:-30},{x:-24,z:52},{x:0,z:42}])if(near(s.x,s.z,13,q)){pair(q.x,q.z);if(random()<.5&&near(s.x,s.z,14,q))addI(random()<.6?'m':random()<.5?'p':'g',q.x,q.z)}}
 /* zone */
@@ -65,7 +65,7 @@ function grab(){const it=look_;if(!it||me.dead||me.sw)return;const i=it.i;me.hea
  me.inv[s]=i;me.rar[i]=it.rar;me.am[i].m=it.m;if(!it.old)me.am[i].r+=floor(W[i].mag/2);drip(it);look_=null;A.click(1100,.5,.06);swap(i);hud()}
 function heal(){if(me.dead||me.heal>0||me.med<=0||me.hp>=100||me.rel||me.sw)return;me.heal=2.2;A.click(700,.35,.12)}
 function lootTip(){if(me.heal>0)return `Soin en cours, ${me.heal.toFixed(1)} s`;if(look_)return `${isT?'Prendre':K('E','Carré')+' pour prendre'} : ${W[look_.i].name} (${RAR[look_.rar].n})`;if(me.hp<55&&me.med>0)return isT?'Soin disponible':K('F','L1')+' pour se soigner';return ''}
-function hudLoot(){const l=mode==='loot';$('inv').hidden=$('arb').hidden=!l;for(const b of document.querySelectorAll('.lo'))b.hidden=!l;if(!l)return;const v=$('inv');v.textContent='';me.inv.forEach((i,k)=>{const s=document.createElement('span');s.textContent=i<0?`${k+1} vide`:`${k+1} ${W[i].name.replace(/^Fusil (de|à) /,'').replace(/^./,c=>c.toUpperCase())}`;if(i>=0)s.style.borderColor=RAR[me.rar[i]].c;if(i>=0&&i===me.wi)s.className='on';v.append(s)});$('wn').textContent=`${w_().name} · ${me.med} soin${me.med>1?'s':''} · ${me.gr} grenade${me.gr>1?'s':''}`}
+function hudLoot(){const l=mode==='loot';$('inv').hidden=$('arb').hidden=!l;for(const b of document.querySelectorAll('.lo'))b.hidden=!l;if(!l)return;const v=$('inv');v.textContent='';me.inv.forEach((i,k)=>{const s=document.createElement('span');s.textContent=i<0?`${k+1} vide`:`${k+1} ${W[i].name.split(' ').pop()}`;if(i>=0)s.style.borderColor=RAR[me.rar[i]].c;if(i>=0&&i===me.wi)s.className='on';v.append(s)});$('wn').textContent=`${w_().name} · ${me.med} soin${me.med>1?'s':''} · ${me.gr} grenade${me.gr>1?'s':''}`}
 function mapLoot(g){g.lineWidth=1.6;g.strokeStyle='#7fdcff';g.beginPath();g.arc(zone.x-me.p.x,zone.z-me.p.z,zone.r,0,7);g.stroke();g.strokeStyle='#fff';g.setLineDash([3,2.5]);g.beginPath();g.arc(zone.nx-me.p.x,zone.nz-me.p.z,zone.nr,0,7);g.stroke();g.setLineDash([]);if(drop){let x=drop.x-me.p.x,y=drop.z-me.p.z;const d=hypot(x,y);if(d>56){x*=56/d;y*=56/d}g.fillStyle='#ffb02e';g.fillRect(x-3.5,y-3.5,7,7)}}
 function startLoot(){Object.assign(zone,{x:0,z:0,r:150,ph:0,on:true});nextZone();dropped=false;winT=0;lootT=tm;look_=null;scatter();
  const q=V(),P=[];for(let k=0;k<=bots.length;k++){let best=null,bd=-1;for(let i=0;i<14;i++){const u=rnd(-98,72),v=rnd(-98,98);if(!free(u,v))continue;const d=P.reduce((m,o)=>min(m,hypot(o.x-u,o.z-v)),99);if(d>bd){bd=d;best={x:u,z:v}}}P.push(best||{x:0,z:42})}
@@ -77,7 +77,7 @@ function upLoot(dt){const p=PH[min(zone.ph,PH.length-1)];bfsN=0;zone.t-=dt;
  for(const b of bots)if(!b.dead&&!b.off){if(outside(b.p)){b.hp-=p[3]*dt;if(b.hp<=0){b.ar=0;hurt(b,999,null,b.p,false,'Zone',V(0,0,1))}}else if(b.alert<=0&&b.hp<80)b.hp+=2.5*dt}
  /* largage */
  if(!dropped&&zone.ph>=1&&!zone.mv){dropped=true;const q=V();if(near(zone.nx,zone.nz,zone.nr*.6,q)){const g=new Mk().add(rb(1.3,1,1.3,.05),S('#c96a2a',.7,.1),0,.5,0).add(rb(1.36,.12,1.36,.03),dk,0,.5,0).add(rb(.12,1.04,1.36,.03),dk,0,.5,0).out();g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);drop={g,x:q.x,z:q.z,y:70,s:0};feed('Largage en approche')}}
- if(drop){const h=H(drop.x,drop.z);if(drop.y>h){drop.y-=8*dt;if(drop.y<=h){drop.y=h;A.boom(V(drop.x,h,drop.z));for(let i=0;i<14;i++)smoke.add(V(drop.x,h+.2,drop.z),sr()*5,rnd(1.5),sr()*5,rnd(1,2.2),.8,3,COL.dirt,.6,0,2);addW(random()<.5?0:1,drop.x+1.4,drop.z,2);addW(random()<.5?3:4,drop.x-1.4,drop.z,2);addI('p',drop.x,drop.z+1.4);addI('m',drop.x,drop.z-1.4);addI('a',drop.x+1.2,drop.z+1.2,{i:0});addI('a',drop.x-1.2,drop.z-1.2,{i:1})}}drop.g.position.set(drop.x,drop.y,drop.z);if((drop.s-=dt)<0){drop.s=.14;smoke.add(V(drop.x,drop.y+1.1,drop.z),sr()*.4,rnd(2,3.5),sr()*.4,rnd(3,5),.5,rnd(2.5,4),[.92,.42,.12],.6,-.1,.1)}}
+ if(drop){const h=H(drop.x,drop.z);if(drop.y>h){drop.y-=8*dt;if(drop.y<=h){drop.y=h;A.boom(V(drop.x,h,drop.z));for(let i=0;i<14;i++)smoke.add(V(drop.x,h+.2,drop.z),sr()*5,rnd(1.5),sr()*5,rnd(1,2.2),.8,3,COL.dirt,.6,0,2);addW([1,6,7][floor(rnd(3))],drop.x+1.4,drop.z,2);addW([0,5,8,10][floor(rnd(4))],drop.x-1.4,drop.z,2);addI('p',drop.x,drop.z+1.4);addI('m',drop.x,drop.z-1.4);for(const it of items.slice(-4))if(it.k==='w')addI('a',it.x*.6+drop.x*.4,it.z+1.2,{i:it.i})}}drop.g.position.set(drop.x,drop.y,drop.z);if((drop.s-=dt)<0){drop.s=.14;smoke.add(V(drop.x,drop.y+1.1,drop.z),sr()*.4,rnd(2,3.5),sr()*.4,rnd(3,5),.5,rnd(2.5,4),[.92,.42,.12],.6,-.1,.1)}}
  /* objets proches */
  look_=null;let bd=2.5;const fx=-sin(me.yaw),fz=-cos(me.yaw);
  for(const it of [...items]){if(it.roof&&it.roof.down&&it.y>H(it.x,it.z)+.1)it.g.position.y=it.y=max(H(it.x,it.z),it.y-9*dt);const dx=it.x-me.p.x,dz=it.z-me.p.z,d=hypot(dx,dz);const ps=it.g.position;it.g.visible=hypot(ps.x-cam.position.x,ps.z-cam.position.z)<60;if(it.k==='w'&&d<40)it.sp.rotation.y+=dt*.9;if(me.dead||abs(it.y-me.p.y)>1.5||d>2.5)continue;

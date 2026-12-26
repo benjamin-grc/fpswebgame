@@ -5,7 +5,13 @@ const SHOTS=[
  {tau:.0013,dr:2.7,hi:1.1,mid:8.5,lo:4.6,sub:1.3,f:88,dh:.019,dm:.042,dl:.058,mech:0,mt:0,tail:1.1,g:1.1},
  {tau:.0006,dr:2,hi:.95,mid:6.5,lo:3.2,sub:.95,f:150,dh:.009,dm:.024,dl:.036,mech:.2,mt:.028,tail:.45,g:.85},
  {tau:.0015,dr:2.6,hi:.9,mid:8.5,lo:5.2,sub:1.45,f:78,dh:.017,dm:.042,dl:.06,mech:0,mt:0,tail:.95,g:1.1},
- {tau:.0005,dr:1.9,hi:.85,mid:6,lo:2.8,sub:.85,f:160,dh:.008,dm:.021,dl:.032,mech:.22,mt:.026,tail:.38,g:.78}];
+ {tau:.0005,dr:1.9,hi:.85,mid:6,lo:2.8,sub:.85,f:160,dh:.008,dm:.021,dl:.032,mech:.22,mt:.026,tail:.38,g:.78},
+ {tau:.00095,dr:2.6,hi:.9,mid:7.6,lo:4.6,sub:1.3,f:100,dh:.013,dm:.038,dl:.058,mech:.26,mt:.042,tail:.78,g:1.02},
+ {tau:.00095,dr:2.5,hi:.85,mid:7.4,lo:4.8,sub:1.3,f:94,dh:.013,dm:.036,dl:.06,mech:.32,mt:.03,tail:.74,g:.98},
+ {tau:.001,dr:2.5,hi:1.15,mid:8,lo:4,sub:1.15,f:104,dh:.016,dm:.036,dl:.052,mech:.16,mt:.045,tail:.95,g:1.05},
+ {tau:.0003,dr:1.1,hi:.12,mid:2.6,lo:2.4,sub:.4,f:140,dh:.006,dm:.03,dl:.036,mech:.5,mt:.018,tail:.07,g:.6},
+ {tau:.0012,dr:2.7,hi:1.1,mid:8.2,lo:4.6,sub:1.35,f:96,dh:.015,dm:.036,dl:.056,mech:0,mt:0,tail:.95,g:1.08},
+ {tau:.0016,dr:2.9,hi:.9,mid:8.8,lo:5.8,sub:1.6,f:68,dh:.017,dm:.044,dl:.066,mech:0,mt:0,tail:1.15,g:1.15}];
 function synthShot(sr,c){const n=floor(sr*.4),o=new Float32Array(n),k=f=>1-exp(-2*PI*f/sr);let a=0,b=0,l=0,l2=0,ph=0,b0=0;const ka=k(5200),kb=k(2300*rnd(.92,1.08)),kc=k(480),kl=k(330*rnd(.9,1.1));let m1=0;
  for(let i=0;i<n;i++){const t=i/sr,w=random()*2-1;a+=(w-a)*ka;b0+=(w-b0)*kb;b+=(b0-b)*kb;m1+=(b-m1)*kc;l+=(w-l)*kl;l2+=(l-l2)*kl;const at=min(1,t/.00025),f=c.f*(.42+.58*exp(-t/.03));ph+=2*PI*f/sr;
   const bl=t<c.tau*7?(1-t/c.tau)*exp(-t/c.tau):0;

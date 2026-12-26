@@ -26,16 +26,18 @@ function shoot(){const w=w_(),a=me.am[me.wi];if(w.melee){punch(w);return}
   bullet(me,from,dir.clone(),w.vel,w.dmg*(1+.09*rar)*(rl?1.55:1),mz,w)}
  if(rl){kick(w);me.n++}else{const [rp,ry]=w.rec(me.n),st=lerp(1.15,1,ad)*(me.cr?.82:1)*(1-.12*rar);me.tp+=rp*st*deg;me.ty+=ry*st*deg;me.n++;me.bloom=min(3,me.bloom+lerp(w.bloom[0],w.bloom[1],ad));
  const vk=lerp(1,.5,ad);sp.z.v+=w.kz*36*vk;sp.rx.v+=w.kr*30*vk*(ad>.5?.34:1);sp.ry.v+=sr()*w.ky*34*vk*(ad>.5?.4:1);sp.rz.v+=(sr()*.6+.35*(me.n%2?1:-1))*w.kr*26*vk;sp.cz.v+=(me.n%2?1:-1)*w.shk*1.5+sr()*.1;me.trauma=min(1,max(me.trauma,w.shk*lerp(1,.75,ad)+.06))}me.punch=rl?.5:1;
- me.bt=w.bolt?0:1;me.cd+=60/w.rpm;rumble(w.shk*2.1,.25+w.shk*1.4,w.auto?55:w.bolt?170:90);me.fT=rl?.024:.045;w.fl.visible=!rl||random()<.8;w.fl.rotation.z=rnd(6);w.fl.scale.setScalar(w.fs*(rl?.62:1)*rnd(rl?.5:.75,1.25)*lerp(1,.62,ad));w.fl.children.forEach((c,i)=>c.visible=i===0||random()<.7);
- flashL.position.copy(mz);flashL.intensity=rl?(me.indoor>.5?9:4):9;vflash.position.copy(w.g.mz).applyMatrix4(w.g.matrixWorld);vflash.intensity=2.2;
+ me.bt=w.bolt?0:1;me.cd+=60/w.rpm;rumble(w.shk*2.1,.25+w.shk*1.4,w.auto?55:w.bolt?170:90);me.fT=rl?.024:.045;w.fl.visible=w.sil?random()<.15:!rl||random()<.8;w.fl.rotation.z=rnd(6);w.fl.scale.setScalar(w.fs*(rl?.62:1)*rnd(rl?.5:.75,1.25)*lerp(1,.62,ad));w.fl.children.forEach((c,i)=>c.visible=i===0||random()<.7);
+ flashL.position.copy(mz);flashL.intensity=w.sil?.6:rl?(me.indoor>.5?9:4):9;vflash.position.copy(w.g.mz).applyMatrix4(w.g.matrixWorld);vflash.intensity=2.2;
  _v.copy(dir);for(let i=0;i<(w.scope?7:2);i++)smoke.add(_p.copy(mz).addScaledVector(dir,.15*i),dir.x*rnd(1,4)+sr()*.4,dir.y*2+rnd(.5),dir.z*rnd(1,4)+sr()*.4,rnd(.25,.6),.06,rnd(.3,.65),[.82,.8,.76],.2,-.4,4);
- if(!w.bolt)eject(w);A.shot(w);if(!rl&&a.m<=4&&a.m>0)A.click(3400,.12+.05*(5-a.m),.02);hud()}
-function eject(w){const p=vm2w(w.g.ej.clone().applyMatrix4(w.g.matrixWorld)),r=_n.set(1,0,0).transformDirection(cam.matrixWorld);const c=casings.add(p,V(r.x*rnd(1.8,3)+me.vel.x,rnd(1.6,2.8),r.z*rnd(1.8,3)+me.vel.z),5,w.scope?1.2:w.mag===15?.55:.75);c.fl=me.p.y;A.shell()}
+ if(!w.bolt&&!w.rev&&!w.brk)eject(w);if(!w.sil)heard();A.shot(w);if(!rl&&a.m<=4&&a.m>0)A.click(3400,.12+.05*(5-a.m),.02);hud()}
+function eject(w){const p=vm2w(w.g.ej.clone().applyMatrix4(w.g.matrixWorld)),r=_n.set(1,0,0).transformDirection(cam.matrixWorld);const c=casings.add(p,V(r.x*rnd(1.8,3)+me.vel.x,rnd(1.6,2.8),r.z*rnd(1.8,3)+me.vel.z),5,w.scope?1.2:w.pis?.55:.75);c.fl=me.p.y;A.shell()}
+// un tir sans silencieux attire l'attention des ennemis proches
+function heard(){for(const b of bots)if(!b.dead&&!b.off&&!b.dummy&&!b.tg&&foe(b,me)&&b.p.distanceTo(me.p)<65&&random()<.3)b.alert=max(b.alert||0,1.6)}
 function reload(){const w=w_(),a=me.am[me.wi];if(w.melee||me.heal>0||me.rel||me.sw||me.gt>0||a.m>=w.mag||a.r<=0)return;me.rE=a.m===0;me.rel=.0001;me.rD=w.rt[me.rE?1:0];me.ev=0;if(cfg.real){me.rD*=1.22;gun.mc=0}}
 // touche 1 à 5 : une arme, ou un emplacement d'inventaire au loot
 function sel(n){if(mode!=='loot')swap(n);else{const i=n<2?me.inv[n]:FIST;if(i>=0)swap(i)}}
 function cycle(d){if(mode!=='loot'){swap((me.wi+d+FIST)%FIST);return}const l=[...me.inv.filter(i=>i>=0),FIST];swap(l[(l.indexOf(me.wi)+d+l.length)%l.length])}
-function swap(i){me.heal=0;if(i===me.wi||me.sw>0||me.dead)return;me.sw=.42;me.sn=i;me.rel=0;me.bt=0;A.click(900,.2,.05)}
+function swap(i){me.heal=0;if(i===me.wi||me.sw>0||me.dead)return;me.sw=.42;me.swT=.42/(.24+.2*max(heft(),(RL[i]||{w:.4}).w));me.sn=i;me.rel=0;me.bt=0;A.click(900,.2,.05)}
 function nade(){if(me.gr<=0||me.gt>0||me.dead)return;me.gr--;me.gt=.55;me.rel=0;setTimeout(()=>{if(me.dead||state!=='play')return;const d=_v.set(0,.17,-1).normalize().transformDirection(cam.matrixWorld);throwN(me,cam.position.clone().addScaledVector(d,.4),d.clone().multiplyScalar(17).add(_p.set(me.vel.x*.5,1.5,me.vel.z*.5)));A.foot(.25)},200);A.click(3800,.25,.03);hud()}
 const nades=[],nG=new T.IcosahedronGeometry(.055,1),nM=S('#4a5236',.6,.3);
 function throwN(o,p,v){const m=new T.Mesh(nG,nM);m.position.copy(p);m.castShadow=true;scene.add(m);nades.push({m,v,o,t:2.6})}

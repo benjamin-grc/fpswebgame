@@ -20,5 +20,5 @@ bots.forEach((b,i)=>{const s=SITES[1];b.spawn(s.x+cos(i*1.7)*(5+i%3*3),s.z+sin(i
 for(const b of bots)b.mk0=b.mk.material;
 $('play').disabled=false;$('play').textContent='Dernier debout';
 const go=m=>{for(const b of bots)delete b.think;start(m)};$('play').onclick=()=>go('loot');$('conq').onclick=()=>go('conquest');$('range').onclick=()=>go('range');$('res').onclick=()=>{A.init();resume()};
-window.__g={plates,props,slo,bx,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,blds,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
+window.__g={swap,plates,props,slo,bx,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,blds,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
 requestAnimationFrame(loop);
