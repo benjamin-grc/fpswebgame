@@ -1,0 +1,61 @@
+// Joue des parties simulées sans carte graphique et vérifie les règles principales.
+import {chromium} from 'playwright';
+import {readFileSync, mkdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const root = new URL('..', import.meta.url), rd = p => readFileSync(new URL(p, root), 'utf8');
+const html = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width"><style>[hidden]{display:none!important}body{margin:0}</style></head><body>' + rd('dist/index.html') + '</body></html>';
+const three = rd('node_modules/three/build/three.min.js'), out = new URL('tests/captures/', root);
+mkdirSync(out, {recursive: true});
+const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+const pg = await b.newPage({viewport: {width: 1120, height: 630}}), errs = [];
+pg.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
+pg.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errs.push(m.text().slice(0, 400)));
+await pg.route('**/*', r => {const u = r.request().url();
+  if (u.includes('three.min')) return r.fulfill({body: three, contentType: 'text/javascript'});
+  if (u === 'http://jeu.test/') return r.fulfill({body: html, contentType: 'text/html'});
+  return r.abort()});
+await pg.addInitScript('window.requestAnimationFrame=()=>1'); // on avance le temps à la main
+await pg.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'});
+await pg.waitForFunction('window.__g');
+const run = (n, js = '') => pg.evaluate(([n, js]) => {const g = window.__g, f = new Function('g', js); f(g); for (let i = 0; i < n; i++) g.step(1 / 60); g.draw()}, [n, js]);
+const snap = n => pg.screenshot({path: new URL(n + '.png', out).pathname, timeout: 90000});
+const ev = js => pg.evaluate(js), go = m => ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
+
+await run(30); await snap('01-menu');
+// stand de tir : les cinq armes tirent et rechargent
+await go('range');
+for (let i = 0; i < 5; i++) {
+  await run(70, `g.press('Digit${i + 1}')`);
+  const a = await ev('__g.me.am[__g.me.wi].m');
+  await run(5, 'g.inp.fire=true;g.inp.q=.14'); if (i > 2) await snap(`02-arme${i + 1}`);
+  await run(20, 'g.inp.fire=false');
+  assert.ok(await ev('__g.me.am[__g.me.wi].m') < a, `arme ${i + 1} ne tire pas`);
+  if (i > 2) {await run(60, 'g.inp.ads=true'); await snap(`03-visee${i + 1}`); await run(30, 'g.inp.ads=false')}
+  await run(90, "g.press('KeyR')"); await run(150);
+  assert.equal(await ev('__g.me.am[__g.me.wi].m'), await ev('__g.W[__g.me.wi].mag'), `arme ${i + 1} ne recharge pas`);
+}
+// conquête : la partie avance
+await go('conquest'); await run(1800);
+assert.ok(await ev('__g.flags.some(f=>f.own)'), 'aucun drapeau pris');
+// loot : départ sans arme, ramassage, soin, blindage
+await go('loot'); await run(2);
+assert.equal(await ev('__g.W[__g.me.wi].melee'), 1);
+const st = await ev('({w:__g.items.filter(i=>i.k==="w").length,all:__g.items.length,b:__g.bots.filter(b=>!b.dead).length})');
+console.log('butin', st); assert.ok(st.w > 25); assert.equal(st.b, 14);
+await run(3, 'const m=g.me;g.safe=g.bots.map(b=>b.off);const i=g.items.find(i=>i.k==="w"&&!i.roof&&i.i===0)||g.items.find(i=>i.k==="w"&&!i.roof);m.p.set(i.x,i.y,i.z+1.6);m.yaw=0;m.pitch=-.35');
+await run(1, 'g.me.hp=100'); await snap('04-butin');
+await run(60, "g.grab()"); assert.ok(await ev('__g.me.inv[0]>=0&&__g.me.wi===__g.me.inv[0]'), 'arme non prise');
+await run(140, 'g.me.hp=40;g.me.med=1;g.heal()'); await snap('05-equipe');
+assert.ok(await ev('__g.me.hp>=60||__g.me.lastHit<3'), 'soin sans effet');
+// partie complète entre bots, joueur mis à l'écart
+const t = await pg.evaluate(() => {const g = window.__g, r = []; let s = 0, slow = 0, at = 0, n25 = 0;
+  for (; s < 60 * 420 && g.state === 'play'; s++) {g.me.hp = 100; g.me.p.set(g.zone.x, -0, g.zone.z); g.me.p.y = 600; g.me.vy = 0;
+    const t0 = performance.now(); g.step(1 / 60); {const q = performance.now() - t0; n25 += q > 25; if (q > slow) {slow = q; at = s}}
+    if (s % 1800 === 0) r.push([s / 60, g.bots.filter(b => !b.dead).length, g.bots.filter(b => !b.dead && b.w !== 5).length, Math.round(g.zone.r)])}
+  return {fin: g.state, s: s / 60, r, slow: slow.toFixed(1), at, n25}});
+console.log(JSON.stringify(t)); assert.equal(t.fin, 'end', 'la partie ne se termine pas');
+await snap('06-fin');
+await go('loot'); await run(700, 'const z=g.zone;g.me.p.set(z.x+z.r-9,0,z.z);g.me.p.x=Math.min(g.me.p.x,60)'); 
+await pg.setViewportSize({width: 400, height: 720}); await ev("document.body.classList.add('tch');document.getElementById('touch').hidden=false"); await pg.waitForTimeout(400); await run(5); await snap('07-mobile');
+await b.close();
+assert.deepEqual(errs, []); console.log('OK');

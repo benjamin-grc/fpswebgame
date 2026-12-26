@@ -1,5 +1,5 @@
 <title>Ligne de rupture</title>
-<meta name="claude:search" content="Jeu de tir à la première personne en 3D jouable dans le navigateur : conquête de trois drapeaux avec alliés et ennemis pilotés par l'ordinateur, murs destructibles, trois armes et un stand de tir. FPS militaire de type Battlefield, prototype de gunplay avec recul, visée, balistique et sons.">
+<meta name="claude:search" content="Jeu de tir à la première personne en 3D jouable dans le navigateur. Mode principal de type battle royale contre des bots : on arrive sans arme, on fouille les bâtiments, la zone se referme. Aussi : conquête de drapeaux avec murs destructibles et stand de tir. FPS militaire, prototype de gunplay.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700;800&display=swap">
 <!-- STYLE -->
@@ -11,10 +11,11 @@
   <div id="cross"><i></i><i></i><i></i><i></i><i></i></div>
   <svg id="hit" viewBox="-22 -22 44 44"><path d="M-17 -17L-7 -7M17 -17L7 -7M-17 17L-7 7M17 17L7 7"/></svg>
   <div id="top"><div class="tk" id="tA"><span></span><small>Alliés</small></div><div id="fls" style="display:flex;gap:6px"></div><div class="tk" id="tB"><span></span><small>Ennemis</small></div></div>
+  <div id="lt" hidden><b id="alv"></b><span id="zn"></span></div>
   <div id="cap" hidden><p></p><div><i></i></div></div>
   <div id="feed"></div><div id="pts"></div><div id="tip"></div>
   <canvas id="map" width="336" height="336"></canvas>
-  <div id="ammo"><div class="n"><span id="mg"></span> <small id="rs"></small></div><div id="wn"></div><div id="hpb"><i></i></div></div>
+  <div id="ammo"><div class="n"><span id="mg"></span> <small id="rs"></small></div><div id="wn"></div><div id="inv" hidden></div><div id="arb" hidden><i></i></div><div id="hpb"><i></i></div></div>
   <div id="dead" hidden><b>Vous êtes à terre</b><span id="dtx"></span></div>
 </div>
 <div id="touch" hidden>
@@ -26,17 +27,19 @@
   <button data-k="KeyC" style="right:104px;bottom:38px">Accr.</button>
   <button data-k="KeyG" style="right:174px;bottom:58px">Gren.</button>
   <button data-k="swap" style="right:36px;bottom:216px">Arme</button>
+  <button data-k="KeyE" class="lo" style="right:104px;bottom:250px">Prendre</button>
+  <button data-k="KeyF" class="lo" style="right:174px;bottom:226px">Soin</button>
 </div>
 <div id="menu"><div class="in">
   <h1 id="ttl">Ligne de rupture</h1>
-  <p id="sub">Prenez les trois drapeaux avec votre escouade, ou passez d'abord au stand pour sentir les armes.</p>
-  <div class="bt"><button class="go" id="play" disabled>Chargement…</button><button id="range">Stand de tir</button></div>
+  <p id="sub">Vous arrivez les mains vides dans une zone qui se referme. Fouillez les bâtiments, armez-vous et survivez aux quatorze autres.</p>
+  <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="play" disabled>Chargement…</button><button id="conq">Conquête</button><button id="range">Stand de tir</button></div>
   <div class="set">
     <label>Sensibilité<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>
     <label>Champ de vision<input type="range" id="sFov" min="60" max="105" step="1"><output></output></label>
     <label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05"><output></output></label>
   </div>
-  <dl><dt>ZQSD</dt><dd>se déplacer</dd><dt>Clic gauche</dt><dd>tirer</dd><dt>Maj</dt><dd>sprint, souffle en lunette</dd><dt>Clic droit</dt><dd>viser</dd><dt>C</dt><dd>s'accroupir, glisser</dd><dt>R</dt><dd>recharger</dd><dt>Espace</dt><dd>sauter</dd><dt>G</dt><dd>grenade</dd><dt>1 2 3</dt><dd>changer d'arme</dd><dt>V</dt><dd>mode de tir</dd></dl>
+  <dl><dt>ZQSD</dt><dd>se déplacer</dd><dt>Clic gauche</dt><dd>tirer</dd><dt>Maj</dt><dd>sprint, souffle en lunette</dd><dt>Clic droit</dt><dd>viser</dd><dt>C</dt><dd>s'accroupir, glisser</dd><dt>R</dt><dd>recharger</dd><dt>Espace</dt><dd>sauter</dd><dt>G</dt><dd>grenade</dd><dt>1 à 5</dt><dd>changer d'arme</dd><dt>V</dt><dd>mode de tir</dd><dt>E</dt><dd>ramasser</dd><dt>F</dt><dd>se soigner</dd></dl>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <!-- SCRIPT -->
