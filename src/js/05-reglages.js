@@ -1,5 +1,5 @@
 /* ---------- réglages ---------- */
-const cfg={sens:1,fov:78,vol:.7,pad:1,aide:1,vib:1,real:1};
+const cfg={sens:1,fov:78,vol:.7,pad:1,aide:1,vib:1,real:1,conf:1};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('ldr')||'{}'))}catch(e){}
 for(const [id,k,f] of [['sSens','sens',v=>v.toFixed(2)],['sFov','fov',v=>v+'°'],['sPad','pad',v=>v.toFixed(2)],['sVol','vol',v=>Math.round(v*100)+' %']]){
   const e=$(id),o=e.nextElementSibling;e.value=cfg[k];o.textContent=f(+cfg[k]);

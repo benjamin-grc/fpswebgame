@@ -45,6 +45,15 @@ await run(40, 'const b=g.blds[0];g.me.p.set(b.x,0,b.z);g.me.yaw=0;g.me.pitch=0')
 await go('range'); await run(50, 'g.me.p.z=83'); await run(70, "g.press('Digit1');g.inp.ads=true");
 const just = await ev(`(()=>{const g=__g,m=g.me,b=g.bots[9];let n=0;for(let i=0;i<8;i++){b.hp=1e4;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`);
 console.log('justesse à 47 m :', just, '/ 8'); assert.ok(just >= 6, 'la visée ne tombe pas juste');
+// impacts : l'acier sonne, l'ennemi encaisse puis tombe, le mur cède
+const aim = `const at=(x,y,z)=>{const c=g.cam.position;m.yaw=Math.atan2(-(x-c.x),-(z-c.z));m.pitch=Math.atan2(y-c.y,Math.hypot(x-c.x,z-c.z))};const shot=n=>{g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let i=0;i<n;i++)g.step(1/60)}`;
+await go('range'); await run(60, "g.inp.ads=true"); await run(30);
+assert.ok(await ev(`(()=>{const g=__g,m=g.me;${aim};const p=g.plates[2];at(p.x,p.y,p.z);shot(12);g.draw();return p.f>0||Math.abs(p.s.x)>.01})()`), 'acier muet'); await snap('13-acier');
+for (const [n, dy, nm] of [[6, 1.2, 'corps'], [6, 1.66, 'tete']]) {
+  await ev(`(()=>{const g=__g,m=g.me;${aim};const b=g.bots[${n}];g.runT=b;b.hp=30;b.b.rotation.set(0,0,0);at(b.p.x,b.p.y+${dy},b.p.z);shot(6);g.draw()})()`); await snap('14-' + nm + '-a');
+  assert.ok(await ev('__g.runT.dead'), 'cible ' + nm + ' encore debout');
+  await run(9); await snap('14-' + nm + '-b'); await run(26); await snap('14-' + nm + '-c'); await run(140);
+}
 // conquête : la partie avance
 await go('conquest'); await run(1800);
 assert.ok(await ev('__g.flags.some(f=>f.own)'), 'aucun drapeau pris');

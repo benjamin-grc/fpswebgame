@@ -17,7 +17,8 @@ function decal(m,p,n,s,own){const i=m.k=(m.k+1)%m.count;_o.position.copy(p).addS
 const _p=V(),_v=V(),_q=V(),_n=V();
 function impact(p,n,m,b,big){const c=COL[m]||COL.stone;if(m==='metal'){for(let i=0;i<9;i++)fire.add(p,n.x*rnd(2,7)+sr()*4,n.y*rnd(2,7)+rnd(-1,4),n.z*rnd(2,7)+sr()*4,rnd(.12,.4),.05,.01,[1,.75,.35],1.5,12,1);fire.add(p,0,0,0,.05,.5,.2,[1,.8,.5],1)}
  const k=m==='dirt'?7:m==='metal'?2:5;for(let i=0;i<k;i++){const s=m==='dirt'?rnd(1,4.6):rnd(.5,3);smoke.add(p,n.x*s+sr()*.5,n.y*s+rnd(.6),n.z*s+sr()*.5,rnd(.35,.95),.08,rnd(.45,1)*(big||1),c,.6,m==='dirt'?3:.4,2.6)}
- if(m!=='metal')for(let i=0;i<4;i++){_v.set(n.x*rnd(1,4)+sr()*1.6,n.y*rnd(1,4)+rnd(1,3),n.z*rnd(1,4)+sr()*1.6);rubble.add(p,_v,rnd(.7,1.4),rnd(.02,.06),new T.Color(...c).multiplyScalar(.6))}
+ if(m==='stone'||m==='wood'){for(let i=0;i<3;i++)smoke.add(p,n.x*rnd(.3,1.1)+sr()*.25,rnd(.05,.4),n.z*rnd(.3,1.1)+sr()*.25,rnd(1.1,2.2),.12,rnd(.7,1.5)*(big||1),c,.3,.03,1.5);if(m==='stone')for(let i=0;i<3;i++)fire.add(p,n.x*rnd(1,4)+sr()*2,rnd(3),n.z*rnd(1,4)+sr()*2,rnd(.06,.16),.035,.01,[1,.85,.6],1.1,10,1)}
+ if(m!=='metal')for(let i=0;i<(big>1?9:6);i++){_v.set(n.x*rnd(1,4)+sr()*1.6,n.y*rnd(1,4)+rnd(1,3),n.z*rnd(1,4)+sr()*1.6);rubble.add(p,_v,rnd(.7,1.4),rnd(.02,.06),new T.Color(...c).multiplyScalar(.6))}
  if(m!=='dirt')decal(holes,p,n,m==='metal'?.09:rnd(.13,.2),b);A.mat(p,m)}
 function kill1(b,p){if(!b.on||!b.br)return;b.on=false;place(b);navDirty=1;for(let i=0;i<holes.count;i++)if(holes.own[i]===b){_o.scale.setScalar(0);_o.updateMatrix();holes.setMatrixAt(i,_o.matrix);holes.own[i]=null}holes.instanceMatrix.needsUpdate=true;
  _q.set(b.x,b.y,b.z);const k=b.col;for(let i=0;i<7;i++){_v.set(b.x-p.x,b.y-p.y+.7,b.z-p.z).normalize().multiplyScalar(rnd(2,8));_v.x+=sr()*2;_v.z+=sr()*2;_p.set(b.x+sr()*b.hx,b.y+sr()*b.hy,b.z+sr()*b.hz);rubble.add(_p,_v,rnd(4,9),rnd(.15,.5),k)}
