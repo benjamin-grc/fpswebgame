@@ -1,6 +1,15 @@
 /* ---------- réactions aux impacts : titubement, chute, casque et arme qui volent ---------- */
-const slo={t:0,k:1};                       // ralenti bref sur une élimination
-const slow_=(t,k)=>{if(t>slo.t){slo.t=t;slo.k=k}};
+// ralenti sur une élimination. h : durée tenue, o : retour, en secondes réelles ; k : vitesse au plus lent ; a : intensité de 0 à 1 ; f : vitesse du moment
+const slo={t:0,T:0,h:0,k:1,a:0,f:1,e:-9,i:1}; // i : force de l'effet à l'image
+function slow_(h,o,k,i=1){if(!cfg.ral)return;const m=cfg.ral>1?1.9:1,q=tm-slo.e<1.6?.6:1;h*=m*q;o*=m;
+ // un ralenti déjà en cours n'est jamais raccourci
+ if(slo.t<slo.T&&slo.h-slo.t>h)return;slo.t=slo.a>.5?.05:0;slo.h=h;slo.T=h+o;slo.k=k;slo.i=i;A.ralenti(h,o)}
+function slowReset(){slo.t=slo.T=slo.a=0;slo.f=1;slo.e=-9;A.vit=1}
+// transforme le temps réel d'une image en temps de jeu
+function slowTick(raw,vrai=raw){if(state==='pause')return raw;if(state!=='play'){if(slo.T)slowReset();return raw}
+ if(slo.t<slo.T){slo.t+=min(vrai,.2); // l'horloge réelle, même si l'image rame
+  slo.a=smooth(0,.05,slo.t)*(1-smooth(slo.h,slo.T,slo.t));if(slo.t>=slo.T){slo.a=slo.T=slo.t=0;slo.e=tm}}else slo.a=0;
+ slo.f=slo.k**slo.a;A.vit=lerp(1,.6,slo.a);return raw*slo.f}
 const props=[];                            // objets projetés (casques, armes)
 function fling(geo,src,v,l){const m=new T.Mesh(geo,bm);src.updateWorldMatrix(true,false);src.matrixWorld.decompose(m.position,m.quaternion,m.scale);m.castShadow=true;scene.add(m);
  // on recentre l'objet pour qu'il tourne sur lui-même
@@ -33,7 +42,11 @@ function onHit(e,k,h,dist){
  if(h)A.helm(e.p);if(!k){rumble(.12,.45,45);return}
  rumble(h?.75:.5,.7,h?150:110);me.punch=max(me.punch||0,h?2.4:1.5);
  // éliminations enchaînées
- const n=me.cb=tm-(me.ct??-9)<4.5?(me.cb||1)+1:1;me.ct=tm;if(cfg.conf){slow_(h?.13:.075,h?.3:.45);if(n>1)setTimeout(()=>points(['','','Doublé','Triplé','Quadruplé'][n]||`Série de ${n}`,25*n),260);A.kill(h,n)}}
+ const n=me.cb=tm-(me.ct??-9)<4.5?(me.cb||1)+1:1;me.ct=tm;
+ // plus l'élimination compte, plus le temps s'étire : tête, série, dernier ennemi ; hors du regard, à peine un accroc
+ const vx=e.p.x-cam.position.x,vz=e.p.z-cam.position.z,vu=(-sin(me.yaw)*vx-cos(me.yaw)*vz)/(hypot(vx,vz)||1)>.6,der=mode==='loot'&&!bots.some(b=>!b.dead&&b!==e);
+ der?slow_(1.3,.8,.2):!vu?slow_(.08,.2,.45,.35):h||n>2?slow_(.6,.48,.24):slow_(.4,.42,.3);
+ if(cfg.conf){if(n>1)setTimeout(()=>points(['','','Doublé','Triplé','Quadruplé'][n]||`Série de ${n}`,25*n),260);A.kill(h,n)}}
 function splash(p,d,e,z,big){ // poussière du tissu, voile bref, étincelles sur une plaque
  const ar=e.ar>0&&z==='body';for(let i=0;i<(big?9:6);i++)smoke.add(p,-d.x*rnd(.6,2.6)+sr()*1.1,rnd(-.2,1.3),-d.z*rnd(.6,2.6)+sr()*1.1,rnd(.25,.6),.05,rnd(.28,.5),e.team?[.62,.54,.4]:[.45,.52,.58],.5,1.2,3.5);
  if(ar||z==='head')for(let i=0;i<8;i++)fire.add(p,-d.x*rnd(1,5)+sr()*3,rnd(0,4),-d.z*rnd(1,5)+sr()*3,rnd(.1,.28),.04,.01,[1,.8,.5],1.4,12,1);if(ar){A.mat(p,'metal');return}
@@ -47,7 +60,12 @@ function hitPlate(o,d,mx){for(const p of plates){const t=(p.z-o.z)/(d.z||1e-6);i
 function ring(p,b,d,w){p.s.v+=Math.sign(d.z)*-(w&&w.scope?9:w&&w.pel?2.4:4.6);p.f=1;A.gong(V(p.x,p.y,p.z),p.r,p.c);const q=b.p.clone();for(let i=0;i<14;i++)fire.add(q,sr()*5,sr()*4+1,-d.z*rnd(1,6),rnd(.12,.4),.05,.01,[1,.75,.4],1.5,11,1);if(b.o===me){me.hits++;rumble(.3,.7,70);if(cfg.conf){mark(p.c,false);if(tm-(p.l||-9)>.25)gain(`Acier${p.c?', plein centre':''}, ${Math.round(b.d)} m`);p.l=tm}}}
 function upPlates(dt){for(const p of plates){p.g.rotation.x=clamp(p.s.up(dt),-1.2,1.2);p.f=max(0,p.f-dt*4);p.m.emissiveIntensity=p.f*1.4}}
 /* sons d'impact */
-Object.assign(A,{
+Object.assign(A,{vit:1,
+ // le monde s'étouffe, l'écho du coup s'étire, un grave descend, puis tout remonte
+ ralenti(h,o){if(!this.c)return;const c=this.c,t=c.currentTime,f=this.ear.frequency;if(f.value>8000){f.cancelScheduledValues(t);f.setValueAtTime(f.value,t);f.setTargetAtTime(300,t,.022);f.setTargetAtTime(20000,t+h,o*.55)}
+  for(const q of this.lt||[]){const p=q.s.playbackRate,v=p.value;p.cancelScheduledValues(t);p.setTargetAtTime(v*.5,t,.05);p.setTargetAtTime(v,t+h,o*.4)}
+  const m=min(1,.55+h*.6);this.tone(t,.55+h*.5,.34*m,118,34,'sine',this.mix);this.sub(t,.85*m,50,.5+h*.4);this.noise(t,.3,.22*m,'lowpass',1500,110,.8,this.mix);
+  const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;s.loop=true;b.type='bandpass';b.Q.value=1.1;b.frequency.setValueAtTime(240,t+h*.6);b.frequency.exponentialRampToValueAtTime(2300,t+h+o*.7);g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(.0001,t+h*.6);g.gain.exponentialRampToValueAtTime(.08*m,t+h+o*.45);g.gain.linearRampToValueAtTime(0,t+h+o*.8);s.connect(b);b.connect(g);g.connect(this.mix);s.start(t+h*.6);s.stop(t+h+o)},
  tick(h,k){if(!this.c||!k&&this.c.currentTime-(this.lk||0)<.03)return;const t=this.lk=this.c.currentTime,o=this.gun;this.noise(t+.03,.022,.3,'bandpass',h?3600:2300,1500,4,o);this.tone(t+.03,.03,.16,h?1500:900,500,'triangle',o)},
  kill(h,n){if(!this.c)return;const t=this.c.currentTime+.06,o=this.gun,q=min(1.6,1+(n-1)*.12);this.tone(t,.13,.5,150*q,58,'sine',o);this.noise(t,.06,.4,'lowpass',1700,250,1,o);this.tone(t+.015,.2,.13,h?1320*q:880*q,0,'triangle',o);if(h)this.tone(t+.03,.32,.07,1980*q,0,'sine',o)},
  helm(p){if(!this.c)return;const {o,t}=this.at(p);this.smp('choc_metal',o,t,1,rnd(1.3,1.6),.4);this.smp('cloche_acier',o,t,.35,rnd(1.5,1.8),.35);for(const [f,d,g] of [[610,.09,.7],[1420,.12,.5],[2650,.07,.35]])this.tone(t,d,g,f*rnd(.95,1.05),f*.93,'triangle',o);this.noise(t,.02,.9,'highpass',2500,0,1,o)},

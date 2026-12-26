@@ -36,7 +36,7 @@ Object.assign(A,{
   // sb : coup stéréo (mon arme), sm : le même en mono (placé dans l'espace), te : écho du lieu, lo : détonation entendue de loin
   this.sb=[];this.sm=[];this.te=[];this.lo=[];SHOTS.forEach((g,w)=>{const R_=g.rec?ok('tir_'+g.rec):[],v=[0,1,2,3].slice(0,R_.length||4).map(i=>R_.length?mixShot(R_[i],c.sampleRate,g):[synthShot(c.sampleRate,g)]);this.sb[w]=v.map(mk);this.sm[w]=v.map(a=>mk([a[0]]));this.te[w]=(g.rec&&ok('echo_'+g.rec)[0])||null;const l=g.rec?ok('loin_'+g.rec):[];this.lo[w]=l.length?l:null});
   this.tb=[0,1].map(i=>[0,1,2].map(()=>mk(synthTail(c.sampleRate,!!i))));this.vi=0},
- play(b,g,out,t,rate){const c=this.c,s=c.createBufferSource(),q=c.createGain();s.buffer=b;s.playbackRate.value=rate||1;q.gain.value=g;s.connect(q);q.connect(out);s.start(t||c.currentTime,b.t0||0);q.v=g;return q},
+ play(b,g,out,t,rate){const c=this.c,s=c.createBufferSource(),q=c.createGain();s.buffer=b;s.playbackRate.value=(rate||1)*this.vit;q.gain.value=g;s.connect(q);q.connect(out);s.start(t||c.currentTime,b.t0||0);q.v=g;q.s=s;return q},
  // une prise au hasard, jamais la même deux fois de suite
  prise(l){if(l.length<2)return l[0];this.vi=(this.vi+1+floor(random()*(l.length-1)))%l.length;return l[this.vi]},
  real(i){if(!this.c)return;this.bake();const c=this.c,t=c.currentTime,g=SHOTS[i],b=this.prise(this.sb[i]),j=rnd(.98,1.02),In=me.indoor||0,E=this.env,loud=g.g>.7?1:.15;this.tir=9*loud;

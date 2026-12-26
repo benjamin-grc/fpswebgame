@@ -28,7 +28,7 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  let rP=0;if(me.rel){me.rel+=dt;rP=me.rel/me.rD;const E=[[.2,()=>{A.meca('sort',heft());if(w.rev||w.brk)for(let i=0,n=w.mag-me.am[me.wi].m;i<n;i++)eject(w)}],[.58,()=>{A.meca('entre',heft());sp.rx.v+=.9;sp.z.v+=.25}],[me.rE?.84:.72,()=>{if(me.rE){A.meca('culasse',heft());sp.z.v-=.5}else A.click(1500,.25,.03)}]];while(me.ev<3&&rP>E[me.ev][0])E[me.ev++][1]();if(rP>(me.rE?.86:.62)&&!me.dn){const a=me.am[me.wi],n=min(w.mag+(rl&&a.m>0&&!w.nc?1:0)-a.m,a.r);a.m+=n;if(mode!=='range')a.r-=n;me.dn=1;hud()}if(rP>=1){me.rel=0;me.dn=0;rP=0}}else me.dn=0;
  if(me.sw){const o=me.sw;me.sw=max(0,me.sw-dt*(me.swT||1));if(o>.21&&me.sw<=.21){me.wi=me.sn;me.cd=0;me.n=0;me.bc=0;A.click(1600,.3,.04);hud()}}
  /* caméra */
- const zz=lerp(1,zoomR(w),ad),bf=2*Math.atan(tan((cfg.fov+me.spr*5)*deg/2)/ (w.scope?lerp(1,w.zoom,ad**3):zz))/deg;me.punch=damp(me.punch||0,0,16,dt);cam.fov=bf*(1-me.punch*.012);cam.updateProjectionMatrix();vc.fov=52;vc.updateProjectionMatrix();
+ const zz=lerp(1,zoomR(w),ad),bf=2*Math.atan(tan((cfg.fov+me.spr*5)*deg/2)/ (w.scope?lerp(1,w.zoom,ad**3):zz))/deg;me.punch=damp(me.punch||0,0,16,dt);cam.fov=bf*(1-me.punch*.012-slo.a*slo.i*.09);cam.updateProjectionMatrix();vc.fov=52;vc.updateProjectionMatrix();
  me.trauma=max(0,me.trauma-dt*2.1);const tq=me.trauma**2,nz=s=>(vn(tm*26+s,s*3.7)-.5)*2,sk=tq/sqrt(zz);
  let sx=0,sy2=0;if(w.scope&&ad>.5){const hb=key.ShiftLeft&&me.breath>0;me.breath=clamp(me.breath+(hb?-.28:.2)*dt,0,1);me.br=damp(me.br??1,hb?.08:1,6,dt);const q=(me.cr?.55:1)*me.br*(1+v*.8)*(1+me.sup)*(rl?(1+TIR.pose*.36*gun.po**1.6)*(1+TIR.fatigue*2.4*(1-gun.arm)**2.2):1);sx=sin(tm*.9)*.0042*q+sin(tm*2.1)*.0013*q;sy2=sin(tm*1.7)*.0034*q}
  const bA=mvk*lerp(1,.18,ad),bx_=sin(me.bob)*.028*bA*(1+me.spr*.5),by=-abs(cos(me.bob))*.04*bA*(1+me.spr*.4);sp.dip.up(dt);sp.cz.up(dt);sp.lean.up(dt,-fx*.012*(1-ad*.6)+(me.sl>0?.07:0));
@@ -36,7 +36,7 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  cam.rotation.set(me.pitch+me.rp+nz(1)*.035*sk+sy2,me.yaw+me.ry+nz(7)*.035*sk+sx,nz(13)*.05*sk+sp.cz.x*.09-lean.x*.24+sp.lean.x+sin(me.bob)*.004*bA);cam.updateMatrixWorld(true);
  /* arme à l'écran */
  for(const q of W)q.g.visible=q===w&&!(w.scope&&ad>.86);$('scope').hidden=!(w.scope&&ad>.86);
- const ix=clamp(inp.mx/(dt*60+.01),-40,40),iy=clamp(inp.my/(dt*60+.01),-40,40);inp.mx=inp.my=0;sp.sx.up(dt,rl?0:-ix*.0032*lerp(1,.22,ad));sp.sy.up(dt,rl?0:iy*.0028*lerp(1,.22,ad));sp.z.up(dt);sp.rx.up(dt);sp.ry.up(dt);sp.rz.up(dt);
+ const rd=dt/slo.f*60+.01,ix=clamp(inp.mx/rd,-40,40),iy=clamp(inp.my/rd,-40,40);inp.mx=inp.my=0;sp.sx.up(dt,rl?0:-ix*.0032*lerp(1,.22,ad));sp.sy.up(dt,rl?0:iy*.0028*lerp(1,.22,ad));sp.z.up(dt);sp.rx.up(dt);sp.ry.up(dt);sp.rz.up(dt);
  const S1=ss(me.spr),sw=me.sw?sin(clamp(1-me.sw/.42,0,1)*PI):0,gt=me.gt>0?sin((1-me.gt/.55)*PI):0,hl=me.hv=damp(me.hv,me.heal>0?1:0,10,dt);
  let rr=[0,0,0,0,0,0],ml=[0,0,0,0],lh=[0,0,0],bo=0;
  if(rP){const pi=w.pis,e=me.rE;rr=tr(rP,pi?[[0,0,0,0,0,0,0],[.16,-.01,.02,.02,.35,.25,.3],[.5,-.01,.03,.03,.42,.2,.35],[.66,0,.02,.0,.3,.1,.1],[1,0,0,0,0,0,0]]:[[0,0,0,0,0,0,0],[.14,-.02,.012,.02,.2,.12,-.32],[.34,-.024,.02,.03,.26,.16,-.42],[.56,-.02,.025,.02,.24,.12,-.36],[.62,-.02,.04,.01,.28,.1,-.3],[.78,-.01,.0,.03,.1,-.08,.3],[.88,-.005,0,.03,.06,-.05,.2],[1,0,0,0,0,0,0]]);

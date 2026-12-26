@@ -118,6 +118,16 @@ assert.ok(du.pres.tue >= 60 && du.pose20.tue >= 40 && du.rafale20.tue < du.pose2
 // viser trop longtemps fatigue les bras
 const fat = await ev(`(()=>{const g=__g,m=g.me;m.wi=0;m.vel.set(0,0,0);g.gun.arm=1;g.inp.ads=true;const M=n=>{let a=0;for(let i=0;i<n;i++){g.step(1/60);a+=Math.hypot(g.gun.sx,g.gun.sy)*57.3/n}return a};M(130);const a=M(60);M(330);const b=M(60);g.inp.ads=false;for(let i=0;i<200;i++)g.step(1/60);return [a,b,g.gun.arm].map(v=>+v.toFixed(2))})()`);
 console.log('balancement reposé, fatigué, bras après repos', fat); assert.ok(fat[1] > fat[0] * 1.8 && fat[2] > .9);
+// ralenti au kill : le temps chute puis revient, sans toucher à la visée ni rester bloqué
+await go('loot'); await run(20);
+const ral = await ev(`(()=>{const g=__g,m=g.me,out={};for(const w of g.bots){w.off=1}
+ const essai=(nom,dx,dz,tete,seul,ral)=>{g.cfg.ral=ral;const vivants=g.bots.filter(b=>!b.dead),b=vivants[0];if(seul)for(const q of vivants)if(q!==b)q.dead=true;b.off=0;b.think=()=>{};m.hp=100;m.p.set(0,g.H(0,30),30);m.yaw=0;m.vel.set(0,0,0);for(let i=0;i<200;i++){m.hp=100;g.zone.r=400;g.slowTick(1/60);g.step(1/60)}
+  b.p.set(dx,g.H(dx,30+dz),30+dz);const f0=g.cam.fov;m.shots++;g.hurt(b,999,m,m.p.clone(),tete,'MR-7',new THREE.Vector3(0,0,-4),15);let reel=0,jeu=0,bas=1,fov=f0,n=0;const v0=m.yaw;while(n<60*6){const q=g.slowTick(1/60);n++;bas=Math.min(bas,g.slo.f);m.hp=100;if(g.state!=='play')break;g.step(q);fov=Math.min(fov,g.cam.fov);if(!g.slo.T)break;reel+=1/60;jeu+=q}
+  delete b.think;out[nom]={reel:+reel.toFixed(2),jeu:+jeu.toFixed(2),bas:+bas.toFixed(2),zoom:+(fov/f0).toFixed(2),fin:[g.slo.a,g.slo.f,g.A.vit].join()}};
+ essai('corps',0,-15,false,false,1);essai('tete',0,-15,true,false,1);essai('long',0,-15,true,false,2);essai('dos',0,14,false,false,1);essai('aucun',0,-15,true,false,0);essai('dernier',0,-15,false,true,1);g.cfg.ral=1;return out})()`);
+console.log('ralenti', JSON.stringify(ral));
+assert.ok(ral.corps.reel > .6 && ral.corps.reel < 1 && ral.corps.bas < .35 && ral.tete.jeu > .35 && ral.corps.zoom < .93 && ral.tete.reel > ral.corps.reel && ral.long.reel > ral.tete.reel * 1.5 && ral.dernier.reel > 1.6 && ral.dos.reel < .35 && ral.aucun.reel === 0);
+for (const k in ral) assert.equal(ral[k].fin, '0,1,1', 'ralenti bloqué : ' + k);
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');
 const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};

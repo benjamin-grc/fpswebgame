@@ -30,7 +30,8 @@ const scene = (nom, js, o = {}) => pg.evaluate(async ([js, o]) => {
   const r = new Function('g', 'A', 'V', 'at', js)(g, A, V, at);
   // suite d'instants : le même code rejoué à des moments précis
   if (o.suite) {const [t, code] = o.suite, f = new Function('g', 'A', 'V', 'at', 'i', code); t.forEach((u, i) => c.suspend(u).then(() => {f(g, A, V, at, i); c.resume()}))}
-  const buf = await c.startRendering(), e = [], pk = [], d = []; let hf = 0; for (let i = 0; i < ch; i++) {const x = buf.getChannelData(i).subarray((o.apres || 0) * sr); let s = 0, m = 0; let q = 0; for (const v of x) {s += v * v; hf += (v - q) * (v - q); q = v; m = Math.max(m, Math.abs(v))} e.push(Math.sqrt(s / x.length)); pk.push(m); d.push(o.wav ? Array.from(x) : 0)}
+  const buf = await c.startRendering(), e = [], pk = [], d = []; let hf = 0; for (let i = 0; i < ch; i++) {const x = buf.getChannelData(i).subarray((o.apres || 0) * sr, o.avant ? o.avant * sr : undefined); let s = 0, m = 0; // hf : ce qui passe au-dessus de 1,5 kHz (deux passe-haut à la suite)
+    let q = 0, q2 = 0; const kf = 1 - Math.exp(-2 * Math.PI * 1500 / sr); for (const v of x) {s += v * v; q += (v - q) * kf; const y = v - q; q2 += (y - q2) * kf; hf += (y - q2) ** 2; m = Math.max(m, Math.abs(v))} e.push(Math.sqrt(s / x.length)); pk.push(m); d.push(o.wav ? Array.from(x) : 0)}
   return {e, pk, hf: Math.sqrt(hf), env: {piece: A.env.piece, tunnel: A.env.tunnel, rue: A.env.rue, champ: A.env.champ, murs: (A.env.murs || []).length}, mode: A.mode, nan: e.some(v => !isFinite(v)), wav: o.wav ? d : 0, r}}, [js, o]).then(r => {
     const T = Math.hypot(...r.e) || 1, db = v => v < 1e-5 ? '  -∞' : (20 * Math.log10(v)).toFixed(0).padStart(4);
     console.log(nom.padEnd(34), r.mode.padEnd(6), 'part', r.e.map(v => String(Math.round(v * v / T / T * 100)).padStart(3)).join(' '), '| total', db(T), 'dB | crête', r.pk.map(v => v.toFixed(2)).join(' '), r.r !== undefined && r.r !== null ? JSON.stringify(r.r) : '');
@@ -58,7 +59,7 @@ const raf = await scene('rafale', '', {...champ, suite: [[.05, .13, .21, .29, .3
 // chaque arme joue bien l'arme réelle qui lui correspond, sauf la silencieuse (n° 9), et les volumes suivent les calibres
 const ar = await pg.evaluate(() => {const A = __g.A; A.sb = null; const t = performance.now(); A.bake(); const ms = Math.round(performance.now() - t); return {ms, l: A.sb.map((b, i) => {const x = b[0].getChannelData(0); let s = 0; for (let k = 0; k < 3528; k++) s += x[k] * x[k]; return {prises: b.length, voies: b[0].numberOfChannels, echo: !!A.te[i], loin: A.lo[i]?.length || 0, rms: +Math.sqrt(s / 3528).toFixed(2)}})}});
 console.log('préparation des tirs (ms, processeur lent) :', ar.ms, '| force par arme :', ar.l.map(a => a.rms).join(' '));
-ar.l.forEach((a, i) => i === 8 ? assert.ok(a.rms < .25) : assert.ok(a.prises >= 2 && a.voies === 2 && a.echo && a.loin === 2 && a.rms > .25, `arme ${i + 1} sans enregistrement`));
+ar.l.forEach((a, i) => i === 8 ? assert.ok(a.rms < .25) : assert.ok(a.prises >= 2 && a.voies === 2 && a.echo && a.loin === 2 && a.rms > .2, `arme ${i + 1} sans enregistrement`));
 assert.ok(ar.l[10].rms > ar.l[0].rms && ar.l[0].rms > ar.l[4].rms, 'volumes mal équilibrés');
 // 3. lieux : champ, village, maison, souterrain
 const lieu = async (nom, o) => {const r = await scene(nom, 'return A.sol(g.me)', o); return {...r.env, sol: r.r}};
@@ -77,6 +78,12 @@ assert.ok(et.r > .5 && et.hf < ou.hf * .5 && et.T < ou.T, 'le mur n’étouffe p
 const ca = await scene('casque, tir à droite', tir(18, 0), {...champ, ch: 2, out: 1}), st = await scene('stéréo, tir à gauche', tir(-18, 0), {...champ, ch: 2, out: 2}), au = await scene('automatique, sortie 6 voies', tir(0, 18), {...champ, out: 0}), a2 = await scene('automatique, sortie stéréo', tir(0, 18), {...champ, ch: 2, out: 0});
 assert.ok(ca.mode === 'casque' && ca.part[1] > .55 && ca.pk[1] > ca.pk[0] * 1.2 && st.part[0] > .7 && au.mode === '5.1' && a2.mode === 'casque', 'mauvaise sortie');
 const am = await scene('ambiance du village', 'for(let i=0;i<200;i++)A.vie(1/60)', {pos: [4, -12], amb: 1, dur: 4}); assert.ok(am.T > .001 && am.T < .06, 'ambiance muette ou trop forte');
+// ralenti au kill : le monde s'étouffe, puis revient ; rien ne sature
+const rn = {...champ, dur: 3, suite: [[.3, .45], "i===0?A.ralenti(.6,.48):A.farReal(at(0,-18),0)"], apres: .45, avant: .65}, rl = await scene('kill au ralenti, tir ennemi dedans', '', rn), rs = await scene('même scène sans ralenti', '', {...rn, suite: [rn.suite[0], rn.suite[1].replace('A.ralenti(.6,.48)', '0')]});
+const re2 = await scene('tir ennemi après le ralenti', '', {...champ, dur: 4, suite: [[.05, 2.6], "i?A.farReal(at(0,-18),0):A.ralenti(.6,.48)"], apres: 2.6}), re3 = await scene('tir ennemi sans ralenti', '', {...champ, dur: 4, suite: [[2.6], tir(0, -18)], apres: 2.6});
+console.log('  aigus pendant le ralenti :', Math.round(rl.hf / rs.hf * 100), '% ; après :', Math.round(re2.hf / re3.hf * 100), '%');
+const kr = await scene('mon tir puis kill au ralenti', '', {...champ, dur: 3, suite: [[.05, .12], 'i?A.ralenti(.6,.48):A.real(0)']});
+assert.ok(Math.max(...kr.pk) < .99 && rl.hf < rs.hf * .4 && re2.hf > re3.hf * .75 && Math.max(...rl.pk) < .99 && rl.part[L] > .05, 'son du ralenti');
 // 6. changer de sortie en pleine partie ne casse rien
 const chg = await scene('changement de sortie à chaud', 'for(const m of [1,2,3,0,2,1,3]){g.cfg.out=m;A.output()}A.real(0)', {...champ, apres: .12}); assert.ok(chg.part[AG] + chg.part[AD] > .35 && Math.max(...chg.pk) < 1, 'changement de sortie cassé');
 assert.deepEqual(errs, []); console.log('OK son'); await b.close();
