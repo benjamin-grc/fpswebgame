@@ -24,6 +24,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |
 | `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
+| `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
 | `src/js/80-partie.js`, `90-boucle.js` | débuts et fins de partie, boucle principale |
 

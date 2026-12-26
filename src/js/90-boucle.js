@@ -13,12 +13,12 @@ function step(dt){tm+=dt;gU.value=tm;sky.material.uniforms.t.value=tm;
  for(const i of [...$('dirs').children]){i.t-=dt;if(i.t<=0||me.dead){i.remove();continue}const a=atan2(i.w[0]-me.p.x,-(i.w[1]-me.p.z))+me.yaw;i.style.opacity=min(1,i.t*1.4);i.style.transform=`rotate(${a}rad) translateY(-${min(innerHeight,innerWidth)*.27}px)`}
  if(state==='play'&&(mT-=dt)<0){mT=.05;drawMap()}}
 function draw(){const c=cam.position,fx=-sin(cam.rotation.y)*22,fz=-cos(cam.rotation.y)*22,s=104/2048*4,x=Math.round((c.x+(state==='play'?fx:0))/s)*s,z=Math.round((c.z+(state==='play'?fz:0))/s)*s;if(state==='menu')sun.target.position.set(4,0,-4);else sun.target.position.set(x,0,z);sun.position.copy(sun.target.position).addScaledVector(SUN,130);sky.position.copy(c);ren.clear();ren.render(scene,cam);if(state==='play'||state==='pause'){ren.clearDepth();ren.render(vs,vc)}}
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;const dt=clamp(raw,.001,.05);if(state!=='pause')step(dt);draw();
+function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;const dt=clamp(raw,.001,.05);pads(dt);if(state!=='pause')step(dt);draw();
  // baisse la résolution si la machine peine
  if(state==='play'&&++fr>60&&raw<.5){slow=damp(slow,raw>.024?1:0,1.2,dt);if(slow>.9&&ren.getPixelRatio()>.7){ren.setPixelRatio(max(.7,ren.getPixelRatio()*.8));size();slow=0;fr=0;if(ren.getPixelRatio()<1){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}}}
 bots.forEach((b,i)=>{const s=SITES[1];b.spawn(s.x+cos(i*1.7)*(5+i%3*3),s.z+sin(i*1.7)*(5+i%3*3));b.think=()=>{};});
 for(const b of bots)b.mk0=b.mk.material;
 $('play').disabled=false;$('play').textContent='Dernier debout';
 const go=m=>{for(const b of bots)delete b.think;start(m)};$('play').onclick=()=>go('loot');$('conq').onclick=()=>go('conquest');$('range').onclick=()=>go('range');$('res').onclick=()=>{A.init();resume()};
-window.__g={items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,blds,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
+window.__g={pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,blds,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
 requestAnimationFrame(loop);

@@ -47,6 +47,21 @@ await run(1, 'g.me.hp=100'); await snap('04-butin');
 await run(60, "g.grab()"); assert.ok(await ev('__g.me.inv[0]>=0&&__g.me.wi===__g.me.inv[0]'), 'arme non prise');
 await run(140, 'g.me.hp=40;g.me.med=1;g.heal()'); await snap('05-equipe');
 assert.ok(await ev('__g.me.hp>=60||__g.me.lastHit<3'), 'soin sans effet');
+// manette simulée : menu, sticks, gâchettes, vibrations, aide à la visée
+await ev(`(()=>{const B=Array.from({length:18},()=>({pressed:false,value:0}));window.P={connected:true,mapping:'standard',id:'DualSense Wireless Controller (054c 0ce6)',axes:[0,0,0,0],buttons:B,vibrationActuator:{n:0,playEffect(){this.n++;return Promise.resolve()}}};navigator.getGamepads=()=>[P];window.bt=(i,v)=>{P.buttons[i]={pressed:v>0,value:v}};window.pr=(n)=>{for(let i=0;i<n;i++){__g.pads(1/60);if(__g.state==='play')__g.step(1/60)}__g.draw()}})()`);
+await go('range'); await ev('pr(2)'); assert.ok(await ev("!document.getElementById('pads').hidden"));
+const yaw = await ev('__g.me.yaw'); await ev('P.axes[2]=1;pr(30);P.axes[2]=0'); assert.ok(await ev('__g.me.yaw') < yaw - .8, 'stick droit sans effet');
+const z0 = await ev('__g.me.yaw=0,__g.me.p.z'); await ev('P.axes[1]=-1;bt(10,1);pr(2);bt(10,0);pr(40)'); assert.ok(await ev('__g.me.spr') > .8, 'sprint L3 sans effet');
+await ev('P.axes[1]=0;__g.me.p.z=83;__g.me.vel.set(0,0,0);__g.me.yaw=0;pr(40);bt(6,1);pr(40);bt(7,1);pr(20);bt(7,0);pr(5)');
+assert.ok(await ev('__g.me.ads') === 1); assert.ok(await ev('__g.me.am[0].m') < 30, 'R2 ne tire pas'); assert.ok(await ev('P.vibrationActuator.n') > 2, 'pas de vibration');
+await ev('bt(6,0);bt(2,1);pr(3);bt(2,0);pr(200)'); assert.equal(await ev('__g.me.am[0].m'), 30);
+// ralentissement près d'une cible
+const slowT = await ev(`(()=>{const m=__g.me,b=__g.bots[6];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`);
+assert.ok(slowT[0] < slowT[1] * .7, 'aide à la visée sans effet ' + slowT);
+await ev('bt(9,1);pr(2);bt(9,0);pr(2)'); assert.equal(await ev('__g.state'), 'pause'); await snap('08-manette');
+await ev('bt(0,1);pr(2);bt(0,0);pr(2)'); assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
+await ev('navigator.getGamepads=()=>[];pr(1)'); assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
+await go('loot'); await run(30);
 // partie complète entre bots, joueur mis à l'écart
 const t = await pg.evaluate(() => {const g = window.__g, r = []; let s = 0, slow = 0, at = 0, n25 = 0;
   for (; s < 60 * 420 && g.state === 'play'; s++) {g.me.hp = 100; g.me.p.set(g.zone.x, -0, g.zone.z); g.me.p.y = 600; g.me.vy = 0;

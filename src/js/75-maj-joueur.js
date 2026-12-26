@@ -7,7 +7,7 @@ function upMe(dt){const w=w_(),g=w.g;
  if(me.dead){me.dt-=dt;me.dy=min(1,me.dy+dt*2.2);$('dtx').textContent=mode==='loot'?me.by:`${me.by}. Retour dans ${max(1,Math.ceil(me.dt))} s`;cam.position.set(me.p.x,me.p.y+lerp(1.6,.3,ss(me.dy)),me.p.z);cam.rotation.set(me.pitch*.5,me.yaw,ss(me.dy)*.9);rig.visible=false;if(me.dt<=0)mode==='loot'?endLoot(false):spawnMe();return}
  rig.visible=true;me.lastHit+=dt;if(mode!=='loot'&&me.lastHit>5&&me.hp<100)me.hp=min(100,me.hp+22*dt);me.sup=max(0,me.sup-dt*.55);
  let fx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0)+(inp.jx||0),fz=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)+(inp.jy||0);const l=hypot(fx,fz);if(l>1){fx/=l;fz/=l}
- const wantF=inp.fire||inp.q>0,sprint=(key.ShiftLeft||inp.jy>.92)&&fz>.5&&!inp.ads&&!wantF&&!me.cr&&me.ads<.2;me.spr=damp(me.spr||0,sprint&&!me.rel?1:0,sprint?9:16,dt);
+ const wantF=inp.fire||inp.q>0,sprint=(key.ShiftLeft||isT&&inp.jy>.92)&&fz>.5&&!inp.ads&&!wantF&&!me.cr&&me.ads<.2;me.spr=damp(me.spr||0,sprint&&!me.rel?1:0,sprint?9:16,dt);
  if(me.sl>0)me.sl-=dt;const mv=me.sl>0?8*max(.3,me.sl/.7):me.cr?2.3:sprint?7:inp.ads?2.9:4.8;
  const cy_=cos(me.yaw),sy=sin(me.yaw),tx=(cy_*fx-sy*fz)*mv,tz=(-sy*fx-cy_*fz)*mv,ac=me.sl>0?2:me.ground?(l>0?12:14):2.2;me.vel.x=damp(me.vel.x,tx,ac,dt);me.vel.z=damp(me.vel.z,tz,ac,dt);
  me.p.x+=me.vel.x*dt;me.p.z+=me.vel.z*dt;if(me.ground&&key.jump){me.vy=5.6;me.ground=false;key.jump=0;me.cr=false;sp.dip.v+=.5;A.foot(.2)}key.jump=0;
@@ -57,4 +57,4 @@ function upMe(dt){const w=w_(),g=w.g;
  /* affichage */
  const sp2=(w.spr[0]*(1+v*.16+(me.ground?0:1.2))*(me.cr?.75:1)+me.bloom)*deg,gap=tan(sp2)/tan(cam.fov*deg/2)*innerHeight/2+3,cr=$('cross'),i=cr.children;cr.style.opacity=(1-ad*1.6)*(1-S1)*(me.rel?0:1);i[0].style.top=-gap-9+'px';i[1].style.top=gap+'px';i[2].style.left=-gap-9+'px';i[3].style.left=gap+'px';
  $('hurt').style.opacity=clamp((100-me.hp)/110,0,.9)+max(0,.35-me.lastHit)*.8;$('vig').style.opacity=.55+me.sup*.45+ad*.25;$('hpb').firstChild.style.width=me.hp+'%';
- const a=me.am[me.wi];$('tip').textContent=mode==='loot'&&lootTip()||(me.rel||w.melee?'':a.m===0&&a.r===0?'Chargeur et réserve vides':a.m<=w.mag*.2&&a.r>0?'R pour recharger':w.scope&&ad>.86?(me.breath<=.02?'À bout de souffle':'Maj pour retenir le souffle'):'')}
+ const a=me.am[me.wi];$('tip').textContent=mode==='loot'&&lootTip()||(me.rel||w.melee?'':a.m===0&&a.r===0?'Chargeur et réserve vides':a.m<=w.mag*.2&&a.r>0?K('R','Carré')+' pour recharger':w.scope&&ad>.86?(me.breath<=.02?'À bout de souffle':K('Maj','L3')+' pour retenir le souffle'):'')}
