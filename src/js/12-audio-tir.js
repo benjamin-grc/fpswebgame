@@ -1,0 +1,33 @@
+/* ---------- coups de feu réalistes, calculés échantillon par échantillon ---------- */
+// tau : durée de l'onde de souffle ; dh dm dl : extinction des aigus, médiums, graves ; sub : fréquence du coup de poitrine
+const SHOTS=[
+ {tau:.00075,dr:2.3,hi:1,mid:7,lo:4,sub:1.1,f:122,dh:.012,dm:.032,dl:.05,mech:.17,mt:.034,tail:.62,g:.95},
+ {tau:.0013,dr:2.7,hi:1.1,mid:8.5,lo:4.6,sub:1.3,f:88,dh:.019,dm:.042,dl:.058,mech:0,mt:0,tail:1.1,g:1.1},
+ {tau:.0006,dr:2,hi:.95,mid:6.5,lo:3.2,sub:.95,f:150,dh:.009,dm:.024,dl:.036,mech:.2,mt:.028,tail:.45,g:.85},
+ {tau:.0015,dr:2.6,hi:.9,mid:8.5,lo:5.2,sub:1.45,f:78,dh:.017,dm:.042,dl:.06,mech:0,mt:0,tail:.95,g:1.1},
+ {tau:.0005,dr:1.9,hi:.85,mid:6,lo:2.8,sub:.85,f:160,dh:.008,dm:.021,dl:.032,mech:.22,mt:.026,tail:.38,g:.78}];
+function synthShot(sr,c){const n=floor(sr*.4),o=new Float32Array(n),k=f=>1-exp(-2*PI*f/sr);let a=0,b=0,l=0,l2=0,ph=0,b0=0;const ka=k(5200),kb=k(2300*rnd(.92,1.08)),kc=k(480),kl=k(330*rnd(.9,1.1));let m1=0;
+ for(let i=0;i<n;i++){const t=i/sr,w=random()*2-1;a+=(w-a)*ka;b0+=(w-b0)*kb;b+=(b0-b)*kb;m1+=(b-m1)*kc;l+=(w-l)*kl;l2+=(l-l2)*kl;const at=min(1,t/.00025),f=c.f*(.42+.58*exp(-t/.03));ph+=2*PI*f/sr;
+  const bl=t<c.tau*7?(1-t/c.tau)*exp(-t/c.tau):0;
+  o[i]=Math.tanh(c.dr*(bl*1.9+at*((w-a)*exp(-t/c.dh)*c.hi*.55+(b-m1)*exp(-t/c.dm)*c.mid*.75+l2*exp(-t/c.dl)*c.lo*1.5)+sin(ph)*exp(-t/(c.dl*.85))*c.sub*.42*min(1,t/.0015)))}
+ let y1=0,y2=0;const ky=k(6500);for(let i=0;i<n;i++){y1+=(o[i]-y1)*ky;y2+=(y1-y2)*ky;o[i]=y2*1.15+(o[i]-y2)*.22}
+ // rebond du son sur le sol, puis culasse
+ const d=floor(sr*rnd(.0048,.0062));let r=0;for(let i=n-1;i>=d;i--)o[i]+=o[i-d]*.34;
+ if(c.mech)for(const [dt,g] of [[0,1],[.031,.75]]){const s=floor((c.mt+dt)*sr);for(const f of [1850,2930,4310,6200]){const q=f*rnd(.97,1.03),dc=rnd(.007,.014);for(let i=s;i<min(n,s+sr*.07);i++){const t=(i-s)/sr;o[i]+=sin(2*PI*q*t)*exp(-t/dc)*c.mech*g*.4+(random()*2-1)*exp(-t/.004)*c.mech*g*.12}}}
+ for(let i=0;i<n;i++)o[i]*=min(1,(n-i)/(sr*.05))*.8;return o}
+function synthTail(sr,inside){const n=floor(sr*(inside?.75:2.6)),r=[];for(let ch=0;ch<2;ch++){const o=new Float32Array(n);let a=0,b=0;const ec=inside?[]:[[.13,.55],[.24,.42],[.41,.34],[.68,.2],[1.05,.1]].map(([t,g])=>[t+sr_()*.02+ch*.011,g]);
+  for(let i=0;i<n;i++){const t=i/sr,f=inside?lerp(4800,700,min(1,t*2.4)):lerp(2300,190,min(1,sqrt(t)*.95)),k=1-exp(-2*PI*f/sr);a+=(random()*2-1-a)*k;b+=(a-b)*k;let e=inside?(1-exp(-t/.003))*exp(-t/.13):(1-exp(-t/.03))*exp(-t/.3)*.6;for(const [q,g] of ec){const u=(t-q);if(u>-.03)e+=g*exp(-(u*u)/(u<0?.0002:.006))}o[i]=b*e*(inside?1.9:3.4)*min(1,(n-i)/(sr*.1))}r.push(o)}return r}
+const sr_=()=>random()*2-1;
+Object.assign(A,{
+ bake(){if(this.sb||!this.c)return;const c=this.c,mk=a=>{const b=c.createBuffer(a.length,a[0].length,c.sampleRate);a.forEach((d,i)=>b.copyToChannel(d,i));return b};
+  this.sb=SHOTS.map(g=>[0,1,2,3].map(()=>mk([synthShot(c.sampleRate,g)])));this.tb=[0,1].map(i=>[0,1,2].map(()=>mk(synthTail(c.sampleRate,!!i))));this.vi=0},
+ play(b,g,out,t,rate){const c=this.c,s=c.createBufferSource(),q=c.createGain();s.buffer=b;s.playbackRate.value=rate||1;q.gain.value=g;s.connect(q);q.connect(out);s.start(t||c.currentTime);return q},
+ real(i){if(!this.c)return;this.bake();const c=this.c,t=c.currentTime,g=SHOTS[i],v=this.vi=(this.vi+1+floor(random()*2))%4,j=rnd(.975,1.025),In=me.indoor||0;
+  this.play(this.sb[i][v],g.g*(1+In*.12),this.gun,t,j);
+  // la traîne précédente s'efface pour garder chaque coup net
+  if(this.lt)this.lt.forEach(q=>q.gain.setTargetAtTime(0,t,.07));const tb=k=>this.tb[k][floor(random()*3)];
+  this.lt=[this.play(tb(0),g.tail*(1-In*.72),this.gun,t+.004,j)];if(In>.05)this.lt.push(this.play(tb(1),g.tail*1.15*In,this.gun,t+.002,j));
+  // l'oreille se referme un instant : le reste du monde baisse
+  const d=this.duck.gain;d.cancelScheduledValues(t);d.setValueAtTime(max(.12,d.value),t);d.linearRampToValueAtTime(In>.5?.12:.25,t+.012);d.setTargetAtTime(1,t+.09,In>.5?.5:.28)},
+ farReal(p,i){if(!this.c)return;this.bake();const {o,t,d}=this.at(p),n=this.c.currentTime;if(n-this.last<.015)return;this.last=n;const g=SHOTS[i]||SHOTS[0];this.play(this.sb[i][floor(random()*4)],1.25*g.g,o,t,rnd(.94,1.03));this.play(this.tb[0][floor(random()*3)],g.tail*min(1.5,.5+d*.018),o,t+.01,rnd(.85,1))},
+ flesh(p,h){if(!this.c)return;const {o,t}=this.at(p);this.noise(t,.05,h?1.1:.8,'lowpass',h?2600:1100,200,1.2,o);this.tone(t,.045,.6,h?420:170,70,'triangle',o)}});

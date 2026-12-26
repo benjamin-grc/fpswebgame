@@ -32,8 +32,19 @@ for (let i = 0; i < 5; i++) {
   assert.ok(await ev('__g.me.am[__g.me.wi].m') < a, `arme ${i + 1} ne tire pas`);
   if (i > 2) {await run(60, 'g.inp.ads=true'); await snap(`03-visee${i + 1}`); await run(30, 'g.inp.ads=false')}
   await run(90, "g.press('KeyR')"); await run(150);
-  assert.equal(await ev('__g.me.am[__g.me.wi].m'), await ev('__g.W[__g.me.wi].mag'), `arme ${i + 1} ne recharge pas`);
+  assert.equal(await ev('__g.me.am[__g.me.wi].m'), await ev('__g.W[__g.me.wi].mag+(__g.W[__g.me.wi].pump?0:1)'), `arme ${i + 1} ne recharge pas`);
 }
+// tir réaliste : la rafale monte puis revient, le point visé tombe juste à la distance de réglage
+await go('range'); await run(50);
+await run(60, 'g.inp.ads=true'); await snap('09-visee-reel');
+const rise = await ev(`(()=>{const g=__g;g.inp.fire=true;let m=0;const l=[];for(let i=0;i<60;i++){g.step(1/60);l.push(+(g.gun.x.x*57.3).toFixed(2));m=Math.max(m,g.gun.x.x)}g.draw();return {m:m*57.3,l:l.filter((_,i)=>i%6===0),p:g.me.pitch*57.3}})()`); console.log('recul en degrés', JSON.stringify(rise)); await snap('10-rafale');
+assert.ok(rise.m > .8 && rise.m < 7, 'recul hors plage');
+await run(60, 'g.inp.fire=false'); assert.ok(await ev('Math.abs(__g.gun.x.x)<.004'), 'arme pas revenue');
+await run(80, "g.inp.ads=false;g.press('KeyT')"); await snap('11-chargeur');
+await run(40, 'const b=g.blds[0];g.me.p.set(b.x,0,b.z);g.me.yaw=0;g.me.pitch=0'); await run(25, 'g.me.p.z-=2.2'); console.log('mur', await ev('__g.gun.col.toFixed(2)'), 'toit', await ev('__g.me.indoor.toFixed(2)')); await snap('12-mur');
+await go('range'); await run(50, 'g.me.p.z=83'); await run(70, "g.press('Digit1');g.inp.ads=true");
+const just = await ev(`(()=>{const g=__g,m=g.me,b=g.bots[9];let n=0;for(let i=0;i<8;i++){b.hp=1e4;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`);
+console.log('justesse à 47 m :', just, '/ 8'); assert.ok(just >= 6, 'la visée ne tombe pas juste');
 // conquête : la partie avance
 await go('conquest'); await run(1800);
 assert.ok(await ev('__g.flags.some(f=>f.own)'), 'aucun drapeau pris');
@@ -54,7 +65,7 @@ const yaw = await ev('__g.me.yaw'); await ev('P.axes[2]=1;pr(30);P.axes[2]=0'); 
 const z0 = await ev('__g.me.yaw=0,__g.me.p.z'); await ev('P.axes[1]=-1;bt(10,1);pr(2);bt(10,0);pr(40)'); assert.ok(await ev('__g.me.spr') > .8, 'sprint L3 sans effet');
 await ev('P.axes[1]=0;__g.me.p.z=83;__g.me.vel.set(0,0,0);__g.me.yaw=0;pr(40);bt(6,1);pr(40);bt(7,1);pr(20);bt(7,0);pr(5)');
 assert.ok(await ev('__g.me.ads') === 1); assert.ok(await ev('__g.me.am[0].m') < 30, 'R2 ne tire pas'); assert.ok(await ev('P.vibrationActuator.n') > 2, 'pas de vibration');
-await ev('bt(6,0);bt(2,1);pr(3);bt(2,0);pr(200)'); assert.equal(await ev('__g.me.am[0].m'), 30);
+await ev('bt(6,0);bt(2,1);pr(3);bt(2,0);pr(200)'); assert.equal(await ev('__g.me.am[0].m'), 31);
 // ralentissement près d'une cible
 const slowT = await ev(`(()=>{const m=__g.me,b=__g.bots[6];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`);
 assert.ok(slowT[0] < slowT[1] * .7, 'aide à la visée sans effet ' + slowT);

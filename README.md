@@ -22,6 +22,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
+| `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`) |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |
 | `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |

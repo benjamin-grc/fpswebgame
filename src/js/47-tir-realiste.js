@@ -1,0 +1,26 @@
+/* ---------- tir réaliste : réglages par arme et état ---------- */
+// rk : force du recul sur l'arme ; cam : part ressentie par la caméra ; w : poids (lenteur, inertie) ; mo : précision mécanique en degrés ; z : distance de réglage
+const RL=[{rk:.4,cam:.3,w:1,mo:.03,z:60},{rk:1.7,cam:1,w:1.5,mo:.012,z:100},{rk:.95,cam:.34,w:.55,mo:.12,z:25},{rk:1.75,cam:.45,w:1.15,mo:1.35,z:25},{rk:.27,cam:.26,w:.75,mo:.09,z:40}];
+const gun={x:new Sp(150,14.5),y:new Sp(130,13),lx:new Sp(95,11.5),ly:new Sp(95,11.5),col:0,hd:0,heat:0,ws:0,sta:1,mc:0,ic:0,sx:0,sy:0,br:1};
+const real=()=>cfg.real&&!w_().melee;
+function kick(w){const r=RL[me.wi],q=[1.45,1.25,1.05,.85,.72][min(me.n,4)]*(me.cr?.8:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
+ // dérive latérale : elle change de côté sans prévenir, impossible à apprendre par cœur
+ gun.hd=clamp(gun.hd*.8+sr()*.75,-1,1);gun.x.v+=r.rk*q*rnd(.88,1.12);gun.y.v+=r.rk*q*.42*gun.hd;
+ const c=w.rec(me.n)[0]*r.cam*deg*q;me.tp+=c;me.ty+=c*.35*gun.hd;me.pitch=min(1.5,me.pitch+c*.28);
+ sp.z.v+=w.kz*34*rnd(.9,1.1);sp.rz.v+=(gun.hd*.8+sr()*.5)*w.kr*20;sp.cz.v+=gun.hd*w.shk*1.7;me.trauma=min(1,max(me.trauma,w.shk*.8+.05));gun.heat=min(1.6,gun.heat+(w.auto?.13:.3))}
+function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
+ const sp_=me.spr>.5&&v>3;gun.sta=clamp(gun.sta+(sp_?-.11:.16)*dt,0,1);
+ const hold=ad>.6&&key.ShiftLeft&&me.breath>0&&!w.scope;if(!w.scope)me.breath=clamp(me.breath+(hold?-.25:.2)*dt,0,1);gun.br=damp(gun.br,hold?.18:1,5,dt);
+ const a=(.0025+.0085*(1-gun.sta)+me.sup*.005+(100-me.hp)*.00004)*gun.br*(me.cr?.6:1)*lerp(1.7,1,ad)*(.7+.3*r.w)+min(v,5)*.0014;gun.ws+=dt*(1+(1-gun.sta)*1.2);const t=gun.ws;
+ gun.sx=(sin(t*1.13)+.45*sin(t*2.7+1)+.2*sin(t*5.3))*a;gun.sy=(sin(t*1.71+.6)+.4*sin(t*3.3)+.15*sin(t*6.1+2))*a*.85+sin(me.bob*2)*.0026*min(1,v/3)*lerp(1,.8,ad);gun.sx+=sin(me.bob)*.0042*min(1,v/3)*lerp(1,.75,ad);
+ // inertie : l'arme arrive après le regard et le dépasse un peu
+ gun.lx.up(dt,-ix*.0028*r.w*lerp(1,.62,ad));gun.ly.up(dt,-iy*.0024*r.w*lerp(1,.62,ad));gun.x.up(dt);gun.y.up(dt);
+ // canon contre un mur
+ const L=.38-w.g.mz.z*.85,d=_v.set(0,0,-1).transformDirection(cam.matrixWorld),h=castWorld(cam.position,d,L)?clamp((L-hitR.t)/(L*.55),0,1):0;gun.col=damp(gun.col,h,h>gun.col?16:9,dt);
+ // plafond au-dessus ? le son change
+ if((gun.ic-=dt)<0){gun.ic=.2;_q.set(0,1,0);me.inT=castWorld(cam.position,_q,5)?1:0}me.indoor=damp(me.indoor||0,me.inT||0,8,dt);
+ // fumée qui s'échappe du canon après une rafale
+ gun.heat=max(0,gun.heat-dt*.42);if(gun.heat>.25&&me.since>.09&&me.since<1.8&&!$('scope').hidden===false&&random()<gun.heat*dt*34){const p=vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));smoke.add(p,sr()*.12,rnd(.25,.5),sr()*.12,rnd(.7,1.3),.018,rnd(.1,.2),[.86,.85,.83],.2*min(1,gun.heat),-.15,1.2)}
+ gun.mc=max(0,gun.mc-dt)}
+function magCheck(){if(!real()||me.rel||me.sw||me.dead||gun.mc>0)return;gun.mc=2.1;A.click(1100,.3,.05)}
+function magText(){const w=w_(),a=me.am[me.wi],q=a.m/w.mag,m=mode==='range'?'':a.r?`, ${Math.ceil(a.r/w.mag)} en réserve`:', plus de réserve';return `Chargeur ${q>=.97?'plein':q>.7?'presque plein':q>.5?'à plus de la moitié':q>.25?'à moins de la moitié':a.m?'presque vide':'vide'}${m}`}

@@ -11,24 +11,27 @@ function punch(w){me.cd+=60/w.rpm;me.since=0;me.pn=-(me.pn||1);sp.z.v-=5.2;sp.rz
  for(const e of bots){if(e.dead||!foe(e,me))continue;const h=hitBot(e,cam.position,d,b?b.t:end);if(h)b={...h,e}}
  if(b){A.foot(.9);rumble(.5,.4,90);sp.cz.v+=me.pn*.5;hurt(b.e,w.dmg*(b.z==='head'?w.hs:1),me,me.p,b.z==='head',w.name,d.multiplyScalar(4),b.t)}else if(wh){A.mat(_p.copy(cam.position).addScaledVector(d,end),m);sp.cz.v+=.3}}
 function shoot(){const w=w_(),a=me.am[me.wi];if(w.melee){punch(w);return}
- if(a.m<=0){A.click(1500,.35);me.cd=.22;inp.q=0;if(a.r>0)reload();else inp.fire=false;return}
+ if(a.m<=0){A.click(1500,.35);me.cd=.22;inp.q=0;if(cfg.real){inp.fire=false;return}if(a.r>0)reload();else inp.fire=false;return}
  if(mode!=='range'||true)a.m--;me.shots++;me.since=0;
  const mv=hypot(me.vel.x,me.vel.z),ad=ss(me.ads);
  w.g.updateMatrixWorld(true);
  // la balle part là où pointe réellement l'arme en visée
  _q.set(0,0,-1).transformDirection(w.g.matrixWorld);const kk=tan(cam.fov*deg/2)/tan(vc.fov*deg/2);
- const gx=w.scope?0:-_q.x/_q.z*kk*ad,gy=w.scope?0:-_q.y/_q.z*kk*ad;
- const sd=(lerp(w.spr[0]*(1+mv*.16+(me.ground?0:1.2))*(me.cr?.75:1),w.spr[1]*(1+mv*.35+(me.ground?0:8)),ad)+me.bloom*lerp(1,.22,ad))*deg,rar=me.rar[me.wi];
+ const rl=cfg.real,sc=w.scope&&ad>.86,ga=rl?1:ad,gx=(rl?sc:w.scope)?0:-_q.x/_q.z*kk*ga,gy=(rl?sc:w.scope)?0:-_q.y/_q.z*kk*ga;
+ const sd=rl?RL[me.wi].mo*deg:(lerp(w.spr[0]*(1+mv*.16+(me.ground?0:1.2))*(me.cr?.75:1),w.spr[1]*(1+mv*.35+(me.ground?0:8)),ad)+me.bloom*lerp(1,.22,ad))*deg,rar=me.rar[me.wi];
  const mz=vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));
- let dir;for(let i=0;i<(w.pel||1);i++){const an=rnd(6.283),r=sqrt(random())*sd;dir=V(gx+cos(an)*r,gy+sin(an)*r,-1).normalize().transformDirection(cam.matrixWorld);bullet(me,cam.position.clone(),dir,w.vel,w.dmg*(1+.09*rar),mz,w)}
- const [rp,ry]=w.rec(me.n),st=lerp(1.15,1,ad)*(me.cr?.82:1)*(1-.12*rar);me.tp+=rp*st*deg;me.ty+=ry*st*deg;me.n++;me.bloom=min(3,me.bloom+lerp(w.bloom[0],w.bloom[1],ad));
- const vk=lerp(1,.5,ad);sp.z.v+=w.kz*36*vk;sp.rx.v+=w.kr*30*vk*(ad>.5?.34:1);sp.ry.v+=sr()*w.ky*34*vk*(ad>.5?.4:1);sp.rz.v+=(sr()*.6+.35*(me.n%2?1:-1))*w.kr*26*vk;sp.cz.v+=(me.n%2?1:-1)*w.shk*1.5+sr()*.1;me.trauma=min(1,max(me.trauma,w.shk*lerp(1,.75,ad)+.06));me.punch=1;
- me.bt=w.bolt?0:1;me.cd+=60/w.rpm;rumble(w.shk*2.1,.25+w.shk*1.4,w.auto?55:w.bolt?170:90);me.fT=.045;w.fl.visible=true;w.fl.rotation.z=rnd(6);w.fl.scale.setScalar(w.fs*rnd(.75,1.25)*lerp(1,.62,ad));w.fl.children.forEach((c,i)=>c.visible=i===0||random()<.7);
- flashL.position.copy(mz);flashL.intensity=9;vflash.position.copy(w.g.mz).applyMatrix4(w.g.matrixWorld);vflash.intensity=2.2;
+ let dir;for(let i=0;i<(w.pel||1);i++){const an=rnd(6.283),r=sqrt(random())*sd;dir=V(gx+cos(an)*r,gy+sin(an)*r,-1).normalize().transformDirection(cam.matrixWorld);let from=cam.position.clone();if(rl){
+  // la balle sort du canon ; la visée est réglée à la distance z, chute comprise
+  const Z=RL[me.wi].z,aim=(sc?cam.position:cam.position.clone().lerp(mz,1-ad)).clone().addScaledVector(dir,Z);aim.y+=4.9*(Z/w.vel)**2;_p.subVectors(mz,cam.position);const l=_p.length();_p.normalize();if(!castWorld(cam.position,_p,l)){from=mz.clone();dir=aim.sub(mz).normalize()}}
+  bullet(me,from,dir.clone(),w.vel,w.dmg*(1+.09*rar)*(rl?1.55:1),mz,w)}
+ if(rl){kick(w);me.n++}else{const [rp,ry]=w.rec(me.n),st=lerp(1.15,1,ad)*(me.cr?.82:1)*(1-.12*rar);me.tp+=rp*st*deg;me.ty+=ry*st*deg;me.n++;me.bloom=min(3,me.bloom+lerp(w.bloom[0],w.bloom[1],ad));
+ const vk=lerp(1,.5,ad);sp.z.v+=w.kz*36*vk;sp.rx.v+=w.kr*30*vk*(ad>.5?.34:1);sp.ry.v+=sr()*w.ky*34*vk*(ad>.5?.4:1);sp.rz.v+=(sr()*.6+.35*(me.n%2?1:-1))*w.kr*26*vk;sp.cz.v+=(me.n%2?1:-1)*w.shk*1.5+sr()*.1;me.trauma=min(1,max(me.trauma,w.shk*lerp(1,.75,ad)+.06))}me.punch=rl?.5:1;
+ me.bt=w.bolt?0:1;me.cd+=60/w.rpm;rumble(w.shk*2.1,.25+w.shk*1.4,w.auto?55:w.bolt?170:90);me.fT=rl?.024:.045;w.fl.visible=!rl||random()<.8;w.fl.rotation.z=rnd(6);w.fl.scale.setScalar(w.fs*(rl?.62:1)*rnd(rl?.5:.75,1.25)*lerp(1,.62,ad));w.fl.children.forEach((c,i)=>c.visible=i===0||random()<.7);
+ flashL.position.copy(mz);flashL.intensity=rl?(me.indoor>.5?9:4):9;vflash.position.copy(w.g.mz).applyMatrix4(w.g.matrixWorld);vflash.intensity=2.2;
  _v.copy(dir);for(let i=0;i<(w.scope?7:2);i++)smoke.add(_p.copy(mz).addScaledVector(dir,.15*i),dir.x*rnd(1,4)+sr()*.4,dir.y*2+rnd(.5),dir.z*rnd(1,4)+sr()*.4,rnd(.25,.6),.06,rnd(.3,.65),[.82,.8,.76],.2,-.4,4);
- if(!w.bolt)eject(w);A.shot(w);if(a.m<=4&&a.m>0)A.click(3400,.12+.05*(5-a.m),.02);hud()}
+ if(!w.bolt)eject(w);A.shot(w);if(!rl&&a.m<=4&&a.m>0)A.click(3400,.12+.05*(5-a.m),.02);hud()}
 function eject(w){const p=vm2w(w.g.ej.clone().applyMatrix4(w.g.matrixWorld)),r=_n.set(1,0,0).transformDirection(cam.matrixWorld);const c=casings.add(p,V(r.x*rnd(1.8,3)+me.vel.x,rnd(1.6,2.8),r.z*rnd(1.8,3)+me.vel.z),5,w.scope?1.2:w.mag===15?.55:.75);c.fl=me.p.y;A.shell()}
-function reload(){const w=w_(),a=me.am[me.wi];if(w.melee||me.heal>0||me.rel||me.sw||me.gt>0||a.m>=w.mag||a.r<=0)return;me.rE=a.m===0;me.rel=.0001;me.rD=w.rt[me.rE?1:0];me.ev=0}
+function reload(){const w=w_(),a=me.am[me.wi];if(w.melee||me.heal>0||me.rel||me.sw||me.gt>0||a.m>=w.mag||a.r<=0)return;me.rE=a.m===0;me.rel=.0001;me.rD=w.rt[me.rE?1:0];me.ev=0;if(cfg.real){me.rD*=1.22;gun.mc=0}}
 // touche 1 à 5 : une arme, ou un emplacement d'inventaire au loot
 function sel(n){if(mode!=='loot')swap(n);else{const i=n<2?me.inv[n]:FIST;if(i>=0)swap(i)}}
 function cycle(d){if(mode!=='loot'){swap((me.wi+d+FIST)%FIST);return}const l=[...me.inv.filter(i=>i>=0),FIST];swap(l[(l.indexOf(me.wi)+d+l.length)%l.length])}
