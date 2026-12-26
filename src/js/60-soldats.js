@@ -1,5 +1,5 @@
 /* ---------- soldats ---------- */
-const bm=new T.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.6}),SK=C('#c49a78');
+const bm=brut(new T.MeshStandardMaterial({vertexColors:true,roughness:.88,envMapIntensity:.6}),26),SK=C('#c49a78');
 const TG=[['#5f7385','#38485a','#4c5c6b','#4fb4ff'],['#8b7a56','#4d3f30','#6a5a40','#ff4d38']].map(([u,v,h,a])=>{u=C(u);v=C(v);h=C(h);a=C(a);const K=C('#1c1e1f'),X='x';
  const up=new Mk();up.add(rb(.4,.5,.23,.07),X,0,.27,0,0,0,0,u).add(rb(.43,.38,.29,.05),X,0,.29,0,0,0,0,v).add(rb(.3,.36,.15,.04),X,0,.32,.2,0,0,0,h);for(let i=-1;i<=1;i++)up.add(rb(.1,.13,.06,.015),X,i*.125,.17,-.165,0,0,0,h);up.add(rb(.36,.1,.22,.03),X,0,.01,0,0,0,0,K);
  up.add(cp(.055,.06),X,0,.57,0,0,0,0,SK).add(new T.SphereGeometry(.108,14,12),X,0,.69,-.01,0,0,0,SK).add(rb(.2,.055,.05,.02),X,0,.71,-.1,0,0,0,K).add(rb(.17,.09,.12,.03),X,0,.62,-.05,0,0,0,v);

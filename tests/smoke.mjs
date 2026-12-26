@@ -128,6 +128,14 @@ const ral = await ev(`(()=>{const g=__g,m=g.me,out={};for(const w of g.bots){w.o
 console.log('ralenti', JSON.stringify(ral));
 assert.ok(ral.corps.reel > .6 && ral.corps.reel < 1 && ral.corps.bas < .35 && ral.tete.jeu > .35 && ral.corps.zoom < .93 && ral.tete.reel > ral.corps.reel && ral.long.reel > ral.tete.reel * 1.5 && ral.dernier.reel > 1.6 && ral.dos.reel < .35 && ral.aucun.reel === 0);
 for (const k in ral) assert.equal(ral[k].fin, '0,1,1', 'ralenti bloqué : ' + k);
+// styles graphiques : bascule en direct, bons corps, bons arbres, image différente
+const carte0 = await ev('__g.cfg.map'); await ev('__g.cfg.map=0'); await go('loot'); await run(10);
+const sty = await pg.evaluate(() => {const g = __g, m = g.me, o = {}, c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}); c.width = 64; c.height = 36;
+  for (const s of [0, 1, 2]) {g.setStyle(s); m.hp = 100; m.dead = false; m.p.set(2, g.H(2, 17), 17); m.yaw = .35; m.pitch = 0; m.vel.set(0, 0, 0); g.bots[0].dead = false; g.bots[0].p.set(1, g.H(1, 12), 12); g.step(1 / 60); g.draw(); x.drawImage(g.ren.domElement, 0, 0, 64, 36); const d = x.getImageData(0, 0, 64, 36).data; let v = 0; for (let i = 0; i < d.length; i += 4) v += d[i] + d[i + 1] + d[i + 2];
+    const b = g.bots[0]; o[s] = {clair: Math.round(v / d.length * 4 / 3), px: Array.from(d), corps: [b.base_.some(q => q.visible), !!b.kit[1]?.visible, !!b.kit[2]?.visible].map(Number).join(''), ble: g.MC.pb.geometry.attributes.position.count, sty: g.STY}}
+  const e = (a, b) => Math.round(o[a].px.reduce((q, v, i) => q + Math.abs(v - o[b].px[i]), 0) / o[a].px.length); const r = {ecarts: [e(0, 1), e(0, 2), e(1, 2)]}; for (const s in o) {delete o[s].px; r[s] = o[s]} g.setStyle(g.cfg.sty); return r});
+console.log('styles', JSON.stringify(sty)); assert.ok(sty[0].corps === '100' && sty[1].corps === '010' && sty[2].corps === '001' && Math.min(...sty.ecarts) > 4 && [0, 1, 2].every(s => sty[s].clair > 60 && sty[s].clair < 215));
+await ev('__g.cfg.map=' + carte0);
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');
 const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};

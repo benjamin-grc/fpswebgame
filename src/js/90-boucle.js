@@ -1,7 +1,7 @@
 /* ---------- boucle ---------- */
 function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);postSize();cam.aspect=vc.aspect=w/h;cam.updateProjectionMatrix();vc.updateProjectionMatrix();for(const p of [smoke,fire])p.m.material.uniforms.h.value=h*ren.getPixelRatio()*.75}addEventListener('resize',size);size();
 // trois niveaux : résolution, ombres, densité de la végétation
-function quality(){const q=cfg.q;ren.setPixelRatio(min(devicePixelRatio||1,[.8,1.25,2][q]));const s=[1024,2048,3072][q];if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}MC.pb.count=[7500,17000,17000][q];MC.pg.count=[3500,9000,13000][q];size()}
+function quality(){const q=cfg.q;ren.setPixelRatio(min(devicePixelRatio||1,[.8,1.25,2][q]));const s=[1024,2048,3072][q];if(sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}herbe();size()}
 let last=performance.now(),fA=0,fN=0,fW=0,smT=0,slow=0,fr=0;
 function step(dt){tm+=dt;gU.value=tm;sky.material.uniforms.t.value=tm;
  if(state==='menu'||state==='end'){const a=tm*.035+2.5;cam.fov=58;const cy2=cur===MB,vl=cur===MC,a2=tm*.03+.35;vl?cam.position.set(2+cos(a2)*62,19,-4+sin(a2)*62):cam.position.set(4+cos(a)*(cy2?52:34),cy2?27:11,-4+sin(a)*(cy2?52:34));cam.up.set(0,1,0);vl?cam.lookAt(-cos(a2+1.57)*14,5,-10-sin(a2+1.57)*14):cam.lookAt(4+cos(a+1.9)*(cy2?12:7),cy2?2:3,-4+sin(a+1.9)*(cy2?12:7));cam.updateProjectionMatrix();rig.visible=false}
@@ -22,9 +22,10 @@ bots.forEach((b,i)=>{const s=SITES[1];b.spawn(s.x+cos(i*1.7)*(5+i%3*3),s.z+sin(i
 for(const b of bots)b.mk0=b.mk.material;
 $('play').disabled=false;$('play').textContent='Dernier debout';
 const go=m=>{for(const b of bots)delete b.think;start(m)};$('play').onclick=()=>go('loot');$('conq').onclick=()=>go('conquest');$('range').onclick=()=>go('range');$('res').onclick=()=>{A.init();resume()};
-window.__g={pan51,zoomR,TIRS,get TIR(){return TIR},set TIR(v){TIR=v},hurt,MC,quality,get SV(){return SV},lean,castWorld,hitR,bullet,useMap,MA,MB,get blds(){return blds},H,blk,swap,plates,props,slo,slowTick,post,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
-useMap(cfg.map?MB:MC);nav();quality();loadSurv();
+window.__g={setStyle,get STY(){return STY},ren,scene,pan51,zoomR,TIRS,get TIR(){return TIR},set TIR(v){TIR=v},hurt,MC,quality,get SV(){return SV},lean,castWorld,hitR,bullet,useMap,MA,MB,get blds(){return blds},H,blk,swap,plates,props,slo,slowTick,post,gun,cfg,A,synthShot,synthTail,SHOTS,pad,pads,items,zone,grab,heal,addW,me,bots,flags,inp,key,cam,W,press,look,step,draw,go,explode,bul,tk,get state(){return state},set state(v){state=v},get soft(){return soft},set soft(v){soft=v}};
+montre();$('vig').style.opacity=[1,.45,.2][STY];useMap(cfg.map?MB:MC);nav();quality();loadSurv();
 for(const e of document.querySelectorAll('input[name=map]')){e.checked=+e.value===+cfg.map;e.onchange=()=>{cfg.map=+e.value;try{localStorage.setItem('ldr',JSON.stringify(cfg))}catch(_){}if(state!=='pause'){useMap(cfg.map?MB:MC);nav()}}}
+for(const e of document.querySelectorAll('input[name=sty]')){e.checked=+e.value===STY;e.onchange=()=>{cfg.sty=+e.value;try{localStorage.setItem('ldr',JSON.stringify(cfg))}catch(_){}setStyle(cfg.sty)}}
 for(const e of document.querySelectorAll('input[name=out]')){e.checked=+e.value===+cfg.out;e.onchange=()=>{cfg.out=+e.value;try{localStorage.setItem('ldr',JSON.stringify(cfg))}catch(_){}A.init()}}
 $('essai').onclick=()=>{A.init();if(A.c)A.essai(n=>n?$('outi').textContent=`${A.mode==='5.1'?'Enceinte':'Direction'} : ${n}`:A.info())};
 document.addEventListener('visibilitychange',()=>{if(A.c&&A.c.state!=='closed')document.hidden?A.c.suspend():A.c.resume()});
