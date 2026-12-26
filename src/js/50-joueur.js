@@ -1,0 +1,32 @@
+/* ---------- joueur ---------- */
+const me={p:V(),vel:V(),vy:0,yaw:0,pitch:0,hp:100,team:0,dead:false,name:'Vous',wi:0,am:W.map(w=>({m:w.mag,r:w.res})),ads:0,cd:0,n:0,bloom:0,gr:3,h:1.68,k:0,d:0,score:0,shots:0,hits:0,rp:0,ry:0,tp:0,ty:0,since:9,bob:0,rel:0,sw:0,bt:0,lastHit:9,trauma:0,semi:false,breath:1,air:0,ground:true,sup:0};
+const key={},inp={fire:false,ads:false,q:0,mx:0,my:0};
+let state='menu',mode='conquest',tm=0;
+const shake=a=>{me.trauma=min(1,me.trauma+a)};
+const w_=()=>W[me.wi];
+function vm2w(v){const k=tan(cam.fov*deg/2)/tan(vc.fov*deg/2);v.x*=k;v.y*=k;return v.applyMatrix4(cam.matrixWorld)}
+function shoot(){const w=w_(),a=me.am[me.wi];
+ if(a.m<=0){A.click(1500,.35);me.cd=.22;inp.q=0;if(a.r>0)reload();else inp.fire=false;return}
+ if(mode!=='range'||true)a.m--;me.shots++;me.since=0;
+ const mv=hypot(me.vel.x,me.vel.z),ad=ss(me.ads);
+ w.g.updateMatrixWorld(true);
+ // la balle part là où pointe réellement l'arme en visée
+ _q.set(0,0,-1).transformDirection(w.g.matrixWorld);const kk=tan(cam.fov*deg/2)/tan(vc.fov*deg/2);
+ const gx=w.scope?0:-_q.x/_q.z*kk*ad,gy=w.scope?0:-_q.y/_q.z*kk*ad;
+ const sd=(lerp(w.spr[0]*(1+mv*.16+(me.ground?0:1.2))*(me.cr?.75:1),w.spr[1]*(1+mv*.35+(me.ground?0:8)),ad)+me.bloom*lerp(1,.22,ad))*deg,an=rnd(6.283),r=sqrt(random())*sd;
+ const dir=V(gx+cos(an)*r,gy+sin(an)*r,-1).normalize().transformDirection(cam.matrixWorld);
+ const mz=vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));
+ bullet(me,cam.position.clone(),dir,w.vel,w.dmg,mz,w);
+ const [rp,ry]=w.rec(me.n),st=lerp(1.15,1,ad)*(me.cr?.82:1);me.tp+=rp*st*deg;me.ty+=ry*st*deg;me.n++;me.bloom=min(3,me.bloom+lerp(w.bloom[0],w.bloom[1],ad));
+ const vk=lerp(1,.5,ad);sp.z.v+=w.kz*36*vk;sp.rx.v+=w.kr*30*vk*(ad>.5?.34:1);sp.ry.v+=sr()*w.ky*34*vk*(ad>.5?.4:1);sp.rz.v+=(sr()*.6+.35*(me.n%2?1:-1))*w.kr*26*vk;sp.cz.v+=(me.n%2?1:-1)*w.shk*1.5+sr()*.1;me.trauma=min(1,max(me.trauma,w.shk*lerp(1,.75,ad)+.06));me.punch=1;
+ me.bt=w.bolt?0:1;me.cd+=60/w.rpm;me.fT=.045;w.fl.visible=true;w.fl.rotation.z=rnd(6);w.fl.scale.setScalar(w.fs*rnd(.75,1.25)*lerp(1,.62,ad));w.fl.children.forEach((c,i)=>c.visible=i===0||random()<.7);
+ flashL.position.copy(mz);flashL.intensity=9;vflash.position.copy(w.g.mz).applyMatrix4(w.g.matrixWorld);vflash.intensity=2.2;
+ _v.copy(dir);for(let i=0;i<(w.scope?7:2);i++)smoke.add(_p.copy(mz).addScaledVector(dir,.15*i),dir.x*rnd(1,4)+sr()*.4,dir.y*2+rnd(.5),dir.z*rnd(1,4)+sr()*.4,rnd(.25,.6),.06,rnd(.3,.65),[.82,.8,.76],.2,-.4,4);
+ if(!w.bolt)eject(w);A.shot(w);if(a.m<=4&&a.m>0)A.click(3400,.12+.05*(5-a.m),.02);hud()}
+function eject(w){const p=vm2w(w.g.ej.clone().applyMatrix4(w.g.matrixWorld)),r=_n.set(1,0,0).transformDirection(cam.matrixWorld);const c=casings.add(p,V(r.x*rnd(1.8,3)+me.vel.x,rnd(1.6,2.8),r.z*rnd(1.8,3)+me.vel.z),5,w.scope?1.2:w.mag===15?.55:.75);c.fl=me.p.y;A.shell()}
+function reload(){const w=w_(),a=me.am[me.wi];if(me.rel||me.sw||me.gt>0||a.m>=w.mag||a.r<=0)return;me.rE=a.m===0;me.rel=.0001;me.rD=w.rt[me.rE?1:0];me.ev=0}
+function swap(i){if(i===me.wi||me.sw>0||me.dead)return;me.sw=.42;me.sn=i;me.rel=0;me.bt=0;A.click(900,.2,.05)}
+function nade(){if(me.gr<=0||me.gt>0||me.dead)return;me.gr--;me.gt=.55;me.rel=0;setTimeout(()=>{if(me.dead||state!=='play')return;const d=_v.set(0,.17,-1).normalize().transformDirection(cam.matrixWorld);throwN(me,cam.position.clone().addScaledVector(d,.4),d.clone().multiplyScalar(17).add(_p.set(me.vel.x*.5,1.5,me.vel.z*.5)));A.foot(.25)},200);A.click(3800,.25,.03);hud()}
+const nades=[],nG=new T.IcosahedronGeometry(.055,1),nM=S('#4a5236',.6,.3);
+function throwN(o,p,v){const m=new T.Mesh(nG,nM);m.position.copy(p);m.castShadow=true;scene.add(m);nades.push({m,v,o,t:2.6})}
+function upNades(dt){for(let i=nades.length;i--;){const n=nades[i];n.t-=dt;n.v.y-=12*dt;const l=n.v.length()*dt;if(l>1e-4){_v.copy(n.v).normalize();if(castWorld(n.m.position,_v,l+.06)){n.m.position.addScaledVector(_v,max(0,hitR.t-.07));const d=n.v.dot(hitR.n);n.v.addScaledVector(hitR.n,-1.42*d).multiplyScalar(.62);if(abs(d)>1.5)A.mat(n.m.position,'dirt')}else n.m.position.addScaledVector(n.v,dt)}n.m.rotation.x+=dt*9;if(n.t<=0){scene.remove(n.m);nades.splice(i,1);explode(n.m.position.clone(),n.o)}}}

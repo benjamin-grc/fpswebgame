@@ -1,0 +1,23 @@
+/* ---------- terrain ---------- */
+const HALF=112,SITES=[{n:'A',x:-50,z:18},{n:'B',x:4,z:-4},{n:'C',x:38,z:-44}],BASE=[{x:-4,z:92},{x:-14,z:-94}],LX=86;
+const vn=(()=>{const t=Float32Array.from({length:4096},R);return(x,z)=>{const i=floor(x),j=floor(z),f=ss(x-i),g=ss(z-j),a=(p,q)=>t[((p&63)+((q&63)<<6))];return lerp(lerp(a(i,j),a(i+1,j),f),lerp(a(i,j+1),a(i+1,j+1),f),g)}})();
+const smooth=(a,b,x)=>ss(clamp((x-a)/(b-a),0,1));
+const roads=[[BASE[0],SITES[0]],[BASE[0],SITES[1]],[SITES[0],SITES[1]],[SITES[1],SITES[2]],[SITES[2],BASE[1]],[SITES[0],BASE[1]]];
+function roadD(x,z){let d=99;for(const [a,b] of roads){const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz),0,1);const w=sin(t*PI)*7*sin(t*9);d=min(d,hypot(x-a.x-dx*t+w*dz/99,z-a.z-dz*t-w*dx/99))}return d}
+const craters=[];for(let i=0;i<34;i++){const x=(R()-.5)*190,z=(R()-.5)*190;if(abs(x-LX)>16)craters.push([x,z,1.6+R()*2.6])}
+function rawH(x,z){let h=vn(x*.021+9,z*.021+3)*11+vn(x*.06,z*.06)*2.6+vn(x*.2,z*.2)*.5-6;
+ let w=0;for(const s of [...SITES,...BASE])w=max(w,1-smooth(17,34,hypot(x-s.x,z-s.z)));h=lerp(h,0,w);
+ h=lerp(h,h*.4,1-smooth(2,9,roadD(x,z)));
+ h=lerp(h,.0,(1-smooth(9,15,abs(x-LX)))*(1-smooth(88,100,abs(z))));
+ for(const [a,b,r] of craters){const d=hypot(x-a,z-b)/r;if(d<1.6)h+=d<1?-(1-d*d)*r*.32+.18*d:.18*(1.6-d)/.6}
+ const e=max(abs(x),abs(z));if(e>104)h+=((e-104)**.95)*(.16+vn(x*.05,z*.05)*.62);return h}
+const GN=216,GS=1.5,G0=-GN*GS/2,HG=new Float32Array((GN+1)**2);
+for(let j=0;j<=GN;j++)for(let i=0;i<=GN;i++)HG[j*(GN+1)+i]=rawH(G0+i*GS,G0+j*GS);
+function H(x,z){const u=clamp((x-G0)/GS,0,GN-.001),v=clamp((z-G0)/GS,0,GN-.001),i=floor(u),j=floor(v),f=u-i,g=v-j,o=j*(GN+1)+i;return lerp(lerp(HG[o],HG[o+1],f),lerp(HG[o+GN+1],HG[o+GN+2],f),g)}
+{const g=new T.PlaneGeometry(GN*GS,GN*GS,GN,GN);g.rotateX(-PI/2);const p=g.attributes.position,c=new Float32Array(p.count*3),G1=C('#7f8a4c'),G2=C('#a99a5c'),D=C('#a88d67'),Q=C('#8f8674'),k=new T.Color();
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,HG[i]);k.copy(G1).lerp(G2,smooth(.3,.7,vn(x*.05+3,z*.05)));
+  k.lerp(D,(1-smooth(1.8,4.6,roadD(x,z)+vn(x*.4,z*.4)*2))*.95);for(const s of SITES)k.lerp(Q,(1-smooth(12,24,hypot(x-s.x,z-s.z)+vn(x*.3,z*.3)*6))*.7);
+  if(abs(x-LX)<9&&abs(z)<92)k.lerp(D,.7);for(const [a,b,r] of craters)k.lerp(C('#4c4034'),(1-smooth(r*.5,r*1.5,hypot(x-a,z-b)))*.8);c.set([k.r,k.g,k.b],i*3)}
+ g.setAttribute('color',new T.BufferAttribute(c,3));g.computeVertexNormals();const m=new T.Mesh(g,mat({vertexColors:true},'dirt'));m.receiveShadow=true;scene.add(m);
+ for(let L=0;L<3;L++){const n=90,rr=260+L*95,q=[],ix=[];for(let i=0;i<=n;i++){const a=i/n*2*PI,h=14+L*24+vn(i%n*.24+L*9,L)*(48+L*26)+vn(i%n*.9,L)*10;q.push(cos(a)*rr,-20,sin(a)*rr,cos(a)*rr,h,sin(a)*rr);if(i<n){const o=i*2;ix.push(o,o+1,o+2,o+1,o+3,o+2)}}
+  const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(q,3));b.setIndex(ix);scene.add(new T.Mesh(b,new T.MeshBasicMaterial({color:new T.Color(['#9ba493','#a9b1a7','#b4bbb4'][L]),side:T.DoubleSide,fog:false,toneMapped:false})))}}

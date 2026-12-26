@@ -1,0 +1,42 @@
+<title>Ligne de rupture</title>
+<meta name="claude:search" content="Jeu de tir à la première personne en 3D jouable dans le navigateur : conquête de trois drapeaux avec alliés et ennemis pilotés par l'ordinateur, murs destructibles, trois armes et un stand de tir. FPS militaire de type Battlefield, prototype de gunplay avec recul, visée, balistique et sons.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700;800&display=swap">
+<!-- STYLE -->
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <div id="vig"></div><div id="hurt"></div>
+  <div id="scope" hidden><svg viewBox="-100 -100 200 200" stroke="#050a0b" fill="none"><path stroke-width="2.4" d="M-100 0H-40M40 0H100M0 40V100"/><path stroke-width=".55" d="M-40 0H40M0 -100V40"/><path id="mil" stroke-width=".7"/><circle r="1" fill="#ff3b22" stroke="none"/></svg></div>
+  <div id="dirs"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><i></i></div>
+  <svg id="hit" viewBox="-22 -22 44 44"><path d="M-17 -17L-7 -7M17 -17L7 -7M-17 17L-7 7M17 17L7 7"/></svg>
+  <div id="top"><div class="tk" id="tA"><span></span><small>Alliés</small></div><div id="fls" style="display:flex;gap:6px"></div><div class="tk" id="tB"><span></span><small>Ennemis</small></div></div>
+  <div id="cap" hidden><p></p><div><i></i></div></div>
+  <div id="feed"></div><div id="pts"></div><div id="tip"></div>
+  <canvas id="map" width="336" height="336"></canvas>
+  <div id="ammo"><div class="n"><span id="mg"></span> <small id="rs"></small></div><div id="wn"></div><div id="hpb"><i></i></div></div>
+  <div id="dead" hidden><b>Vous êtes à terre</b><span id="dtx"></span></div>
+</div>
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button data-k="fire" style="right:26px;bottom:120px;width:84px;height:84px">Tir</button>
+  <button data-k="ads" style="right:122px;bottom:110px">Visée</button>
+  <button data-k="KeyR" style="right:122px;bottom:180px">Rech.</button>
+  <button data-k="Space" style="right:34px;bottom:46px">Saut</button>
+  <button data-k="KeyC" style="right:104px;bottom:38px">Accr.</button>
+  <button data-k="KeyG" style="right:174px;bottom:58px">Gren.</button>
+  <button data-k="swap" style="right:36px;bottom:216px">Arme</button>
+</div>
+<div id="menu"><div class="in">
+  <h1 id="ttl">Ligne de rupture</h1>
+  <p id="sub">Prenez les trois drapeaux avec votre escouade, ou passez d'abord au stand pour sentir les armes.</p>
+  <div class="bt"><button class="go" id="play" disabled>Chargement…</button><button id="range">Stand de tir</button></div>
+  <div class="set">
+    <label>Sensibilité<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>
+    <label>Champ de vision<input type="range" id="sFov" min="60" max="105" step="1"><output></output></label>
+    <label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05"><output></output></label>
+  </div>
+  <dl><dt>ZQSD</dt><dd>se déplacer</dd><dt>Clic gauche</dt><dd>tirer</dd><dt>Maj</dt><dd>sprint, souffle en lunette</dd><dt>Clic droit</dt><dd>viser</dd><dt>C</dt><dd>s'accroupir, glisser</dd><dt>R</dt><dd>recharger</dd><dt>Espace</dt><dd>sauter</dd><dt>G</dt><dd>grenade</dd><dt>1 2 3</dt><dd>changer d'arme</dd><dt>V</dt><dd>mode de tir</dd></dl>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<!-- SCRIPT -->
