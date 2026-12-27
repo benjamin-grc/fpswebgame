@@ -1,9 +1,42 @@
 /* ---------- style cartoon : lumière en aplats, couleurs vives et chaudes ---------- */
 // la lumière directe tombe en deux grands aplats aux bords doux, comme sur un jouet
-for(const k of ['lights_physical_pars_fragment','lights_lambert_pars_fragment']){const c=T.ShaderChunk[k],i=c.indexOf('void RE_Direct_'),j=c.indexOf('vec3 irradiance = dotNL',i);
- if(j>0)T.ShaderChunk[k]=c.slice(0,j)+'\n#if STYLE==0\ndotNL=smoothstep(-.02,.3,dotNL)*.62+smoothstep(.2,.9,dotNL)*.42;\n#elif STYLE==1\ndotNL=smoothstep(0.,1.,saturate(dot(geometry.normal,directLight.direction)*.78+.22))*.96;\n#endif\n'+c.slice(j)}
-const post={rt:null,s:new T.Scene(),c:new T.OrthographicCamera(-1,1,1,-1,0,1),m:new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{a:{value:null},d:{value:null},oc:{value:null},px:{value:new T.Vector2()},nf:{value:new T.Vector2(.08,900)},w:{value:1.3},fl:{value:1},s:{value:0},st:{value:STY},tf:{value:new T.Vector2(1,1)},sv:{value:new T.Vector3()},hv:{value:new T.Vector3(0,1,0)},cy:{value:0},tt:{value:0},bru:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
- fragmentShader:`varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,fl,s,st,cy,tt,bru;
+for (const k of ['lights_physical_pars_fragment', 'lights_lambert_pars_fragment']) {
+  const c = T.ShaderChunk[k],
+    i = c.indexOf('void RE_Direct_'),
+    j = c.indexOf('vec3 irradiance = dotNL', i);
+  if (j > 0)
+    T.ShaderChunk[k] =
+      c.slice(0, j) +
+      '\n#if STYLE==0\ndotNL=smoothstep(-.02,.3,dotNL)*.62+smoothstep(.2,.9,dotNL)*.42;\n#elif STYLE==1\ndotNL=smoothstep(0.,1.,saturate(dot(geometry.normal,directLight.direction)*.78+.22))*.96;\n#endif\n' +
+      c.slice(j);
+}
+const post = {
+  rt: null,
+  s: new T.Scene(),
+  c: new T.OrthographicCamera(-1, 1, 1, -1, 0, 1),
+  m: new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: {
+      a: {value: null},
+      d: {value: null},
+      oc: {value: null},
+      px: {value: new T.Vector2()},
+      nf: {value: new T.Vector2(0.08, 900)},
+      w: {value: 1.3},
+      fl: {value: 1},
+      s: {value: 0},
+      st: {value: STY},
+      tf: {value: new T.Vector2(1, 1)},
+      sv: {value: new T.Vector3()},
+      hv: {value: new T.Vector3(0, 1, 0)},
+      cy: {value: 0},
+      tt: {value: 0},
+      bru: {value: 1}
+    },
+    vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,fl,s,st,cy,tt,bru;
  float z(vec2 p){float q=texture2D(d,p).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-q*(nf.y-nf.x));}
  void main(){vec4 c=texture2D(a,u);float z0=z(u);vec2 e=px*w;
  // rupture de profondeur : silhouette et angles, pas les surfaces fuyantes
@@ -29,19 +62,93 @@ const post={rt:null,s:new T.Scene(),c:new T.OrthographicCamera(-1,1,1,-1,0,1),m:
  g=mix(g,1.-exp(-g*1.65),smoothstep(.62,1.,max(g.r,max(g.g,g.b)))*.55);g+=(fract(52.98*fract(dot(gl_FragCoord.xy+fract(tt)*61.,vec2(.0671,.00584))))-.5)*.014;}
  g=mix(g,g*vec3(.5,.42,.5),o*.5*(1.-s*smoothstep(.03,.2,r)));g*=1.-r*(st>1.5?0.:.12);
  // et perdent leur couleur, la cible reste vive
- float m=dot(g,vec3(.3,.59,.11));g=mix(g,vec3(m)*vec3(1.1,.95,.82),s*smoothstep(.02,.24,r)*.62);g*=1.-s*r*1.1;g=mix(g,g*g*(3.-2.*g),s*.3);gl_FragColor=vec4(g,1.);}`})};
-{const q=new T.Mesh(new T.PlaneGeometry(2,2),post.m);q.frustumCulled=false;post.s.add(q)}
+ float m=dot(g,vec3(.3,.59,.11));g=mix(g,vec3(m)*vec3(1.1,.95,.82),s*smoothstep(.02,.24,r)*.62);g*=1.-s*r*1.1;g=mix(g,g*g*(3.-2.*g),s*.3);gl_FragColor=vec4(g,1.);}`
+  })
+};
+{
+  const q = new T.Mesh(new T.PlaneGeometry(2, 2), post.m);
+  q.frustumCulled = false;
+  post.s.add(q);
+}
 // ombres de contact : un creux est plus loin que la moyenne de ses voisins opposés, une surface plane donne zéro
-const occ_={rt:null,s:new T.Scene(),m:new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped:false,uniforms:{d:post.m.uniforms.d,nf:post.m.uniforms.nf,st:post.m.uniforms.st,ra:{value:1},su:{value:new T.Vector3()}},vertexShader:post.m.vertexShader,fragmentShader:`varying vec2 u;uniform sampler2D d;uniform vec2 nf;uniform float ra,st;uniform vec3 su;
+const occ_ = {
+  rt: null,
+  s: new T.Scene(),
+  m: new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: {d: post.m.uniforms.d, nf: post.m.uniforms.nf, st: post.m.uniforms.st, ra: {value: 1}, su: {value: new T.Vector3()}},
+    vertexShader: post.m.vertexShader,
+    fragmentShader: `varying vec2 u;uniform sampler2D d;uniform vec2 nf;uniform float ra,st;uniform vec3 su;
  float z(vec2 p){float q=texture2D(d,p).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-q*(nf.y-nf.x));}
  void main(){float z0=z(u),ray=0.;vec2 g=mod(floor(gl_FragCoord.xy),4.);
  // rais : on marche vers le soleil à l'écran et on compte le ciel dégagé
  if(st<.5&&su.z>0.){float j=(mod(g.x*2.+g.y*5.,4.)*4.+mod(g.x+g.y*2.,4.))/16.;vec2 dv=su.xy-u;float ds=length(dv*vec2(ra,1.));for(int i=0;i<14;i++){vec2 p=u+dv*(float(i)+j)/14.*min(1.,.75/max(ds,.01));if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.)ray+=step(800.,z(p))*(1.-float(i)/20.);}ray=ray/9.6*exp(-ds*1.7)*su.z;}
  if(z0>80.){gl_FragColor=vec4(0.,ray,0.,1.);return;}float n=(mod(g.x*2.+g.y*5.,4.)*4.+mod(g.x+g.y*2.,4.))*.3927,r=st<.5?min(.03,.15/z0):min(.05,.34/z0),o=0.;
  for(int i=0;i<8;i++){float k=(float(i)+.5)/8.,an=n+float(i)*2.4;vec2 e=vec2(cos(an),sin(an)*ra)*r*k;float p=z(u+e),q=z(u-e),dd=((1./p+1./q)*.5*z0-1.)*z0,m=max(abs(p-z0),abs(q-z0));o+=smoothstep(.006*z0,.1+.012*z0,dd)*(1.-smoothstep(.45,1.2,m));}
- gl_FragColor=vec4(o/8.*(1.-smoothstep(35.,80.,z0)),ray,0.,1.);}`})};{const q=new T.Mesh(new T.PlaneGeometry(2,2),occ_.m);q.frustumCulled=false;occ_.s.add(q)}
-function postSize(){const v=ren.getDrawingBufferSize(new T.Vector2());if(post.rt){post.rt.depthTexture.dispose();post.rt.dispose()}const r=post.rt=new T.WebGLRenderTarget(v.x,v.y,{samples:cfg.q?4:0,depthTexture:new T.DepthTexture(v.x,v.y,T.UnsignedIntType)});r.texture.generateMipmaps=false;ren.setRenderTarget(r);ren.clear();ren.setRenderTarget(null); // mémoire réservée en linéaire, puis les matières y écrivent en sRGB
- r.isXRRenderTarget=true;r.texture.encoding=T.sRGBEncoding;post.m.uniforms.a.value=r.texture;post.m.uniforms.d.value=r.depthTexture;post.m.uniforms.px.value.set(1/v.x,1/v.y);post.m.uniforms.w.value=max(1,v.y/1350);if(occ_.rt)occ_.rt.dispose();occ_.rt=new T.WebGLRenderTarget(max(1,v.x>>1),max(1,v.y>>1),{depthBuffer:false});post.m.uniforms.oc.value=occ_.rt.texture;occ_.m.uniforms.ra.value=v.x/v.y}
-const vS_=new T.Vector3(),qI_=new T.Quaternion();
-function atmos(){const U=post.m.uniforms,t=tan(cam.fov*PI/360);U.tf.value.set(t*cam.aspect,t);qI_.copy(cam.quaternion).invert();U.sv.value.copy(SUN).applyQuaternion(qI_);U.hv.value.set(0,1,0).applyQuaternion(qI_);U.cy.value=cam.position.y;U.tt.value=tm;const v=U.sv.value,o=occ_.m.uniforms.su.value;if(v.z<-.05)o.set(.5-v.x/v.z/U.tf.value.x*.5,.5-v.y/v.z/t*.5,smooth(.05,.35,-v.z));else o.set(0,0,0)}
-function drawWorld(){if(!post.rt)postSize();post.m.uniforms.s.value=slo.a*slo.i;post.m.uniforms.nf.value.set(cam.near,cam.far);atmos();ren.setRenderTarget(post.rt);ren.clear();ren.render(scene,cam);{ren.setRenderTarget(occ_.rt);ren.render(occ_.s,post.c)}ren.setRenderTarget(null);ren.clear();ren.render(post.s,post.c)}
+ gl_FragColor=vec4(o/8.*(1.-smoothstep(35.,80.,z0)),ray,0.,1.);}`
+  })
+};
+{
+  const q = new T.Mesh(new T.PlaneGeometry(2, 2), occ_.m);
+  q.frustumCulled = false;
+  occ_.s.add(q);
+}
+function postSize() {
+  const v = ren.getDrawingBufferSize(new T.Vector2());
+  if (post.rt) {
+    post.rt.depthTexture.dispose();
+    post.rt.dispose();
+  }
+  const r = (post.rt = new T.WebGLRenderTarget(v.x, v.y, {
+    samples: cfg.q ? 4 : 0,
+    depthTexture: new T.DepthTexture(v.x, v.y, T.UnsignedIntType)
+  }));
+  r.texture.generateMipmaps = false;
+  ren.setRenderTarget(r);
+  ren.clear();
+  ren.setRenderTarget(null); // mémoire réservée en linéaire, puis les matières y écrivent en sRGB
+  r.isXRRenderTarget = true;
+  r.texture.encoding = T.sRGBEncoding;
+  post.m.uniforms.a.value = r.texture;
+  post.m.uniforms.d.value = r.depthTexture;
+  post.m.uniforms.px.value.set(1 / v.x, 1 / v.y);
+  post.m.uniforms.w.value = max(1, v.y / 1350);
+  if (occ_.rt) occ_.rt.dispose();
+  occ_.rt = new T.WebGLRenderTarget(max(1, v.x >> 1), max(1, v.y >> 1), {depthBuffer: false});
+  post.m.uniforms.oc.value = occ_.rt.texture;
+  occ_.m.uniforms.ra.value = v.x / v.y;
+}
+const vS_ = new T.Vector3(),
+  qI_ = new T.Quaternion();
+function atmos() {
+  const U = post.m.uniforms,
+    t = tan((cam.fov * PI) / 360);
+  U.tf.value.set(t * cam.aspect, t);
+  qI_.copy(cam.quaternion).invert();
+  U.sv.value.copy(SUN).applyQuaternion(qI_);
+  U.hv.value.set(0, 1, 0).applyQuaternion(qI_);
+  U.cy.value = cam.position.y;
+  U.tt.value = tm;
+  const v = U.sv.value,
+    o = occ_.m.uniforms.su.value;
+  if (v.z < -0.05) o.set(0.5 - (v.x / v.z / U.tf.value.x) * 0.5, 0.5 - (v.y / v.z / t) * 0.5, smooth(0.05, 0.35, -v.z));
+  else o.set(0, 0, 0);
+}
+function drawWorld() {
+  if (!post.rt) postSize();
+  post.m.uniforms.s.value = slo.a * slo.i;
+  post.m.uniforms.nf.value.set(cam.near, cam.far);
+  atmos();
+  ren.setRenderTarget(post.rt);
+  ren.clear();
+  ren.render(scene, cam);
+  {
+    ren.setRenderTarget(occ_.rt);
+    ren.render(occ_.s, post.c);
+  }
+  ren.setRenderTarget(null);
+  ren.clear();
+  ren.render(post.s, post.c);
+}

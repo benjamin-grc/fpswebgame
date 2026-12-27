@@ -1,130 +1,992 @@
 /* ---------- son : sorties 5.1, casque 3D ou stéréo, acoustique des lieux ---------- */
 // angles des enceintes (degrés, droite positive) et canal dans l'ordre 5.1 du navigateur : G, D, C, grave, arrière G, arrière D
-const SPK=[[-110,4],[-30,0],[0,2],[30,1],[110,5]];
+const SPK = [
+  [-110, 4],
+  [-30, 0],
+  [0, 2],
+  [30, 1],
+  [110, 5]
+];
 // gains des enceintes pour une direction donnée (puissance constante entre les deux plus proches)
-function pan51(az){const o=[0,0,0,0,0,0],a=((az+180)%360+360)%360-180;for(let i=0;i<5;i++){const [p,c]=SPK[i],[q0,d]=SPK[(i+1)%5],q=i===4?q0+360:q0,x=i===4&&a<0?a+360:a;if(x>=p&&x<=q){const t=(x-p)/(q-p)*PI/2;o[c]=cos(t);o[d]=sin(t);break}}return o}
-const A={c:null,last:0,n:0,s:{},vr:{},amb:[],env:{piece:0,rue:0,champ:1,tunnel:0,murs:[],t:0},
-  init(ctx){
-    if(this.c&&!ctx){this.c.resume();this.output();return}
-    try{
-      const c=this.c=ctx||new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
-      this.amb=[];this.out=null;this.mode=null;const G=v=>{const g=c.createGain();g.gain.value=v;return g};this.G=G;
-      const nb=this.nb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=sr();
+function pan51(az) {
+  const o = [0, 0, 0, 0, 0, 0],
+    a = ((((az + 180) % 360) + 360) % 360) - 180;
+  for (let i = 0; i < 5; i++) {
+    const [p, c] = SPK[i],
+      [q0, d] = SPK[(i + 1) % 5],
+      q = i === 4 ? q0 + 360 : q0,
+      x = i === 4 && a < 0 ? a + 360 : a;
+    if (x >= p && x <= q) {
+      const t = (((x - p) / (q - p)) * PI) / 2;
+      o[c] = cos(t);
+      o[d] = sin(t);
+      break;
+    }
+  }
+  return o;
+}
+const A = {
+  c: null,
+  last: 0,
+  n: 0,
+  s: {},
+  vr: {},
+  amb: [],
+  env: {piece: 0, rue: 0, champ: 1, tunnel: 0, murs: [], t: 0},
+  init(ctx) {
+    if (this.c && !ctx) {
+      this.c.resume();
+      this.output();
+      return;
+    }
+    try {
+      const c = (this.c = ctx || new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'interactive'}));
+      this.amb = [];
+      this.out = null;
+      this.mode = null;
+      const G = v => {
+        const g = c.createGain();
+        g.gain.value = v;
+        return g;
+      };
+      this.G = G;
+      const nb = (this.nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)),
+        d = nb.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = sr();
       // bus : gun = arme du joueur, master = monde, fond = ambiance ; ear = oreille (assourdie après une explosion)
-      this.gun=G(1);this.gun.channelCount=2;this.gun.channelCountMode='explicit';this.corps=G(1);this.corps.channelCount=2;this.corps.channelCountMode='explicit';this.queue=G(1);this.queue.channelCount=2;this.queue.channelCountMode='explicit';this.master=G(1);this.fond=G(1);this.duck=G(1);this.mix=G(1);this.vol=G(cfg.vol);this.lfe=G(1);
-      this.ear=c.createBiquadFilter();this.ear.type='lowpass';this.ear.frequency.value=20000;this.ear.Q.value=.3;
-      this.fil=c.createBiquadFilter();this.fil.type='lowpass';this.fil.frequency.value=18000;this.fil.Q.value=.3;
-      this.corps.connect(this.master);this.master.connect(this.duck);this.fond.connect(this.fil);this.fil.connect(this.duck);this.duck.connect(this.ear);this.ear.connect(this.mix);this.gun.connect(this.mix);this.mix.connect(this.vol);
-      this.lp=c.createBiquadFilter();this.lp.type='lowpass';this.lp.frequency.value=110;this.lfe.connect(this.lp);
-      const k=new Float32Array(1025);for(let i=0;i<1025;i++)k[i]=Math.tanh((i/512-1)*2.6);this.sat=c.createWaveShaper();this.sat.curve=k;this.sat.connect(this.gun);
+      this.gun = G(1);
+      this.gun.channelCount = 2;
+      this.gun.channelCountMode = 'explicit';
+      this.corps = G(1);
+      this.corps.channelCount = 2;
+      this.corps.channelCountMode = 'explicit';
+      this.queue = G(1);
+      this.queue.channelCount = 2;
+      this.queue.channelCountMode = 'explicit';
+      this.master = G(1);
+      this.fond = G(1);
+      this.duck = G(1);
+      this.mix = G(1);
+      this.vol = G(cfg.vol);
+      this.lfe = G(1);
+      this.ear = c.createBiquadFilter();
+      this.ear.type = 'lowpass';
+      this.ear.frequency.value = 20000;
+      this.ear.Q.value = 0.3;
+      this.fil = c.createBiquadFilter();
+      this.fil.type = 'lowpass';
+      this.fil.frequency.value = 18000;
+      this.fil.Q.value = 0.3;
+      this.corps.connect(this.master);
+      this.master.connect(this.duck);
+      this.fond.connect(this.fil);
+      this.fil.connect(this.duck);
+      this.duck.connect(this.ear);
+      this.ear.connect(this.mix);
+      this.gun.connect(this.mix);
+      this.mix.connect(this.vol);
+      this.lp = c.createBiquadFilter();
+      this.lp.type = 'lowpass';
+      this.lp.frequency.value = 110;
+      this.lfe.connect(this.lp);
+      const k = new Float32Array(1025);
+      for (let i = 0; i < 1025; i++) k[i] = Math.tanh((i / 512 - 1) * 2.6);
+      this.sat = c.createWaveShaper();
+      this.sat.curve = k;
+      this.sat.connect(this.gun);
       // écrêteur doux : linéaire jusqu'à 0,7 puis arrondi, sur chaque canal
-      const q=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*2.5,a=abs(x);q[i]=Math.sign(x)*(a<.7?a:.7+.28*Math.tanh((a-.7)/.28))}this.clip=c.createWaveShaper();this.clip.curve=q;this.pre=G(.4);this.clip.connect(c.destination);
+      const q = new Float32Array(4097);
+      for (let i = 0; i < 4097; i++) {
+        const x = (i / 2048 - 1) * 2.5,
+          a = abs(x);
+        q[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28));
+      }
+      this.clip = c.createWaveShaper();
+      this.clip.curve = q;
+      this.pre = G(0.4);
+      this.clip.connect(c.destination);
       // réverbérations : une paire avant et une paire arrière par type de lieu
-      this.rev=G(1);this.rv={};for(const n of ['piece','tunnel','dehors']){const f=c.createConvolver(),b=c.createConvolver();f.normalize=b.normalize=false;f.buffer=this.ir(n,1);b.buffer=this.ir(n,2);const g=G(n==='dehors'?1:0),h=G(.85);this.rev.connect(g);g.connect(f);g.connect(b);b.connect(h);this.rv[n]={g,f,h}}
-      this.output();this.load();this.ambiance();if(this.sb)this.sb=null;
-    }catch(e){console.warn('son',e);this.c=null}
+      this.rev = G(1);
+      this.rv = {};
+      for (const n of ['piece', 'tunnel', 'dehors']) {
+        const f = c.createConvolver(),
+          b = c.createConvolver();
+        f.normalize = b.normalize = false;
+        f.buffer = this.ir(n, 1);
+        b.buffer = this.ir(n, 2);
+        const g = G(n === 'dehors' ? 1 : 0),
+          h = G(0.85);
+        this.rev.connect(g);
+        g.connect(f);
+        g.connect(b);
+        b.connect(h);
+        this.rv[n] = {g, f, h};
+      }
+      this.output();
+      this.load();
+      this.ambiance();
+      if (this.sb) this.sb = null;
+    } catch (e) {
+      console.warn('son', e);
+      this.c = null;
+    }
   },
   /* réponse d'un lieu */
-  ir(n,seed){const c=this.c,r=c.sampleRate,L={piece:.55,tunnel:2.6,dehors:2.4}[n],b=c.createBuffer(2,floor(r*L),r);
-    for(let ch=0;ch<2;ch++){const o=b.getChannelData(ch);let a=0,q=0;const tp=[];
-      if(n==='dehors')for(let i=0;i<9;i++)tp.push([.06+i*.055+random()*.05,.5*exp(-i*.32),.004+i*.0016]);else if(n==='tunnel')for(let i=1;i<16;i++)tp.push([i*.0081*(1+ch*.03)+random()*.001,.7*exp(-i*.16),.0009]);else for(let i=0;i<14;i++)tp.push([.002+random()*.035,.8*exp(-i*.12),.0005]);
-      for(let i=0;i<o.length;i++){const t=i/r,f=n==='piece'?lerp(7000,900,min(1,t*3)):n==='tunnel'?lerp(3200,420,min(1,t*.9)):lerp(2600,240,min(1,sqrt(t)*.9)),k=1-exp(-2*PI*f/r);a+=(sr()-a)*k;q+=(a-q)*k;
-        let e=n==='piece'?exp(-t/.085):n==='tunnel'?exp(-t/.36)*.85:(1-exp(-t/.05))*exp(-t/.42)*.34;for(const [u,g,w] of tp){const x=(t-u)/w;if(x>-3&&x<3)e+=g*exp(-x*x)*(n==='dehors'?1.5:2.2)}o[i]=q*e*{piece:.1,tunnel:.075,dehors:.042}[n]*min(1,(o.length-i)/(r*.08))}}
-    return b},
+  ir(n, seed) {
+    const c = this.c,
+      r = c.sampleRate,
+      L = {piece: 0.55, tunnel: 2.6, dehors: 2.4}[n],
+      b = c.createBuffer(2, floor(r * L), r);
+    for (let ch = 0; ch < 2; ch++) {
+      const o = b.getChannelData(ch);
+      let a = 0,
+        q = 0;
+      const tp = [];
+      if (n === 'dehors')
+        for (let i = 0; i < 9; i++) tp.push([0.06 + i * 0.055 + random() * 0.05, 0.5 * exp(-i * 0.32), 0.004 + i * 0.0016]);
+      else if (n === 'tunnel')
+        for (let i = 1; i < 16; i++) tp.push([i * 0.0081 * (1 + ch * 0.03) + random() * 0.001, 0.7 * exp(-i * 0.16), 0.0009]);
+      else for (let i = 0; i < 14; i++) tp.push([0.002 + random() * 0.035, 0.8 * exp(-i * 0.12), 0.0005]);
+      for (let i = 0; i < o.length; i++) {
+        const t = i / r,
+          f =
+            n === 'piece'
+              ? lerp(7000, 900, min(1, t * 3))
+              : n === 'tunnel'
+                ? lerp(3200, 420, min(1, t * 0.9))
+                : lerp(2600, 240, min(1, sqrt(t) * 0.9)),
+          k = 1 - exp((-2 * PI * f) / r);
+        a += (sr() - a) * k;
+        q += (a - q) * k;
+        let e = n === 'piece' ? exp(-t / 0.085) : n === 'tunnel' ? exp(-t / 0.36) * 0.85 : (1 - exp(-t / 0.05)) * exp(-t / 0.42) * 0.34;
+        for (const [u, g, w] of tp) {
+          const x = (t - u) / w;
+          if (x > -3 && x < 3) e += g * exp(-x * x) * (n === 'dehors' ? 1.5 : 2.2);
+        }
+        o[i] = q * e * {piece: 0.1, tunnel: 0.075, dehors: 0.042}[n] * min(1, (o.length - i) / (r * 0.08));
+      }
+    }
+    return b;
+  },
   /* branche la sortie selon le réglage et le matériel */
-  output(){const c=this.c,m=c.destination.maxChannelCount||2,w=cfg.out|0,md=w===1?'casque':w===2?'stereo':w===3?'5.1':m>=6?'5.1':'casque';this.maxc=m;if(this.mode===md&&this.out)return;this.mode=md;const s=md==='5.1',dst=c.destination,G=this.G;
-    try{if(m>=6&&dst.channelCount!==6)dst.channelCount=6;dst.channelInterpretation='speakers'}catch(e){}
-    for(const n of this.out||[])try{n.disconnect()}catch(e){}for(const n of [this.vol,this.lp,this.gun,this.pre,this.queue])try{n.disconnect()}catch(e){}for(const k in this.rv){try{this.rv[k].f.disconnect();this.rv[k].h.disconnect()}catch(e){}}
-    this.out=[];const K=n=>(this.out.push(n),n);this.gun.connect(this.mix);this.pre.connect(this.clip);
-    if(s){ // bus à six canaux
-      const mg=this.mg=K(c.createChannelMerger(6));mg.connect(this.master);this.spk=[0,1,2,3,4,5].map(i=>{const g=K(G(1));g.channelCount=1;g.channelCountMode='explicit';g.connect(mg,0,i);return g});
-      const gm=K(c.createChannelMerger(6));gm.connect(this.mix);const ce=K(G(.42));ce.channelCount=1;ce.channelCountMode='explicit';this.gun.connect(ce);ce.connect(gm,0,2);const re=K(G(.2)),dl=K(c.createDelay(.1));dl.delayTime.value=.014;const sp_=K(c.createChannelSplitter(2));this.gun.connect(re);re.connect(dl);dl.connect(sp_);sp_.connect(gm,0,4);sp_.connect(gm,1,5);
+  output() {
+    const c = this.c,
+      m = c.destination.maxChannelCount || 2,
+      w = cfg.out | 0,
+      md = w === 1 ? 'casque' : w === 2 ? 'stereo' : w === 3 ? '5.1' : m >= 6 ? '5.1' : 'casque';
+    this.maxc = m;
+    if (this.mode === md && this.out) return;
+    this.mode = md;
+    const s = md === '5.1',
+      dst = c.destination,
+      G = this.G;
+    try {
+      if (m >= 6 && dst.channelCount !== 6) dst.channelCount = 6;
+      dst.channelInterpretation = 'speakers';
+    } catch (e) {}
+    for (const n of this.out || [])
+      try {
+        n.disconnect();
+      } catch (e) {}
+    for (const n of [this.vol, this.lp, this.gun, this.pre, this.queue])
+      try {
+        n.disconnect();
+      } catch (e) {}
+    for (const k in this.rv) {
+      try {
+        this.rv[k].f.disconnect();
+        this.rv[k].h.disconnect();
+      } catch (e) {}
+    }
+    this.out = [];
+    const K = n => (this.out.push(n), n);
+    this.gun.connect(this.mix);
+    this.pre.connect(this.clip);
+    if (s) {
+      // bus à six canaux
+      const mg = (this.mg = K(c.createChannelMerger(6)));
+      mg.connect(this.master);
+      this.spk = [0, 1, 2, 3, 4, 5].map(i => {
+        const g = K(G(1));
+        g.channelCount = 1;
+        g.channelCountMode = 'explicit';
+        g.connect(mg, 0, i);
+        return g;
+      });
+      const gm = K(c.createChannelMerger(6));
+      gm.connect(this.mix);
+      const ce = K(G(0.42));
+      ce.channelCount = 1;
+      ce.channelCountMode = 'explicit';
+      this.gun.connect(ce);
+      ce.connect(gm, 0, 2);
+      const re = K(G(0.2)),
+        dl = K(c.createDelay(0.1));
+      dl.delayTime.value = 0.014;
+      const sp_ = K(c.createChannelSplitter(2));
+      this.gun.connect(re);
+      re.connect(dl);
+      dl.connect(sp_);
+      sp_.connect(gm, 0, 4);
+      sp_.connect(gm, 1, 5);
       // la traîne du coup de feu roule tout autour
-      const qa=K(G(.8)),qb=K(G(.85)),qd=K(c.createDelay(.1));qd.delayTime.value=.021;this.queue.connect(qa);qa.connect(this.mix);const qs=K(c.createChannelSplitter(2));this.queue.connect(qb);qb.connect(qd);qd.connect(qs);qs.connect(gm,0,5);qs.connect(gm,1,4);
-      const lm=K(c.createChannelMerger(6));this.lp.connect(lm,0,3);lm.connect(this.vol);if(m<6){const lg=K(G(.5));this.lp.connect(lg);lg.connect(this.vol)}
-      for(const k in this.rv){const r=this.rv[k];r.f.connect(this.master);const x=K(c.createChannelSplitter(2)),y=K(c.createChannelMerger(6));r.h.connect(x);x.connect(y,0,4);x.connect(y,1,5);y.connect(this.master)}
-      this.vol.connect(this.pre)
-    }else{this.spk=null;this.queue.connect(this.mix);for(const k in this.rv){const r=this.rv[k];r.f.connect(this.master);r.h.connect(this.master)}const lg=K(G(.5));this.lp.connect(lg);lg.connect(this.vol);
-      const cp=K(c.createDynamicsCompressor());cp.threshold.value=-10;cp.knee.value=8;cp.ratio.value=4;cp.attack.value=.003;cp.release.value=.16;this.vol.connect(cp);cp.connect(this.pre)}
-    for(const a of this.amb)a.place&&a.place();this.info()},
-  info(){const e=$('outi');if(!e)return;const m=this.maxc;e.textContent=!this.c?'':this.mode==='5.1'?(m>=6?`5.1 actif, ${m} canaux disponibles.`:`5.1 demandé, mais votre sortie n’offre que ${m} canaux : le son est ramené en stéréo.`):this.mode==='casque'?`Casque 3D actif${m>=6?'':`, sortie à ${m} canaux`}.`:'Stéréo simple.'},
+      const qa = K(G(0.8)),
+        qb = K(G(0.85)),
+        qd = K(c.createDelay(0.1));
+      qd.delayTime.value = 0.021;
+      this.queue.connect(qa);
+      qa.connect(this.mix);
+      const qs = K(c.createChannelSplitter(2));
+      this.queue.connect(qb);
+      qb.connect(qd);
+      qd.connect(qs);
+      qs.connect(gm, 0, 5);
+      qs.connect(gm, 1, 4);
+      const lm = K(c.createChannelMerger(6));
+      this.lp.connect(lm, 0, 3);
+      lm.connect(this.vol);
+      if (m < 6) {
+        const lg = K(G(0.5));
+        this.lp.connect(lg);
+        lg.connect(this.vol);
+      }
+      for (const k in this.rv) {
+        const r = this.rv[k];
+        r.f.connect(this.master);
+        const x = K(c.createChannelSplitter(2)),
+          y = K(c.createChannelMerger(6));
+        r.h.connect(x);
+        x.connect(y, 0, 4);
+        x.connect(y, 1, 5);
+        y.connect(this.master);
+      }
+      this.vol.connect(this.pre);
+    } else {
+      this.spk = null;
+      this.queue.connect(this.mix);
+      for (const k in this.rv) {
+        const r = this.rv[k];
+        r.f.connect(this.master);
+        r.h.connect(this.master);
+      }
+      const lg = K(G(0.5));
+      this.lp.connect(lg);
+      lg.connect(this.vol);
+      const cp = K(c.createDynamicsCompressor());
+      cp.threshold.value = -10;
+      cp.knee.value = 8;
+      cp.ratio.value = 4;
+      cp.attack.value = 0.003;
+      cp.release.value = 0.16;
+      this.vol.connect(cp);
+      cp.connect(this.pre);
+    }
+    for (const a of this.amb) a.place && a.place();
+    this.info();
+  },
+  info() {
+    const e = $('outi');
+    if (!e) return;
+    const m = this.maxc;
+    e.textContent = !this.c
+      ? ''
+      : this.mode === '5.1'
+        ? m >= 6
+          ? `5.1 actif, ${m} canaux disponibles.`
+          : `5.1 demandé, mais votre sortie n’offre que ${m} canaux : le son est ramené en stéréo.`
+        : this.mode === 'casque'
+          ? `Casque 3D actif${m >= 6 ? '' : `, sortie à ${m} canaux`}.`
+          : 'Stéréo simple.';
+  },
   /* place une source : renvoie l'entrée et une fonction pour la déplacer */
-  pan(d=0){const c=this.c;if(this.mode==='5.1'){const i=this.G(1),g=[0,1,2,4,5].map(ch=>{const n=this.G(0);i.connect(n);n.connect(this.spk[ch]);return[ch,n]});return{i,set(az,el,d){const v=pan51(az),w=clamp(1.6/(d+.6),0,.75);for(const [ch,n] of g)n.gain.value=v[ch]*sqrt(1-w)+w*.42},off(){for(const [,n] of g)n.disconnect()}}}
-    if(this.mode==='casque'){const p=c.createPanner();p.panningModel=d>75?'equalpower':'HRTF';p.distanceModel='linear';p.rolloffFactor=0;p.connect(this.master);return{i:p,set(az,el,d,q){if(p.positionX){p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z}else p.setPosition(q.x,q.y,q.z)},off(){p.disconnect()}}}
-    const p=c.createStereoPanner();p.connect(this.master);return{i:p,set(az,el,d){p.pan.value=sin(az*deg)*d/(d+1.5)*.85},off(){p.disconnect()}}},
-  y(){const m=cam.matrixWorld.elements;return state==='play'||state==='pause'?me.yaw:atan2(m[8],m[10])},
-  dir(p){const dx=p.x-cam.position.x,dy=p.y-cam.position.y,dz=p.z-cam.position.z,d=hypot(dx,dy,dz),y=this.y();return{d,az:atan2(dx*cos(y)-dz*sin(y),-dx*sin(y)-dz*cos(y))/deg,el:dy}},
+  pan(d = 0) {
+    const c = this.c;
+    if (this.mode === '5.1') {
+      const i = this.G(1),
+        g = [0, 1, 2, 4, 5].map(ch => {
+          const n = this.G(0);
+          i.connect(n);
+          n.connect(this.spk[ch]);
+          return [ch, n];
+        });
+      return {
+        i,
+        set(az, el, d) {
+          const v = pan51(az),
+            w = clamp(1.6 / (d + 0.6), 0, 0.75);
+          for (const [ch, n] of g) n.gain.value = v[ch] * sqrt(1 - w) + w * 0.42;
+        },
+        off() {
+          for (const [, n] of g) n.disconnect();
+        }
+      };
+    }
+    if (this.mode === 'casque') {
+      const p = c.createPanner();
+      p.panningModel = d > 75 ? 'equalpower' : 'HRTF';
+      p.distanceModel = 'linear';
+      p.rolloffFactor = 0;
+      p.connect(this.master);
+      return {
+        i: p,
+        set(az, el, d, q) {
+          if (p.positionX) {
+            p.positionX.value = q.x;
+            p.positionY.value = q.y;
+            p.positionZ.value = q.z;
+          } else p.setPosition(q.x, q.y, q.z);
+        },
+        off() {
+          p.disconnect();
+        }
+      };
+    }
+    const p = c.createStereoPanner();
+    p.connect(this.master);
+    return {
+      i: p,
+      set(az, el, d) {
+        p.pan.value = ((sin(az * deg) * d) / (d + 1.5)) * 0.85;
+      },
+      off() {
+        p.disconnect();
+      }
+    };
+  },
+  y() {
+    const m = cam.matrixWorld.elements;
+    return state === 'play' || state === 'pause' ? me.yaw : atan2(m[8], m[10]);
+  },
+  dir(p) {
+    const dx = p.x - cam.position.x,
+      dy = p.y - cam.position.y,
+      dz = p.z - cam.position.z,
+      d = hypot(dx, dy, dz),
+      y = this.y();
+    return {d, az: atan2(dx * cos(y) - dz * sin(y), -dx * sin(y) - dz * cos(y)) / deg, el: dy};
+  },
   /* un mur entre l'oreille et la source ? (0 = dégagé, 1 = étouffé) */
-  occ(p,d){if(d<1.6||d>140)return 0;const s=[hitR.t,hitR.b,hitR.m,hitR.n.x,hitR.n.y,hitR.n.z],o=cam.position.clone(),v=V(p.x-o.x,p.y+.15-o.y,p.z-o.z).multiplyScalar(1/d);let r=0;if(castWorld(o,v,d-.7)){r=.65;v.y+=2.2/d;v.normalize();if(castWorld(o,v,d-.7))r=1}hitR.t=s[0];hitR.b=s[1];hitR.m=s[2];hitR.n.set(s[3],s[4],s[5]);return r},
-  at(p,o={}){const c=this.c,{d,az,el}=this.dir(p),g=c.createGain(),f=c.createBiquadFilter(),s=this.pan(d),oc=o.oc??this.occ(p,d);f.type='lowpass';f.Q.value=.4;f.frequency.value=clamp(19000*exp(-d/(o.air||60))*(1-oc*.86),260,20000);g.gain.value=(o.g||1)/(1+d*(o.k||.055))*(1-oc*.55);g.connect(f);f.connect(s.i);s.set(az,el,d,p);const r=c.createGain();r.gain.value=(o.rev??1)*(.14+min(.95,d*.011)+oc*.2);f.connect(r);r.connect(this.rev);
-    this.nv=(this.nv||0)+1;setTimeout(()=>{s.off();r.disconnect();this.nv--},o.life||4200);return{o:g,t:c.currentTime+(o.now?0:d/343),d,oc}},
+  occ(p, d) {
+    if (d < 1.6 || d > 140) return 0;
+    const s = [hitR.t, hitR.b, hitR.m, hitR.n.x, hitR.n.y, hitR.n.z],
+      o = cam.position.clone(),
+      v = V(p.x - o.x, p.y + 0.15 - o.y, p.z - o.z).multiplyScalar(1 / d);
+    let r = 0;
+    if (castWorld(o, v, d - 0.7)) {
+      r = 0.65;
+      v.y += 2.2 / d;
+      v.normalize();
+      if (castWorld(o, v, d - 0.7)) r = 1;
+    }
+    hitR.t = s[0];
+    hitR.b = s[1];
+    hitR.m = s[2];
+    hitR.n.set(s[3], s[4], s[5]);
+    return r;
+  },
+  at(p, o = {}) {
+    const c = this.c,
+      {d, az, el} = this.dir(p),
+      g = c.createGain(),
+      f = c.createBiquadFilter(),
+      s = this.pan(d),
+      oc = o.oc ?? this.occ(p, d);
+    f.type = 'lowpass';
+    f.Q.value = 0.4;
+    f.frequency.value = clamp(19000 * exp(-d / (o.air || 60)) * (1 - oc * 0.86), 260, 20000);
+    g.gain.value = ((o.g || 1) / (1 + d * (o.k || 0.055))) * (1 - oc * 0.55);
+    g.connect(f);
+    f.connect(s.i);
+    s.set(az, el, d, p);
+    const r = c.createGain();
+    r.gain.value = (o.rev ?? 1) * (0.14 + min(0.95, d * 0.011) + oc * 0.2);
+    f.connect(r);
+    r.connect(this.rev);
+    this.nv = (this.nv || 0) + 1;
+    setTimeout(() => {
+      s.off();
+      r.disconnect();
+      this.nv--;
+    }, o.life || 4200);
+    return {o: g, t: c.currentTime + (o.now ? 0 : d / 343), d, oc};
+  },
   /* enregistrements */
-  load(){if(typeof SFX==='undefined')return;const c=this.c;let left=0;const fin=()=>{if(--left===0&&this.c===c){this.sb=null;this.bake();this.pret=1}};for(const n in SFX){this.s[n]=[];SFX[n].forEach((b,i)=>{left++;try{const s=atob(b),a=new Uint8Array(s.length);for(let k=0;k<a.length;k++)a[k]=s.charCodeAt(k);c.decodeAudioData(a.buffer,u=>{const x=u.getChannelData(0);const f=/^(tir|loin)_/.test(n)?.12:/^echo_/.test(n)?0:.012;let k=0;while(k<x.length-1&&abs(x[k])<f)k++;u.t0=max(0,k/u.sampleRate-(f>.1?.0004:.002));this.s[n][i]=u;fin()},fin)}catch(e){fin()}})}},
+  load() {
+    if (typeof SFX === 'undefined') return;
+    const c = this.c;
+    let left = 0;
+    const fin = () => {
+      if (--left === 0 && this.c === c) {
+        this.sb = null;
+        this.bake();
+        this.pret = 1;
+      }
+    };
+    for (const n in SFX) {
+      this.s[n] = [];
+      SFX[n].forEach((b, i) => {
+        left++;
+        try {
+          const s = atob(b),
+            a = new Uint8Array(s.length);
+          for (let k = 0; k < a.length; k++) a[k] = s.charCodeAt(k);
+          c.decodeAudioData(
+            a.buffer,
+            u => {
+              const x = u.getChannelData(0);
+              const f = /^(tir|loin)_/.test(n) ? 0.12 : /^echo_/.test(n) ? 0 : 0.012;
+              let k = 0;
+              while (k < x.length - 1 && abs(x[k]) < f) k++;
+              u.t0 = max(0, k / u.sampleRate - (f > 0.1 ? 0.0004 : 0.002));
+              this.s[n][i] = u;
+              fin();
+            },
+            fin
+          );
+        } catch (e) {
+          fin();
+        }
+      });
+    }
+  },
   // joue une prise au hasard, jamais deux fois la même de suite
-  smp(n,out,t,g=1,rate=1,len){const l=(this.s[n]||[]).filter(Boolean);if(!l.length)return false;let i=floor(random()*l.length);if(l.length>1&&i===this.vr[n])i=(i+1)%l.length;this.vr[n]=i;const b=l[i],c=this.c,s=c.createBufferSource(),q=c.createGain();s.buffer=b;s.playbackRate.value=rate*rnd(.95,1.05)*this.vit;q.gain.value=g;s.connect(q);q.connect(out);t=max(t||0,c.currentTime);if(len){q.gain.setValueAtTime(g,t);q.gain.setTargetAtTime(0,t+len*.3,len*.24);s.start(t,b.t0||0,len*1.5*rate)}else s.start(t,b.t0||0);return true},
-  noise(t,dur,vol,type,f0,f1,q,out){const c=this.c,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=this.nb;f.type=type;f.Q.value=q||.7;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(g);g.connect(out);s.start(t,random()*1.5,dur+.02)},
-  tone(t,dur,vol,f0,f1,type,out){const c=this.c,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02)},
+  smp(n, out, t, g = 1, rate = 1, len) {
+    const l = (this.s[n] || []).filter(Boolean);
+    if (!l.length) return false;
+    let i = floor(random() * l.length);
+    if (l.length > 1 && i === this.vr[n]) i = (i + 1) % l.length;
+    this.vr[n] = i;
+    const b = l[i],
+      c = this.c,
+      s = c.createBufferSource(),
+      q = c.createGain();
+    s.buffer = b;
+    s.playbackRate.value = rate * rnd(0.95, 1.05) * this.vit;
+    q.gain.value = g;
+    s.connect(q);
+    q.connect(out);
+    t = max(t || 0, c.currentTime);
+    if (len) {
+      q.gain.setValueAtTime(g, t);
+      q.gain.setTargetAtTime(0, t + len * 0.3, len * 0.24);
+      s.start(t, b.t0 || 0, len * 1.5 * rate);
+    } else s.start(t, b.t0 || 0);
+    return true;
+  },
+  noise(t, dur, vol, type, f0, f1, q, out) {
+    const c = this.c,
+      s = c.createBufferSource(),
+      f = c.createBiquadFilter(),
+      g = c.createGain();
+    s.buffer = this.nb;
+    f.type = type;
+    f.Q.value = q || 0.7;
+    f.frequency.setValueAtTime(f0, t);
+    if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    s.connect(f);
+    f.connect(g);
+    g.connect(out);
+    s.start(t, random() * 1.5, dur + 0.02);
+  },
+  tone(t, dur, vol, f0, f1, type, out) {
+    const c = this.c,
+      o = c.createOscillator(),
+      g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g);
+    g.connect(out);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  },
   // coup dans le caisson (ou dans les graves en stéréo)
-  sub(t,v,f=55,dur=.22){this.tone(t,dur,v,f*1.5,f*.62,'sine',this.lfe)},
-// les vrais enregistrements servent toujours, que « Tir réaliste » soit coché ou non
-  shot(w){if(this.c)this.real(W.indexOf(w),w.sil)},
-  far(p,big,i){if(this.c)this.farReal(p,i||0)},
-  boom(p){if(!this.c)return;const {o,t,d,oc}=this.at(p,{g:2,k:.05,air:90,rev:.8}),nr=1/(1+d*.06);this.smp('explosion',o,t,1,rnd(.62,.8),.8);this.smp('explosion',o,t+.02,.5,rnd(.42,.55),1.3);this.smp('grave',o,t,.55,.8,1.2);this.noise(t,.75,1,'lowpass',2600,60,.6,o);this.tone(t,.5,1,95,24,'sine',o);this.noise(t,.02,1.4,'highpass',1800,0,.6,o);
-    this.sub(t,1.3*nr+.1,46,.7);this.sub(t+.05,.6*nr,32,1);
+  sub(t, v, f = 55, dur = 0.22) {
+    this.tone(t, dur, v, f * 1.5, f * 0.62, 'sine', this.lfe);
+  },
+  // les vrais enregistrements servent toujours, que « Tir réaliste » soit coché ou non
+  shot(w) {
+    if (this.c) this.real(W.indexOf(w), w.sil);
+  },
+  far(p, big, i) {
+    if (this.c) this.farReal(p, i || 0);
+  },
+  boom(p) {
+    if (!this.c) return;
+    const {o, t, d, oc} = this.at(p, {g: 2, k: 0.05, air: 90, rev: 0.8}),
+      nr = 1 / (1 + d * 0.06);
+    this.smp('explosion', o, t, 1, rnd(0.62, 0.8), 0.8);
+    this.smp('explosion', o, t + 0.02, 0.5, rnd(0.42, 0.55), 1.3);
+    this.smp('grave', o, t, 0.55, 0.8, 1.2);
+    this.noise(t, 0.75, 1, 'lowpass', 2600, 60, 0.6, o);
+    this.tone(t, 0.5, 1, 95, 24, 'sine', o);
+    this.noise(t, 0.02, 1.4, 'highpass', 1800, 0, 0.6, o);
+    this.sub(t, 1.3 * nr + 0.1, 46, 0.7);
+    this.sub(t + 0.05, 0.6 * nr, 32, 1);
     // retombée des débris, puis oreille assourdie si c'est tout près
-    for(let i=0;i<7;i++){const q=t+rnd(.35,1.5);this.smp(random()<.5?'choc_terre':'choc_pierre',o,q,rnd(.1,.3),rnd(1.1,1.8))}
-    if(d<13&&oc<.5){const f=this.ear.frequency,n=this.c.currentTime,v=lerp(420,5000,d/13);f.cancelScheduledValues(n);f.setValueAtTime(v,n+d/343);f.setTargetAtTime(20000,n+d/343+.5,lerp(1.1,.4,d/13));if(d<8)this.tone(n+.05,2.6,.05*(1-d/8),3900,3870,'sine',this.mix)}},
-  boom_(p){if(!this.c)return;const {o,t,d}=this.at(p);this.smp('explosion',o,t,.55,rnd(.9,1.1),.6);this.smp('choc_pierre',o,t+.03,.9,.7);this.smp('choc_pierre',o,t+.14,.5,.9);this.noise(t,.4,.8,'lowpass',1500,120,.7,o);this.sub(t,.5/(1+d*.08))},
-  hit(h,k){if(!this.c||!k&&this.c.currentTime-(this.lh||0)<.02)return;this.lh=this.c.currentTime;const t=this.c.currentTime,o=this.gun;if(h){this.tone(t,.09,.34,2350,1900,'triangle',o);this.tone(t,.16,.16,3520,0,'sine',o)}else{this.noise(t,.028,.5,'bandpass',2700,1500,3,o);this.tone(t,.035,.24,980,520,'triangle',o)}if(k){this.tone(t+.055,.15,.4,430,190,'triangle',o);this.noise(t+.055,.05,.45,'bandpass',1500,600,2,o)}},
-  mat(p,m){if(!this.c)return;const n=this.c.currentTime;if(n-(this.lm||0)<.008||this.nv>90)return;this.lm=n;const {d}=this.dir(p);if(d>75)return;const {o,t}=this.at(p,{k:.07});
-    if(m==='metal'){this.smp('choc_metal',o,t,.8,rnd(1.15,1.7));this.tone(t,.16,.16,rnd(1700,3100),rnd(900,1500),'triangle',o);this.noise(t,.03,.5,'highpass',3000,0,1,o)}
-    else if(m==='wood'){this.smp('choc_bois',o,t,1,rnd(1,1.35));this.noise(t,.045,.6,'bandpass',rnd(1400,2300),700,1.4,o);this.noise(t+.03,.09,.16,'highpass',2600,0,.8,o)}
-    else if(m==='dirt'){this.smp('choc_terre',o,t,.8,rnd(1.2,1.7));this.noise(t,.09,.4,'lowpass',1100,240,.8,o);this.noise(t+.05,.2,.1,'highpass',2400,0,.6,o)}
-    else{this.smp('choc_pierre',o,t,1,rnd(1.2,1.8));this.noise(t,.05,.75,'bandpass',rnd(2200,3600),900,1,o);for(let i=0;i<2;i++)this.noise(t+rnd(.06,.3),.02,.14,'bandpass',rnd(2500,5000),0,4,o)}},
-  crack(p){if(!this.c)return;const {o,t}=this.at(p,{now:1,rev:.7});this.noise(t,.012,1.5,'highpass',3200,0,.7,o);this.noise(t+.001,.03,.9,'highpass',1900,0,.8,o);this.noise(t+.012,.2,.34,'bandpass',3400,650,1.6,o)},
-  click(f=2200,v=.4,d=.03){if(!this.c)return;const t=this.c.currentTime,o=this.gun;if(d>=.045||f<1000){this.smp(random()<.5?'sangle':'tissu',o,t,v*.45,rnd(.9,1.2),.35)}this.smp('clic',o,t,v*.85,clamp(f/1900,.62,1.5),.3)||this.noise(t,d,v,'bandpass',f,f*.6,4,o);this.tone(t,.03,v*.14,f*.3,f*.17,'triangle',o)},
+    for (let i = 0; i < 7; i++) {
+      const q = t + rnd(0.35, 1.5);
+      this.smp(random() < 0.5 ? 'choc_terre' : 'choc_pierre', o, q, rnd(0.1, 0.3), rnd(1.1, 1.8));
+    }
+    if (d < 13 && oc < 0.5) {
+      const f = this.ear.frequency,
+        n = this.c.currentTime,
+        v = lerp(420, 5000, d / 13);
+      f.cancelScheduledValues(n);
+      f.setValueAtTime(v, n + d / 343);
+      f.setTargetAtTime(20000, n + d / 343 + 0.5, lerp(1.1, 0.4, d / 13));
+      if (d < 8) this.tone(n + 0.05, 2.6, 0.05 * (1 - d / 8), 3900, 3870, 'sine', this.mix);
+    }
+  },
+  boom_(p) {
+    if (!this.c) return;
+    const {o, t, d} = this.at(p);
+    this.smp('explosion', o, t, 0.55, rnd(0.9, 1.1), 0.6);
+    this.smp('choc_pierre', o, t + 0.03, 0.9, 0.7);
+    this.smp('choc_pierre', o, t + 0.14, 0.5, 0.9);
+    this.noise(t, 0.4, 0.8, 'lowpass', 1500, 120, 0.7, o);
+    this.sub(t, 0.5 / (1 + d * 0.08));
+  },
+  hit(h, k) {
+    if (!this.c || (!k && this.c.currentTime - (this.lh || 0) < 0.02)) return;
+    this.lh = this.c.currentTime;
+    const t = this.c.currentTime,
+      o = this.gun;
+    if (h) {
+      this.tone(t, 0.09, 0.34, 2350, 1900, 'triangle', o);
+      this.tone(t, 0.16, 0.16, 3520, 0, 'sine', o);
+    } else {
+      this.noise(t, 0.028, 0.5, 'bandpass', 2700, 1500, 3, o);
+      this.tone(t, 0.035, 0.24, 980, 520, 'triangle', o);
+    }
+    if (k) {
+      this.tone(t + 0.055, 0.15, 0.4, 430, 190, 'triangle', o);
+      this.noise(t + 0.055, 0.05, 0.45, 'bandpass', 1500, 600, 2, o);
+    }
+  },
+  mat(p, m) {
+    if (!this.c) return;
+    const n = this.c.currentTime;
+    if (n - (this.lm || 0) < 0.008 || this.nv > 90) return;
+    this.lm = n;
+    const {d} = this.dir(p);
+    if (d > 75) return;
+    const {o, t} = this.at(p, {k: 0.07});
+    if (m === 'metal') {
+      this.smp('choc_metal', o, t, 0.8, rnd(1.15, 1.7));
+      this.tone(t, 0.16, 0.16, rnd(1700, 3100), rnd(900, 1500), 'triangle', o);
+      this.noise(t, 0.03, 0.5, 'highpass', 3000, 0, 1, o);
+    } else if (m === 'wood') {
+      this.smp('choc_bois', o, t, 1, rnd(1, 1.35));
+      this.noise(t, 0.045, 0.6, 'bandpass', rnd(1400, 2300), 700, 1.4, o);
+      this.noise(t + 0.03, 0.09, 0.16, 'highpass', 2600, 0, 0.8, o);
+    } else if (m === 'dirt') {
+      this.smp('choc_terre', o, t, 0.8, rnd(1.2, 1.7));
+      this.noise(t, 0.09, 0.4, 'lowpass', 1100, 240, 0.8, o);
+      this.noise(t + 0.05, 0.2, 0.1, 'highpass', 2400, 0, 0.6, o);
+    } else {
+      this.smp('choc_pierre', o, t, 1, rnd(1.2, 1.8));
+      this.noise(t, 0.05, 0.75, 'bandpass', rnd(2200, 3600), 900, 1, o);
+      for (let i = 0; i < 2; i++) this.noise(t + rnd(0.06, 0.3), 0.02, 0.14, 'bandpass', rnd(2500, 5000), 0, 4, o);
+    }
+  },
+  crack(p) {
+    if (!this.c) return;
+    const {o, t} = this.at(p, {now: 1, rev: 0.7});
+    this.noise(t, 0.012, 1.5, 'highpass', 3200, 0, 0.7, o);
+    this.noise(t + 0.001, 0.03, 0.9, 'highpass', 1900, 0, 0.8, o);
+    this.noise(t + 0.012, 0.2, 0.34, 'bandpass', 3400, 650, 1.6, o);
+  },
+  click(f = 2200, v = 0.4, d = 0.03) {
+    if (!this.c) return;
+    const t = this.c.currentTime,
+      o = this.gun;
+    if (d >= 0.045 || f < 1000) {
+      this.smp(random() < 0.5 ? 'sangle' : 'tissu', o, t, v * 0.45, rnd(0.9, 1.2), 0.35);
+    }
+    this.smp('clic', o, t, v * 0.85, clamp(f / 1900, 0.62, 1.5), 0.3) || this.noise(t, d, v, 'bandpass', f, f * 0.6, 4, o);
+    this.tone(t, 0.03, v * 0.14, f * 0.3, f * 0.17, 'triangle', o);
+  },
   // ce qu'on a sous les pieds
-  sol(e){const x=e.p.x,z=e.p.z,y=e.p.y,h=[hitR.t,hitR.b,hitR.m,hitR.n.x,hitR.n.y,hitR.n.z],w=castWorld(V(x,y+.35,z),V(0,-1,0),.6),k=w&&hitR.b?hitR.m:'';hitR.t=h[0];hitR.b=h[1];hitR.m=h[2];hitR.n.set(h[3],h[4],h[5]);if(k)return k==='wood'?'bois':k==='metal'?'metal':k==='dirt'?'terre':'pierre';if(cur===MC&&MC.dep(x,z)>.4&&y<-.3)return'pierre';for(const b of blds)if(abs(x-b.x)<b.nx&&abs(z-b.z)<b.nz)return b.sol||(b.vil?'bois':'pierre');
-    if(cur===MC){if(MC.lac(x,z)<.97&&y<WATER+.12)return'eau';if(MC.ble(x,z)>.5)return'ble';return vroad(x,z)<.2?'terre':'herbe'}if(cur===MB)return'pierre';return roadD(x,z)<3?'terre':'herbe'},
-  foot(v,p,e){if(!this.c||p&&this.nv>120)return;const s=this.sol(e||me),{o,t}=p?this.at(p,{k:.07,rev:.5}):{o:this.corps,t:this.c.currentTime},g=v*(p?2.6:1.5);
-    if(s==='eau'){this.noise(t,.22,g*.5,'bandpass',900,420,.8,o);this.noise(t+.04,.16,g*.35,'highpass',2600,0,.6,o);return}
-    const n=s==='ble'?'herbe':s==='metal'?'pierre':s;if(s==='metal')this.smp('choc_metal',o,t,g*.16,rnd(.7,.9),.25);this.smp(n,o,t,g*(n==='pierre'?.8:1),rnd(.88,1.08))||this.noise(t,.075,v,'lowpass',rnd(500,800),150,.8,o);
-    if(s==='herbe'||s==='ble')this.noise(t+.01,s==='ble'?.2:.08,g*(s==='ble'?.24:.09),'highpass',s==='ble'?2500:3400,0,.7,o);else if(s==='terre')this.noise(t+.02,.06,g*.12,'bandpass',rnd(2600,4200),0,1.4,o);
-    if(v>.3)this.smp('tissu',o,t+.03,g*.12,rnd(1.1,1.4),.3)},
+  sol(e) {
+    const x = e.p.x,
+      z = e.p.z,
+      y = e.p.y,
+      h = [hitR.t, hitR.b, hitR.m, hitR.n.x, hitR.n.y, hitR.n.z],
+      w = castWorld(V(x, y + 0.35, z), V(0, -1, 0), 0.6),
+      k = w && hitR.b ? hitR.m : '';
+    hitR.t = h[0];
+    hitR.b = h[1];
+    hitR.m = h[2];
+    hitR.n.set(h[3], h[4], h[5]);
+    if (k) return k === 'wood' ? 'bois' : k === 'metal' ? 'metal' : k === 'dirt' ? 'terre' : 'pierre';
+    if (cur === MC && MC.dep(x, z) > 0.4 && y < -0.3) return 'pierre';
+    for (const b of blds) if (abs(x - b.x) < b.nx && abs(z - b.z) < b.nz) return b.sol || (b.vil ? 'bois' : 'pierre');
+    if (cur === MC) {
+      if (MC.lac(x, z) < 0.97 && y < WATER + 0.12) return 'eau';
+      if (MC.ble(x, z) > 0.5) return 'ble';
+      return vroad(x, z) < 0.2 ? 'terre' : 'herbe';
+    }
+    if (cur === MB) return 'pierre';
+    return roadD(x, z) < 3 ? 'terre' : 'herbe';
+  },
+  foot(v, p, e) {
+    if (!this.c || (p && this.nv > 120)) return;
+    const s = this.sol(e || me),
+      {o, t} = p ? this.at(p, {k: 0.07, rev: 0.5}) : {o: this.corps, t: this.c.currentTime},
+      g = v * (p ? 2.6 : 1.5);
+    if (s === 'eau') {
+      this.noise(t, 0.22, g * 0.5, 'bandpass', 900, 420, 0.8, o);
+      this.noise(t + 0.04, 0.16, g * 0.35, 'highpass', 2600, 0, 0.6, o);
+      return;
+    }
+    const n = s === 'ble' ? 'herbe' : s === 'metal' ? 'pierre' : s;
+    if (s === 'metal') this.smp('choc_metal', o, t, g * 0.16, rnd(0.7, 0.9), 0.25);
+    this.smp(n, o, t, g * (n === 'pierre' ? 0.8 : 1), rnd(0.88, 1.08)) || this.noise(t, 0.075, v, 'lowpass', rnd(500, 800), 150, 0.8, o);
+    if (s === 'herbe' || s === 'ble')
+      this.noise(t + 0.01, s === 'ble' ? 0.2 : 0.08, g * (s === 'ble' ? 0.24 : 0.09), 'highpass', s === 'ble' ? 2500 : 3400, 0, 0.7, o);
+    else if (s === 'terre') this.noise(t + 0.02, 0.06, g * 0.12, 'bandpass', rnd(2600, 4200), 0, 1.4, o);
+    if (v > 0.3) this.smp('tissu', o, t + 0.03, g * 0.12, rnd(1.1, 1.4), 0.3);
+  },
   // coup reçu ou donné, chute
-  blow(v,p){if(!this.c)return;const {o,t}=p?this.at(p):{o:this.corps,t:this.c.currentTime};this.smp('choc_corps',o,t,v*1.3,rnd(.85,1.1));this.noise(t,.07,v*.5,'lowpass',700,160,.8,o);if(!p)this.sub(t,v*.5,62,.16)},
+  blow(v, p) {
+    if (!this.c) return;
+    const {o, t} = p ? this.at(p) : {o: this.corps, t: this.c.currentTime};
+    this.smp('choc_corps', o, t, v * 1.3, rnd(0.85, 1.1));
+    this.noise(t, 0.07, v * 0.5, 'lowpass', 700, 160, 0.8, o);
+    if (!p) this.sub(t, v * 0.5, 62, 0.16);
+  },
   /* gestes sur l'arme : chargeur retiré, chargeur engagé, culasse */
-  meca(k,h=1){if(!this.c)return;const t=this.c.currentTime,o=this.gun,r=1.12-h*.16;
-    if(k==='sort'){this.smp('clic',o,t,.42,r*1.15,.2);this.noise(t+.02,.13,.12,'bandpass',1900*r,900*r,1.6,o);this.smp('tissu',o,t+.06,.2,1.1,.4);this.smp('choc_metal',o,t+.03,.06,r*1.5,.12)}
-    else if(k==='entre'){this.noise(t,.09,.1,'bandpass',1000*r,2100*r,1.8,o);this.smp('choc_metal',o,t+.07,.13,r*1.05,.14);this.smp('clic',o,t+.075,.6,r*.85,.25);this.tone(t+.07,.06,.3,190*r,85,'triangle',o);this.smp('sangle',o,t+.12,.12,1.05,.35)}
-    else{this.noise(t,.06,.16,'bandpass',2500*r,1500*r,2.2,o);this.smp('clic',o,t+.05,.5,r,.16);this.noise(t+.12,.05,.18,'bandpass',1700*r,2700*r,2.2,o);this.smp('choc_metal',o,t+.165,.16,r*1.35,.12);this.smp('clic',o,t+.17,.62,r*.78,.2);this.tone(t+.17,.045,.26,240*r,110,'triangle',o)}},
-  shell(){if(!this.c)return;const y=this.y(),{o}=this.at(V(cam.position.x+cos(y)*1.4-sin(y)*.3,me.p.y+.1,cam.position.z-sin(y)*1.4-cos(y)*.3),{oc:0,k:0,rev:.4}),t=this.c.currentTime+.36+random()*.16,s=this.sol(me),h=s==='pierre'||s==='bois'||s==='metal';this.smp('douille',o,t,h?.16:.05,h?rnd(.95,1.2):rnd(.8,.95),h?.6:.2)},
+  meca(k, h = 1) {
+    if (!this.c) return;
+    const t = this.c.currentTime,
+      o = this.gun,
+      r = 1.12 - h * 0.16;
+    if (k === 'sort') {
+      this.smp('clic', o, t, 0.42, r * 1.15, 0.2);
+      this.noise(t + 0.02, 0.13, 0.12, 'bandpass', 1900 * r, 900 * r, 1.6, o);
+      this.smp('tissu', o, t + 0.06, 0.2, 1.1, 0.4);
+      this.smp('choc_metal', o, t + 0.03, 0.06, r * 1.5, 0.12);
+    } else if (k === 'entre') {
+      this.noise(t, 0.09, 0.1, 'bandpass', 1000 * r, 2100 * r, 1.8, o);
+      this.smp('choc_metal', o, t + 0.07, 0.13, r * 1.05, 0.14);
+      this.smp('clic', o, t + 0.075, 0.6, r * 0.85, 0.25);
+      this.tone(t + 0.07, 0.06, 0.3, 190 * r, 85, 'triangle', o);
+      this.smp('sangle', o, t + 0.12, 0.12, 1.05, 0.35);
+    } else {
+      this.noise(t, 0.06, 0.16, 'bandpass', 2500 * r, 1500 * r, 2.2, o);
+      this.smp('clic', o, t + 0.05, 0.5, r, 0.16);
+      this.noise(t + 0.12, 0.05, 0.18, 'bandpass', 1700 * r, 2700 * r, 2.2, o);
+      this.smp('choc_metal', o, t + 0.165, 0.16, r * 1.35, 0.12);
+      this.smp('clic', o, t + 0.17, 0.62, r * 0.78, 0.2);
+      this.tone(t + 0.17, 0.045, 0.26, 240 * r, 110, 'triangle', o);
+    }
+  },
+  shell() {
+    if (!this.c) return;
+    const y = this.y(),
+      {o} = this.at(V(cam.position.x + cos(y) * 1.4 - sin(y) * 0.3, me.p.y + 0.1, cam.position.z - sin(y) * 1.4 - cos(y) * 0.3), {
+        oc: 0,
+        k: 0,
+        rev: 0.4
+      }),
+      t = this.c.currentTime + 0.36 + random() * 0.16,
+      s = this.sol(me),
+      h = s === 'pierre' || s === 'bois' || s === 'metal';
+    this.smp('douille', o, t, h ? 0.16 : 0.05, h ? rnd(0.95, 1.2) : rnd(0.8, 0.95), h ? 0.6 : 0.2);
+  },
   /* lieu : rayons autour de l'oreille, pour la réverbération et les échos */
-  sonde(){const o=cam.position.clone(),E=this.env,v=V(),m=[];let s=0,n=0;const h=[hitR.t,hitR.b,hitR.m,hitR.n.x,hitR.n.y,hitR.n.z];for(let i=0;i<10;i++){const a=i/10*2*PI+.2;v.set(cos(a),.02,sin(a));const d=castWorld(o,v,46)?hitR.t:46;s+=min(d,46);if(d<46){n++;if(d>3.5&&hitR.b)m.push({d,p:V(o.x+v.x*d,o.y,o.z+v.z*d)})}}v.set(0,1,0);const pl=castWorld(o,v,7);hitR.t=h[0];hitR.b=h[1];hitR.m=h[2];hitR.n.set(h[3],h[4],h[5]);
-    const mo=s/10,tu=cur===MC&&o.y<.4&&MC.dep(o.x,o.z)>1.2?1:0;me.inT=pl?1:0;E.vt=tu;E.vp=pl&&!tu?clamp(1.25-mo/26,.35,1):0;const de=1-max(E.vt,E.vp);E.vr=de*clamp((n/10-.25)*1.5,0,1)*clamp(1.5-mo/34,0,1);E.vc=max(0,de-E.vr);m.sort((a,b)=>a.d-b.d);E.murs=m},
-  frame(dt){const E=this.env;if((E.t-=dt)<0){E.t=.28;this.sonde()}const k=1-exp(-5*dt);E.tunnel+=((E.vt||0)-E.tunnel)*k;E.piece+=((E.vp||0)-E.piece)*k;E.rue+=((E.vr||0)-E.rue)*k;E.champ+=((E.vc??1)-E.champ)*k;me.indoor=max(E.tunnel,E.piece);
-    if(!this.c)return;const c=this.c,L=c.listener,q=cam.position,y=this.y(),fx=-sin(y),fz=-cos(y);if(this.mode==='casque'){if(L.positionX){L.positionX.value=q.x;L.positionY.value=q.y;L.positionZ.value=q.z;L.forwardX.value=fx;L.forwardY.value=0;L.forwardZ.value=fz;L.upX.value=0;L.upY.value=1;L.upZ.value=0}else{L.setPosition(q.x,q.y,q.z);L.setOrientation(fx,0,fz,0,1,0)}}
-    this.rv.piece.g.gain.value=E.piece;this.rv.tunnel.g.gain.value=E.tunnel;this.rv.dehors.g.gain.value=E.champ*.55+E.rue;this.fil.frequency.value=lerp(18000,E.vt?380:950,me.indoor);this.vie(dt);
+  sonde() {
+    const o = cam.position.clone(),
+      E = this.env,
+      v = V(),
+      m = [];
+    let s = 0,
+      n = 0;
+    const h = [hitR.t, hitR.b, hitR.m, hitR.n.x, hitR.n.y, hitR.n.z];
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * 2 * PI + 0.2;
+      v.set(cos(a), 0.02, sin(a));
+      const d = castWorld(o, v, 46) ? hitR.t : 46;
+      s += min(d, 46);
+      if (d < 46) {
+        n++;
+        if (d > 3.5 && hitR.b) m.push({d, p: V(o.x + v.x * d, o.y, o.z + v.z * d)});
+      }
+    }
+    v.set(0, 1, 0);
+    const pl = castWorld(o, v, 7);
+    hitR.t = h[0];
+    hitR.b = h[1];
+    hitR.m = h[2];
+    hitR.n.set(h[3], h[4], h[5]);
+    const mo = s / 10,
+      tu = cur === MC && o.y < 0.4 && MC.dep(o.x, o.z) > 1.2 ? 1 : 0;
+    me.inT = pl ? 1 : 0;
+    E.vt = tu;
+    E.vp = pl && !tu ? clamp(1.25 - mo / 26, 0.35, 1) : 0;
+    const de = 1 - max(E.vt, E.vp);
+    E.vr = de * clamp((n / 10 - 0.25) * 1.5, 0, 1) * clamp(1.5 - mo / 34, 0, 1);
+    E.vc = max(0, de - E.vr);
+    m.sort((a, b) => a.d - b.d);
+    E.murs = m;
+  },
+  frame(dt) {
+    const E = this.env;
+    if ((E.t -= dt) < 0) {
+      E.t = 0.28;
+      this.sonde();
+    }
+    const k = 1 - exp(-5 * dt);
+    E.tunnel += ((E.vt || 0) - E.tunnel) * k;
+    E.piece += ((E.vp || 0) - E.piece) * k;
+    E.rue += ((E.vr || 0) - E.rue) * k;
+    E.champ += ((E.vc ?? 1) - E.champ) * k;
+    me.indoor = max(E.tunnel, E.piece);
+    if (!this.c) return;
+    const c = this.c,
+      L = c.listener,
+      q = cam.position,
+      y = this.y(),
+      fx = -sin(y),
+      fz = -cos(y);
+    if (this.mode === 'casque') {
+      if (L.positionX) {
+        L.positionX.value = q.x;
+        L.positionY.value = q.y;
+        L.positionZ.value = q.z;
+        L.forwardX.value = fx;
+        L.forwardY.value = 0;
+        L.forwardZ.value = fz;
+        L.upX.value = 0;
+        L.upY.value = 1;
+        L.upZ.value = 0;
+      } else {
+        L.setPosition(q.x, q.y, q.z);
+        L.setOrientation(fx, 0, fz, 0, 1, 0);
+      }
+    }
+    this.rv.piece.g.gain.value = E.piece;
+    this.rv.tunnel.g.gain.value = E.tunnel;
+    this.rv.dehors.g.gain.value = E.champ * 0.55 + E.rue;
+    this.fil.frequency.value = lerp(18000, E.vt ? 380 : 950, me.indoor);
+    this.vie(dt);
     // le cœur s'entend quand la vie est basse
-    if(state==='play'&&!me.dead&&me.hp<38&&(this.hb=(this.hb||0)-dt)<0){this.hb=lerp(.62,.95,me.hp/38);const t=c.currentTime,v=lerp(.5,.2,me.hp/38);for(const [u,g] of [[0,1],[.17,.7]]){this.tone(t+u,.13,v*g,62,38,'sine',this.mix);this.sub(t+u,v*g*.5,48,.12)}}},
+    if (state === 'play' && !me.dead && me.hp < 38 && (this.hb = (this.hb || 0) - dt) < 0) {
+      this.hb = lerp(0.62, 0.95, me.hp / 38);
+      const t = c.currentTime,
+        v = lerp(0.5, 0.2, me.hp / 38);
+      for (const [u, g] of [
+        [0, 1],
+        [0.17, 0.7]
+      ]) {
+        this.tone(t + u, 0.13, v * g, 62, 38, 'sine', this.mix);
+        this.sub(t + u, v * g * 0.5, 48, 0.12);
+      }
+    }
+  },
   /* boucle de bruit placée autour du joueur, pour le vent et le blé */
-  nappe(type,f,q,az){const c=this.c,s=c.createBufferSource(),b=c.createBiquadFilter(),g=this.G(0);s.buffer=this.nb;s.loop=true;s.playbackRate.value=rnd(.82,1.12);b.type=type;b.frequency.value=f;b.Q.value=q;s.connect(b);b.connect(g);s.start(0,random()*1.9);const o={b,g,az,n:[],place:()=>{for(const n of o.n)n.disconnect();o.n=[];try{g.disconnect()}catch(e){}const c=this.c;if(this.mode==='5.1'){const v=pan51(az),m=c.createChannelMerger(6);o.n.push(m);m.connect(this.fond);v.forEach((x,i)=>{if(x>.01){const h=this.G(x);g.connect(h);h.connect(m,0,i);o.n.push(h)}})}else{const p=c.createStereoPanner();p.pan.value=clamp(sin(az*deg)*1.1,-1,1);g.connect(p);p.connect(this.fond);o.n.push(p)}}};this.amb.push(o);return o},
-  ambiance(){this.amb=[];this.w=[-45,45,-135,135].map(a=>this.nappe('bandpass',330,.55,a));this.bl=[-60,60,180].map(a=>this.nappe('highpass',3100,.5,a));for(const a of this.amb)a.place();this.nx={o:2,f:9,c:40,g:4,m:1};this.tir=0},
+  nappe(type, f, q, az) {
+    const c = this.c,
+      s = c.createBufferSource(),
+      b = c.createBiquadFilter(),
+      g = this.G(0);
+    s.buffer = this.nb;
+    s.loop = true;
+    s.playbackRate.value = rnd(0.82, 1.12);
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    s.connect(b);
+    b.connect(g);
+    s.start(0, random() * 1.9);
+    const o = {
+      b,
+      g,
+      az,
+      n: [],
+      place: () => {
+        for (const n of o.n) n.disconnect();
+        o.n = [];
+        try {
+          g.disconnect();
+        } catch (e) {}
+        const c = this.c;
+        if (this.mode === '5.1') {
+          const v = pan51(az),
+            m = c.createChannelMerger(6);
+          o.n.push(m);
+          m.connect(this.fond);
+          v.forEach((x, i) => {
+            if (x > 0.01) {
+              const h = this.G(x);
+              g.connect(h);
+              h.connect(m, 0, i);
+              o.n.push(h);
+            }
+          });
+        } else {
+          const p = c.createStereoPanner();
+          p.pan.value = clamp(sin(az * deg) * 1.1, -1, 1);
+          g.connect(p);
+          p.connect(this.fond);
+          o.n.push(p);
+        }
+      }
+    };
+    this.amb.push(o);
+    return o;
+  },
+  ambiance() {
+    this.amb = [];
+    this.w = [-45, 45, -135, 135].map(a => this.nappe('bandpass', 330, 0.55, a));
+    this.bl = [-60, 60, 180].map(a => this.nappe('highpass', 3100, 0.5, a));
+    for (const a of this.amb) a.place();
+    this.nx = {o: 2, f: 9, c: 40, g: 4, m: 1};
+    this.tir = 0;
+  },
   // cloche de l'église : partiels inharmoniques, entendue de partout
-  cloche(n=3){if(!this.c||cur!==MC)return;for(let i=0;i<n;i++){const {o,t}=this.at(V(-10,15.5,-32),{k:.012,air:170,oc:0,rev:1.2,life:16000,g:.34}),T0=t+i*2.3;for(const [f,g,d] of [[.5,.5,7],[1,.8,5.5],[1.19,.55,4.2],[1.5,.35,3.4],[2,.6,3],[2.52,.22,1.9],[3.01,.16,1.4],[4.17,.1,.8]])this.tone(T0,d,g*.3,392*f*rnd(.999,1.001),0,'sine',o);this.noise(T0,.03,.5,'bandpass',2400,900,2,o)}},
+  cloche(n = 3) {
+    if (!this.c || cur !== MC) return;
+    for (let i = 0; i < n; i++) {
+      const {o, t} = this.at(V(-10, 15.5, -32), {k: 0.012, air: 170, oc: 0, rev: 1.2, life: 16000, g: 0.34}),
+        T0 = t + i * 2.3;
+      for (const [f, g, d] of [
+        [0.5, 0.5, 7],
+        [1, 0.8, 5.5],
+        [1.19, 0.55, 4.2],
+        [1.5, 0.35, 3.4],
+        [2, 0.6, 3],
+        [2.52, 0.22, 1.9],
+        [3.01, 0.16, 1.4],
+        [4.17, 0.1, 0.8]
+      ])
+        this.tone(T0, d, g * 0.3, 392 * f * rnd(0.999, 1.001), 0, 'sine', o);
+      this.noise(T0, 0.03, 0.5, 'bandpass', 2400, 900, 2, o);
+    }
+  },
   /* sons vivants : vent, blé, oiseaux, ferme, lac, moulin, feux, gouttes */
-  vie(dt){const c=this.c,t=c.currentTime,vl=cur===MC,q=cam.position,In=me.indoor,gu=.5+.5*sin(tm*.31)*sin(tm*.13+1.7)+.25*sin(tm*.77),ex=1-In*.6;
-    this.w.forEach((a,i)=>{const g=max(.12,gu+.22*sin(tm*.53+i*1.9));a.g.gain.value+=(g*(vl?.052:.045)*ex-a.g.gain.value)*min(1,dt*2);a.b.frequency.value=260+240*g});
-    let bd=0;if(vl&&q.y<9)for(let i=0;i<6;i++)if(MC.ble(q.x+cos(i*1.05)*7,q.z+sin(i*1.05)*7)>.5)bd+=1/6;if(vl&&MC.ble(q.x,q.z)>.5)bd=1;this.bl.forEach((a,i)=>{a.g.gain.value+=(bd*max(.1,gu+.3*sin(tm*.9+i*2.1))*.03*ex-a.g.gain.value)*min(1,dt*2)});
-    this.tir=max(0,this.tir-dt);const N=this.nx;
-    if((N.f-=dt)<0){N.f=rnd(.05,.16);let b=null,m=26;for(const s of smokes){const d=hypot(s.x-q.x,s.z-q.z);if(d<m){m=d;b=s}}if(b&&(cur!==MC)&&random()<.8){const {o}=this.at(b,{k:.14,now:1,rev:.2,life:600});this.noise(t,rnd(.008,.05),rnd(.05,.35),'bandpass',rnd(700,3800),0,2.2,o);if(random()<.25)this.noise(t,.35,.09,'lowpass',420,160,.7,o)}}
-    if(In>.6&&this.env.vt&&(N.g-=dt)<0){N.g=rnd(1.2,4.5);const a=rnd(6.3),{o}=this.at(V(q.x+cos(a)*rnd(2,7),q.y+.6,q.z+sin(a)*rnd(2,7)),{rev:2.4,oc:0});this.smp('goutte',o,t,.35,rnd(.8,1.3))}
-    if(!vl)return;
+  vie(dt) {
+    const c = this.c,
+      t = c.currentTime,
+      vl = cur === MC,
+      q = cam.position,
+      In = me.indoor,
+      gu = 0.5 + 0.5 * sin(tm * 0.31) * sin(tm * 0.13 + 1.7) + 0.25 * sin(tm * 0.77),
+      ex = 1 - In * 0.6;
+    this.w.forEach((a, i) => {
+      const g = max(0.12, gu + 0.22 * sin(tm * 0.53 + i * 1.9));
+      a.g.gain.value += (g * (vl ? 0.052 : 0.045) * ex - a.g.gain.value) * min(1, dt * 2);
+      a.b.frequency.value = 260 + 240 * g;
+    });
+    let bd = 0;
+    if (vl && q.y < 9) for (let i = 0; i < 6; i++) if (MC.ble(q.x + cos(i * 1.05) * 7, q.z + sin(i * 1.05) * 7) > 0.5) bd += 1 / 6;
+    if (vl && MC.ble(q.x, q.z) > 0.5) bd = 1;
+    this.bl.forEach((a, i) => {
+      a.g.gain.value += (bd * max(0.1, gu + 0.3 * sin(tm * 0.9 + i * 2.1)) * 0.03 * ex - a.g.gain.value) * min(1, dt * 2);
+    });
+    this.tir = max(0, this.tir - dt);
+    const N = this.nx;
+    if ((N.f -= dt) < 0) {
+      N.f = rnd(0.05, 0.16);
+      let b = null,
+        m = 26;
+      for (const s of smokes) {
+        const d = hypot(s.x - q.x, s.z - q.z);
+        if (d < m) {
+          m = d;
+          b = s;
+        }
+      }
+      if (b && cur !== MC && random() < 0.8) {
+        const {o} = this.at(b, {k: 0.14, now: 1, rev: 0.2, life: 600});
+        this.noise(t, rnd(0.008, 0.05), rnd(0.05, 0.35), 'bandpass', rnd(700, 3800), 0, 2.2, o);
+        if (random() < 0.25) this.noise(t, 0.35, 0.09, 'lowpass', 420, 160, 0.7, o);
+      }
+    }
+    if (In > 0.6 && this.env.vt && (N.g -= dt) < 0) {
+      N.g = rnd(1.2, 4.5);
+      const a = rnd(6.3),
+        {o} = this.at(V(q.x + cos(a) * rnd(2, 7), q.y + 0.6, q.z + sin(a) * rnd(2, 7)), {rev: 2.4, oc: 0});
+      this.smp('goutte', o, t, 0.35, rnd(0.8, 1.3));
+    }
+    if (!vl) return;
     // les oiseaux se taisent après des tirs proches
-    if((N.o-=dt)<0){N.o=rnd(2.2,7);if(this.tir<=0){const l=MC.tr[random()<.8?0:1],k=l.filter(a=>hypot(a[0]-q.x,a[1]-q.z)<70),a=k[floor(random()*k.length)];if(a){const {o,t:u}=this.at(V(a[0],H(a[0],a[1])+5*a[2],a[1]),{k:.045,air:110,rev:.8,oc:0,life:7000});this.smp('oiseau',o,u,rnd(.16,.34),rnd(.92,1.12))}}}
-    if((N.c-=dt)<0){N.c=rnd(7,20);const r=random(),[n,x,z]=r<.5?['poule',rnd(48,68),rnd(-66,-56)]:r<.82?['canard',rnd(-86,-58),rnd(56,74)]:['coq',55,-60],d=hypot(x-q.x,z-q.z);if(this.tir<=0&&d<(n==='coq'?170:75)){const {o,t:u}=this.at(V(x,1,z),{k:n==='coq'?.025:.06,air:120,rev:1.1,life:7000});this.smp(n,o,u,n==='coq'?.8:.4,rnd(.95,1.05))}}
-    if((N.m-=dt)<0){N.m=rnd(1.4,2.2);const dm=hypot(q.x+70,q.z+65),dl=MC.lac(q.x,q.z);if(dm<42){const {o,t:u}=this.at(V(-70,14.5,-61),{k:.05,oc:0,life:3000}),f=rnd(170,240);this.tone(u,rnd(.25,.5),.06,f,f*rnd(.8,1.25),'sawtooth',o);this.noise(u+.1,.5,.12,'bandpass',420,260,3,o)}
-      if(dl<1.6){const a=atan2(q.z-66,q.x+72),{o}=this.at(V(-72+cos(a)*30,WATER,66+sin(a)*22),{k:.08,now:1,rev:.3,oc:0,life:3000});this.noise(t,rnd(.5,.9),.16,'bandpass',rnd(500,900),rnd(280,420),.9,o);this.noise(t+.2,.4,.05,'highpass',2600,0,.6,o)}}},
+    if ((N.o -= dt) < 0) {
+      N.o = rnd(2.2, 7);
+      if (this.tir <= 0) {
+        const l = MC.tr[random() < 0.8 ? 0 : 1],
+          k = l.filter(a => hypot(a[0] - q.x, a[1] - q.z) < 70),
+          a = k[floor(random() * k.length)];
+        if (a) {
+          const {o, t: u} = this.at(V(a[0], H(a[0], a[1]) + 5 * a[2], a[1]), {k: 0.045, air: 110, rev: 0.8, oc: 0, life: 7000});
+          this.smp('oiseau', o, u, rnd(0.16, 0.34), rnd(0.92, 1.12));
+        }
+      }
+    }
+    if ((N.c -= dt) < 0) {
+      N.c = rnd(7, 20);
+      const r = random(),
+        [n, x, z] = r < 0.5 ? ['poule', rnd(48, 68), rnd(-66, -56)] : r < 0.82 ? ['canard', rnd(-86, -58), rnd(56, 74)] : ['coq', 55, -60],
+        d = hypot(x - q.x, z - q.z);
+      if (this.tir <= 0 && d < (n === 'coq' ? 170 : 75)) {
+        const {o, t: u} = this.at(V(x, 1, z), {k: n === 'coq' ? 0.025 : 0.06, air: 120, rev: 1.1, life: 7000});
+        this.smp(n, o, u, n === 'coq' ? 0.8 : 0.4, rnd(0.95, 1.05));
+      }
+    }
+    if ((N.m -= dt) < 0) {
+      N.m = rnd(1.4, 2.2);
+      const dm = hypot(q.x + 70, q.z + 65),
+        dl = MC.lac(q.x, q.z);
+      if (dm < 42) {
+        const {o, t: u} = this.at(V(-70, 14.5, -61), {k: 0.05, oc: 0, life: 3000}),
+          f = rnd(170, 240);
+        this.tone(u, rnd(0.25, 0.5), 0.06, f, f * rnd(0.8, 1.25), 'sawtooth', o);
+        this.noise(u + 0.1, 0.5, 0.12, 'bandpass', 420, 260, 3, o);
+      }
+      if (dl < 1.6) {
+        const a = atan2(q.z - 66, q.x + 72),
+          {o} = this.at(V(-72 + cos(a) * 30, WATER, 66 + sin(a) * 22), {k: 0.08, now: 1, rev: 0.3, oc: 0, life: 3000});
+        this.noise(t, rnd(0.5, 0.9), 0.16, 'bandpass', rnd(500, 900), rnd(280, 420), 0.9, o);
+        this.noise(t + 0.2, 0.4, 0.05, 'highpass', 2600, 0, 0.6, o);
+      }
+    }
+  },
   /* essai des enceintes, une par une */
-  essai(cb){if(!this.c)return;const t=this.c.currentTime+.1,L=[['Avant gauche',-30,0],['Centre',0,2],['Avant droite',30,1],['Arrière droite',110,5],['Arrière gauche',-110,4],['Caisson de basses',null,3]];L.forEach(([n,az],i)=>{const u=t+i*1.15;setTimeout(()=>cb(n),(u-this.c.currentTime)*1000);if(az===null){this.sub(u,1.1,48,.9);this.sub(u+.4,1.1,40,.6);return}const s=this.pan(),y=this.y()-az*deg,g=this.G(1);g.connect(s.i);s.set(az,0,6,V(cam.position.x-sin(y)*6,cam.position.y,cam.position.z-cos(y)*6));for(let k=0;k<3;k++){this.noise(u+k*.22,.12,.7,'bandpass',1400,900,.8,g);this.tone(u+k*.22,.12,.3,660,640,'triangle',g)}setTimeout(()=>s.off(),(i+3)*1150)});setTimeout(()=>cb(''),L.length*1150+400)}
+  essai(cb) {
+    if (!this.c) return;
+    const t = this.c.currentTime + 0.1,
+      L = [
+        ['Avant gauche', -30, 0],
+        ['Centre', 0, 2],
+        ['Avant droite', 30, 1],
+        ['Arrière droite', 110, 5],
+        ['Arrière gauche', -110, 4],
+        ['Caisson de basses', null, 3]
+      ];
+    L.forEach(([n, az], i) => {
+      const u = t + i * 1.15;
+      setTimeout(() => cb(n), (u - this.c.currentTime) * 1000);
+      if (az === null) {
+        this.sub(u, 1.1, 48, 0.9);
+        this.sub(u + 0.4, 1.1, 40, 0.6);
+        return;
+      }
+      const s = this.pan(),
+        y = this.y() - az * deg,
+        g = this.G(1);
+      g.connect(s.i);
+      s.set(az, 0, 6, V(cam.position.x - sin(y) * 6, cam.position.y, cam.position.z - cos(y) * 6));
+      for (let k = 0; k < 3; k++) {
+        this.noise(u + k * 0.22, 0.12, 0.7, 'bandpass', 1400, 900, 0.8, g);
+        this.tone(u + k * 0.22, 0.12, 0.3, 660, 640, 'triangle', g);
+      }
+      setTimeout(() => s.off(), (i + 3) * 1150);
+    });
+    setTimeout(() => cb(''), L.length * 1150 + 400);
+  }
 };

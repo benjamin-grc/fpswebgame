@@ -3,186 +3,450 @@ import {chromium} from 'playwright';
 import {readFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {DUEL} from './duel.mjs';
-const root = new URL('..', import.meta.url), rd = p => readFileSync(new URL(p, root), 'utf8');
-const html = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width"><style>[hidden]{display:none!important}body{margin:0}</style></head><body>' + rd('dist/index.html') + '</body></html>';
+const root = new URL('..', import.meta.url),
+  rd = p => readFileSync(new URL(p, root), 'utf8');
+const html =
+  '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width"><style>[hidden]{display:none!important}body{margin:0}</style></head><body>' +
+  rd('dist/index.html') +
+  '</body></html>';
 const out = new URL('tests/captures/', root);
 mkdirSync(out, {recursive: true});
-const b = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-const pg = await b.newPage({viewport: {width: 1120, height: 630}}), errs = [];
+const b = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+});
+const pg = await b.newPage({viewport: {width: 1120, height: 630}}),
+  errs = [];
 pg.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
 pg.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errs.push(m.text().slice(0, 400)));
-await pg.route('**/*', r => {const u = r.request().url();
-  if (u.includes('three@')) return r.fulfill({body: rd('node_modules/three/' + u.split('three@0.147.0/')[1]), contentType: 'text/javascript'});
+await pg.route('**/*', r => {
+  const u = r.request().url();
+  if (u.includes('three@'))
+    return r.fulfill({body: rd('node_modules/three/' + u.split('three@0.147.0/')[1]), contentType: 'text/javascript'});
   if (u === 'http://jeu.test/') return r.fulfill({body: html, contentType: 'text/html'});
-  return r.abort()});
+  return r.abort();
+});
 await pg.addInitScript('window.requestAnimationFrame=()=>1'); // on avance le temps à la main
 await pg.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'});
-const t0 = Date.now(); await pg.waitForFunction('window.__g'); console.log('chargement (ms, processeur seul) :', await pg.evaluate('Math.round(performance.now())')); await pg.waitForFunction('window.__g.SV');
-const run = (n, js = '') => pg.evaluate(([n, js]) => {const g = window.__g, f = new Function('g', js); f(g); for (let i = 0; i < n; i++) g.step(1 / 60); g.draw()}, [n, js]);
+const t0 = Date.now();
+await pg.waitForFunction('window.__g');
+console.log('chargement (ms, processeur seul) :', await pg.evaluate('Math.round(performance.now())'));
+await pg.waitForFunction('window.__g.SV');
+const run = (n, js = '') =>
+  pg.evaluate(
+    ([n, js]) => {
+      const g = window.__g,
+        f = new Function('g', js);
+      f(g);
+      for (let i = 0; i < n; i++) g.step(1 / 60);
+      g.draw();
+    },
+    [n, js]
+  );
 const snap = n => pg.screenshot({path: new URL(n + '.png', out).pathname, timeout: 90000});
-const ev = js => pg.evaluate(js), go = m => ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
+const ev = js => pg.evaluate(js),
+  go = m => ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
 
-await run(30); await snap('01-menu');
+await run(30);
+await snap('01-menu');
 // stand de tir : toutes les armes tirent et rechargent
 await go('range');
 for (let i = 0; i < 11; i++) {
   await run(90, `g.swap(${i})`);
   const a = await ev('__g.me.am[__g.me.wi].m');
-  await snap(`02-arme${i + 1}`); await run(5, 'g.inp.fire=true;g.inp.q=.14');
+  await snap(`02-arme${i + 1}`);
+  await run(5, 'g.inp.fire=true;g.inp.q=.14');
   await run(20, 'g.inp.fire=false');
-  assert.ok(await ev('__g.me.am[__g.me.wi].m') < a, `arme ${i + 1} ne tire pas`);
-  {await run(75, 'g.inp.ads=true'); await snap(`03-visee${i + 1}`); await run(30, 'g.inp.ads=false')}
-  await run(60, "g.press('KeyR')"); await snap(`04-recharge${i + 1}`); await run(360);
-  assert.equal(await ev('__g.me.am[__g.me.wi].m'), await ev('__g.W[__g.me.wi].mag+(__g.W[__g.me.wi].nc?0:1)'), `arme ${i + 1} ne recharge pas`);
+  assert.ok((await ev('__g.me.am[__g.me.wi].m')) < a, `arme ${i + 1} ne tire pas`);
+  {
+    await run(75, 'g.inp.ads=true');
+    await snap(`03-visee${i + 1}`);
+    await run(30, 'g.inp.ads=false');
+  }
+  await run(60, "g.press('KeyR')");
+  await snap(`04-recharge${i + 1}`);
+  await run(360);
+  assert.equal(
+    await ev('__g.me.am[__g.me.wi].m'),
+    await ev('__g.W[__g.me.wi].mag+(__g.W[__g.me.wi].nc?0:1)'),
+    `arme ${i + 1} ne recharge pas`
+  );
 }
 // signature de chaque arme : montée, dérive, temps de retour, délai de visée
 const sig = [];
 for (let i = 0; i < 11; i++) {
-  await go('range'); await run(100, `g.swap(${i})`);
-  sig.push(await ev(`(()=>{const g=__g,w=g.W[g.me.wi];let v=0,m=0,l=0,r=0;g.inp.ads=true;while(g.me.ads<1&&v<200){g.step(1/60);v++}for(let i=0;i<60;i++){if(i<(w.auto?45:1)){g.inp.fire=true;if(!i)g.inp.q=.14}else g.inp.fire=false;g.step(1/60);m=Math.max(m,g.gun.x.x);l=Math.max(l,Math.abs(g.gun.y.x))}while((Math.abs(g.gun.x.x)>.0035)&&r<200){g.step(1/60);r++}g.inp.ads=false;return {arme:w.name,'montée °':+(m*57.3).toFixed(1),'dérive °':+(l*57.3).toFixed(1),'visée ms':Math.round(v/.06)}})()`));
+  await go('range');
+  await run(100, `g.swap(${i})`);
+  sig.push(
+    await ev(
+      `(()=>{const g=__g,w=g.W[g.me.wi];let v=0,m=0,l=0,r=0;g.inp.ads=true;while(g.me.ads<1&&v<200){g.step(1/60);v++}for(let i=0;i<60;i++){if(i<(w.auto?45:1)){g.inp.fire=true;if(!i)g.inp.q=.14}else g.inp.fire=false;g.step(1/60);m=Math.max(m,g.gun.x.x);l=Math.max(l,Math.abs(g.gun.y.x))}while((Math.abs(g.gun.x.x)>.0035)&&r<200){g.step(1/60);r++}g.inp.ads=false;return {arme:w.name,'montée °':+(m*57.3).toFixed(1),'dérive °':+(l*57.3).toFixed(1),'visée ms':Math.round(v/.06)}})()`
+    )
+  );
 }
-console.table(sig); assert.equal(new Set(sig.map(s => s['montée °'] + '/' + s['visée ms'])).size, 11, 'deux armes se ressemblent');
+console.table(sig);
+assert.equal(new Set(sig.map(s => s['montée °'] + '/' + s['visée ms'])).size, 11, 'deux armes se ressemblent');
 // tir réaliste : la rafale monte puis revient, le point visé tombe juste à la distance de réglage
-await go('range'); await run(50);
-await run(60, 'g.inp.ads=true'); await snap('09-visee-reel');
-const rise = await ev(`(()=>{const g=__g;g.inp.fire=true;let m=0;const l=[];for(let i=0;i<60;i++){g.step(1/60);l.push(+(g.gun.x.x*57.3).toFixed(2));m=Math.max(m,g.gun.x.x)}g.draw();return {m:m*57.3,l:l.filter((_,i)=>i%6===0),p:g.me.pitch*57.3}})()`); console.log('recul en degrés', JSON.stringify(rise)); await snap('10-rafale');
-assert.ok(rise.m > .8 && rise.m < 9, 'recul hors plage');
-await run(60, 'g.inp.fire=false'); assert.ok(await ev('Math.abs(__g.gun.x.x)<.006'), 'arme pas revenue');
-await run(80, "g.inp.ads=false;g.press('KeyT')"); await snap('11-chargeur');
-await run(40, 'const b=g.blds[0];g.me.p.set(b.x,0,b.z);g.me.yaw=0;g.me.pitch=0'); await run(25, 'g.me.p.z-=2.2'); console.log('mur', await ev('__g.gun.col.toFixed(2)'), 'toit', await ev('__g.me.indoor.toFixed(2)')); await snap('12-mur');
-await go('range'); await run(50, 'g.me.p.z=83'); await run(70, "g.press('Digit1');g.inp.ads=true");
-const just = await ev(`(()=>{const g=__g,m=g.me,b=g.bots[9];let n=0;for(let i=0;i<8;i++){b.hp=1e4;g.gun.arm=1;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`);
+await go('range');
+await run(50);
+await run(60, 'g.inp.ads=true');
+await snap('09-visee-reel');
+const rise = await ev(
+  `(()=>{const g=__g;g.inp.fire=true;let m=0;const l=[];for(let i=0;i<60;i++){g.step(1/60);l.push(+(g.gun.x.x*57.3).toFixed(2));m=Math.max(m,g.gun.x.x)}g.draw();return {m:m*57.3,l:l.filter((_,i)=>i%6===0),p:g.me.pitch*57.3}})()`
+);
+console.log('recul en degrés', JSON.stringify(rise));
+await snap('10-rafale');
+assert.ok(rise.m > 0.8 && rise.m < 9, 'recul hors plage');
+await run(60, 'g.inp.fire=false');
+assert.ok(await ev('Math.abs(__g.gun.x.x)<.006'), 'arme pas revenue');
+await run(80, "g.inp.ads=false;g.press('KeyT')");
+await snap('11-chargeur');
+await run(40, 'const b=g.blds[0];g.me.p.set(b.x,0,b.z);g.me.yaw=0;g.me.pitch=0');
+await run(25, 'g.me.p.z-=2.2');
+console.log('mur', await ev('__g.gun.col.toFixed(2)'), 'toit', await ev('__g.me.indoor.toFixed(2)'));
+await snap('12-mur');
+await go('range');
+await run(50, 'g.me.p.z=83');
+await run(70, "g.press('Digit1');g.inp.ads=true");
+const just = await ev(
+  `(()=>{const g=__g,m=g.me,b=g.bots[9];let n=0;for(let i=0;i<8;i++){b.hp=1e4;g.gun.arm=1;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`
+);
 // parallaxe : un coup de souris sépare le cran du guidon, ça se recale tout seul, et le canon pointe toujours au même endroit
-const para = await ev(`(()=>{const g=__g,m=g.me,w=g.W[m.wi].g,P=new THREE.Vector3(),f=z=>{P.set(0,w.sy,z).applyMatrix4(w.matrixWorld);return P.x/-P.z},d=()=>{w.updateMatrixWorld(true);return Math.abs(f(0)-f(-.6))*738};g.gun.po=0;for(let i=0;i<150;i++){g.gun.arm=1;g.step(1/60)}const pose=d();for(let i=0;i<8;i++){g.look(24,0);g.step(1/60)}const bouge=d(),x=g.oeil.x.x;w.updateMatrixWorld(true);const a=f(-60);w.position.x-=x;w.updateMatrixWorld(true);const loin=Math.abs(a-f(-60))*738;w.position.x+=x;for(let i=0;i<150;i++){g.gun.arm=1;g.step(1/60)}return{pose:+pose.toFixed(1),bouge:+bouge.toFixed(1),apres:+d().toFixed(1),loin:+loin.toFixed(2)}})()`);
-console.log('parallaxe (pixels)', JSON.stringify(para)); assert.ok(para.bouge > para.pose + 4 && para.apres < 5 && para.loin < .3, 'parallaxe fausse');
-console.log('justesse à 47 m :', just, '/ 8'); assert.ok(just >= 6, 'la visée ne tombe pas juste');
+const para = await ev(
+  `(()=>{const g=__g,m=g.me,w=g.W[m.wi].g,P=new THREE.Vector3(),f=z=>{P.set(0,w.sy,z).applyMatrix4(w.matrixWorld);return P.x/-P.z},d=()=>{w.updateMatrixWorld(true);return Math.abs(f(0)-f(-.6))*738};g.gun.po=0;for(let i=0;i<150;i++){g.gun.arm=1;g.step(1/60)}const pose=d();for(let i=0;i<8;i++){g.look(24,0);g.step(1/60)}const bouge=d(),x=g.oeil.x.x;w.updateMatrixWorld(true);const a=f(-60);w.position.x-=x;w.updateMatrixWorld(true);const loin=Math.abs(a-f(-60))*738;w.position.x+=x;for(let i=0;i<150;i++){g.gun.arm=1;g.step(1/60)}return{pose:+pose.toFixed(1),bouge:+bouge.toFixed(1),apres:+d().toFixed(1),loin:+loin.toFixed(2)}})()`
+);
+console.log('parallaxe (pixels)', JSON.stringify(para));
+assert.ok(para.bouge > para.pose + 4 && para.apres < 5 && para.loin < 0.3, 'parallaxe fausse');
+console.log('justesse à 47 m :', just, '/ 8');
+assert.ok(just >= 6, 'la visée ne tombe pas juste');
 // impacts : l'acier sonne, l'ennemi encaisse puis tombe, le mur cède
 const aim = `const at=(x,y,z)=>{g.gun.po=0;g.gun.arm=1;const c=g.cam.position;m.yaw=Math.atan2(-(x-c.x),-(z-c.z));m.pitch=Math.atan2(y-c.y,Math.hypot(x-c.x,z-c.z))};const shot=n=>{g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let i=0;i<n;i++)g.step(1/60)}`;
-await go('range'); await run(60, "g.inp.ads=true"); await run(30);
-assert.ok(await ev(`(()=>{const g=__g,m=g.me;${aim};const p=g.plates[2];at(p.x,p.y,p.z);shot(12);g.draw();return p.f>0||Math.abs(p.s.x)>.01})()`), 'acier muet'); await snap('13-acier');
-for (const [n, dy, nm] of [[6, 1.2, 'corps'], [6, 1.66, 'tete']]) {
-  await ev(`(()=>{const g=__g,m=g.me;${aim};const b=g.bots[${n}];g.runT=b;b.hp=30;b.b.rotation.set(0,0,0);at(b.p.x,b.p.y+${dy},b.p.z);shot(6);g.draw()})()`); await snap('14-' + nm + '-a');
+await go('range');
+await run(60, 'g.inp.ads=true');
+await run(30);
+assert.ok(
+  await ev(`(()=>{const g=__g,m=g.me;${aim};const p=g.plates[2];at(p.x,p.y,p.z);shot(12);g.draw();return p.f>0||Math.abs(p.s.x)>.01})()`),
+  'acier muet'
+);
+await snap('13-acier');
+for (const [n, dy, nm] of [
+  [6, 1.2, 'corps'],
+  [6, 1.66, 'tete']
+]) {
+  await ev(
+    `(()=>{const g=__g,m=g.me;${aim};const b=g.bots[${n}];g.runT=b;b.hp=30;b.b.rotation.set(0,0,0);at(b.p.x,b.p.y+${dy},b.p.z);shot(6);g.draw()})()`
+  );
+  await snap('14-' + nm + '-a');
   assert.ok(await ev('__g.runT.dead'), 'cible ' + nm + ' encore debout');
-  await run(9); await snap('14-' + nm + '-b'); await run(26); await snap('14-' + nm + '-c'); await run(140);
+  await run(9);
+  await snap('14-' + nm + '-b');
+  await run(26);
+  await snap('14-' + nm + '-c');
+  await run(140);
 }
 // conquête : la partie avance
-await go('conquest'); await run(1800);
+await go('conquest');
+await run(1800);
 assert.ok(await ev('__g.flags.some(f=>f.own)'), 'aucun drapeau pris');
 // loot : départ sans arme, ramassage, soin, blindage
-await go('loot'); await run(2);
+await go('loot');
+await run(2);
 assert.equal(await ev('__g.W[__g.me.wi].melee'), 1);
 const st = await ev('({w:__g.items.filter(i=>i.k==="w").length,all:__g.items.length,b:__g.bots.filter(b=>!b.dead).length})');
-console.log('butin', st); assert.ok(st.w > 25); assert.equal(st.b, 14);
-await run(3, 'const m=g.me;g.safe=g.bots.map(b=>b.off);const i=g.items.find(i=>i.k==="w"&&!i.roof&&i.i===0)||g.items.find(i=>i.k==="w"&&!i.roof);m.p.set(i.x,i.y,i.z+1.6);m.yaw=0;m.pitch=-.35');
-await run(1, 'g.me.hp=100'); await snap('04-butin');
-await run(60, "g.grab()"); assert.ok(await ev('__g.me.inv[0]>=0&&__g.me.wi===__g.me.inv[0]'), 'arme non prise');
-await run(140, 'g.me.hp=40;g.me.med=1;g.heal()'); await snap('05-equipe');
+console.log('butin', st);
+assert.ok(st.w > 25);
+assert.equal(st.b, 14);
+await run(
+  3,
+  'const m=g.me;g.safe=g.bots.map(b=>b.off);const i=g.items.find(i=>i.k==="w"&&!i.roof&&i.i===0)||g.items.find(i=>i.k==="w"&&!i.roof);m.p.set(i.x,i.y,i.z+1.6);m.yaw=0;m.pitch=-.35'
+);
+await run(1, 'g.me.hp=100');
+await snap('04-butin');
+await run(60, 'g.grab()');
+assert.ok(await ev('__g.me.inv[0]>=0&&__g.me.wi===__g.me.inv[0]'), 'arme non prise');
+await run(140, 'g.me.hp=40;g.me.med=1;g.heal()');
+await snap('05-equipe');
 assert.ok(await ev('__g.me.hp>=60||__g.me.lastHit<3'), 'soin sans effet');
 // accessoires : au butin tout est nu, on ramasse, on monte, on range, on jette
-{await go('loot'); await run(2, 'for(const b of g.bots)b.off=1');
-const nu = await ev(`(()=>{const g=__g,m=g.me;return{att:m.att.every(a=>!Object.keys(a).length),vis:g.W.every(w=>w.melee||!w.scope&&w.g.fer.visible),sac:m.sac.length,x:g.items.filter(i=>i.k==='x').length,eq:g.items.filter(i=>i.k==='w'&&Object.keys(i.att).length).length}})()`);
-console.log('butin', JSON.stringify(nu)); assert.ok(nu.att && nu.vis && nu.sac === 0 && nu.x > 25 && nu.eq > 2, 'armes pas nues');
-await run(40, `const m=g.me;for(const i of [...g.items]){i.x+=400}m.p.set(0,0,30);m.inv=[0,-1];m.wi=0;m.am[0]={m:30,r:60};window.pose_=(id,o)=>g.addX(id,m.p.x-Math.sin(m.yaw)*.9,m.p.z-Math.cos(m.yaw)*.9,o)`);
-for (const id of ['x3', 'vert', 'lrouge', 'x6', 'sil', 'grand', 'bipied']) {await run(3, `pose_('${id}',{y:g.me.p.y})`); await run(3, "g.press('KeyE')")}
-const pris = await ev('JSON.stringify([__g.me.att[0],__g.me.sac.map(o=>o.id),__g.W[0].mag,__g.W[0].scope,__g.W[0].g.fer.visible])');
-console.log('ramassé', pris); assert.equal(pris, JSON.stringify([{vis: 'x3', poi: 'vert', las: 'lrouge', bou: 'sil', cha: 'grand'}, ['x6', 'bipied'], 45, 1, false]));
-// inventaire : Tab l'ouvre sans mettre en pause ; glisser, cliquer, jeter
-await pg.keyboard.press('Tab'); await run(5); assert.equal(await ev('__g.sacO+__g.state'), 'trueplay', 'sac fermé'); await snap('26-inventaire');
-const au = s => pg.evaluate(s => {const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]}, s);
-const glisse = async (a, b) => {const p = await au(a), q = await au(b); await pg.mouse.move(...p); await pg.mouse.down(); await pg.mouse.move(p[0] + 12, p[1] + 8); await pg.mouse.move(...q, {steps: 4}); await pg.mouse.up()};
-const etat = () => ev('JSON.stringify([__g.me.att[0],__g.me.sac.map(o=>o.id+o.x+o.y).sort()])');
-await glisse('#sGrille [aria-label="Lunette ×6"]', '.em[data-i="0"][data-s="vis"]');
-assert.equal(await etat(), JSON.stringify([{vis: 'x6', poi: 'vert', las: 'lrouge', bou: 'sil', cha: 'grand'}, ['bipied20', 'x300']]), 'échange de viseur');
-await glisse('#sGrille [aria-label="Lunette ×3"]', '#sGrille .ca:nth-of-type(21)'); console.log('rangé', await etat());
-await glisse('.em[data-s="las"] .obj', '#sSol'); assert.ok(await ev("!__g.me.att[0].las&&__g.items.some(i=>i.k==='x'&&i.id==='lrouge')"), 'laser pas jeté');
-await run(30); const p = await au('#sSol [aria-label="Laser rouge"]'); await pg.mouse.click(...p); assert.equal(await ev('__g.me.att[0].las'), 'lrouge', 'un clic monte');
-await pg.mouse.click(...await au('.em[data-s="poi"] .obj')); assert.ok(await ev("!__g.me.att[0].poi&&__g.me.sac.some(o=>o.id==='vert')"), 'un clic démonte');
-await pg.keyboard.press('Tab'); assert.equal(await ev('__g.sacO+__g.state'), 'falseplay');
-// arme posée puis reprise : ses accessoires la suivent
-await pg.keyboard.press('Tab'); await pg.mouse.click(...await au('[data-poser="0"]')); await run(5);
-assert.ok(await ev("__g.me.inv[0]===-1&&__g.W[0].mag===30&&__g.items.some(i=>i.k==='w'&&i.i===0&&i.att.vis==='x6')"), 'arme pas posée'); await pg.keyboard.press('Escape');
-await run(40, "const m=g.me,i=g.items.find(i=>i.k==='w'&&i.att.vis==='x6');m.yaw=Math.atan2(-(i.x-m.p.x),-(i.z-m.p.z))"); await run(60, "g.press('KeyE')");
-assert.equal(await ev('__g.me.att[0].vis+__g.me.wi+__g.me.am[0].m'), 'x6030', 'arme reprise sans ses accessoires');}
+{
+  await go('loot');
+  await run(2, 'for(const b of g.bots)b.off=1');
+  const nu = await ev(
+    `(()=>{const g=__g,m=g.me;return{att:m.att.every(a=>!Object.keys(a).length),vis:g.W.every(w=>w.melee||!w.scope&&w.g.fer.visible),sac:m.sac.length,x:g.items.filter(i=>i.k==='x').length,eq:g.items.filter(i=>i.k==='w'&&Object.keys(i.att).length).length}})()`
+  );
+  console.log('butin', JSON.stringify(nu));
+  assert.ok(nu.att && nu.vis && nu.sac === 0 && nu.x > 25 && nu.eq > 2, 'armes pas nues');
+  await run(
+    40,
+    `const m=g.me;for(const i of [...g.items]){i.x+=400}m.p.set(0,0,30);m.inv=[0,-1];m.wi=0;m.am[0]={m:30,r:60};window.pose_=(id,o)=>g.addX(id,m.p.x-Math.sin(m.yaw)*.9,m.p.z-Math.cos(m.yaw)*.9,o)`
+  );
+  for (const id of ['x3', 'vert', 'lrouge', 'x6', 'sil', 'grand', 'bipied']) {
+    await run(3, `pose_('${id}',{y:g.me.p.y})`);
+    await run(3, "g.press('KeyE')");
+  }
+  const pris = await ev('JSON.stringify([__g.me.att[0],__g.me.sac.map(o=>o.id),__g.W[0].mag,__g.W[0].scope,__g.W[0].g.fer.visible])');
+  console.log('ramassé', pris);
+  assert.equal(pris, JSON.stringify([{vis: 'x3', poi: 'vert', las: 'lrouge', bou: 'sil', cha: 'grand'}, ['x6', 'bipied'], 45, 1, false]));
+  // inventaire : Tab l'ouvre sans mettre en pause ; glisser, cliquer, jeter
+  await pg.keyboard.press('Tab');
+  await run(5);
+  assert.equal(await ev('__g.sacO+__g.state'), 'trueplay', 'sac fermé');
+  await snap('26-inventaire');
+  const au = s =>
+    pg.evaluate(s => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    }, s);
+  const glisse = async (a, b) => {
+    const p = await au(a),
+      q = await au(b);
+    await pg.mouse.move(...p);
+    await pg.mouse.down();
+    await pg.mouse.move(p[0] + 12, p[1] + 8);
+    await pg.mouse.move(...q, {steps: 4});
+    await pg.mouse.up();
+  };
+  const etat = () => ev('JSON.stringify([__g.me.att[0],__g.me.sac.map(o=>o.id+o.x+o.y).sort()])');
+  await glisse('#sGrille [aria-label="Lunette ×6"]', '.em[data-i="0"][data-s="vis"]');
+  assert.equal(
+    await etat(),
+    JSON.stringify([{vis: 'x6', poi: 'vert', las: 'lrouge', bou: 'sil', cha: 'grand'}, ['bipied20', 'x300']]),
+    'échange de viseur'
+  );
+  await glisse('#sGrille [aria-label="Lunette ×3"]', '#sGrille .ca:nth-of-type(21)');
+  console.log('rangé', await etat());
+  await glisse('.em[data-s="las"] .obj', '#sSol');
+  assert.ok(await ev("!__g.me.att[0].las&&__g.items.some(i=>i.k==='x'&&i.id==='lrouge')"), 'laser pas jeté');
+  await run(30);
+  const p = await au('#sSol [aria-label="Laser rouge"]');
+  await pg.mouse.click(...p);
+  assert.equal(await ev('__g.me.att[0].las'), 'lrouge', 'un clic monte');
+  await pg.mouse.click(...(await au('.em[data-s="poi"] .obj')));
+  assert.ok(await ev("!__g.me.att[0].poi&&__g.me.sac.some(o=>o.id==='vert')"), 'un clic démonte');
+  await pg.keyboard.press('Tab');
+  assert.equal(await ev('__g.sacO+__g.state'), 'falseplay');
+  // arme posée puis reprise : ses accessoires la suivent
+  await pg.keyboard.press('Tab');
+  await pg.mouse.click(...(await au('[data-poser="0"]')));
+  await run(5);
+  assert.ok(await ev("__g.me.inv[0]===-1&&__g.W[0].mag===30&&__g.items.some(i=>i.k==='w'&&i.i===0&&i.att.vis==='x6')"), 'arme pas posée');
+  await pg.keyboard.press('Escape');
+  await run(40, "const m=g.me,i=g.items.find(i=>i.k==='w'&&i.att.vis==='x6');m.yaw=Math.atan2(-(i.x-m.p.x),-(i.z-m.p.z))");
+  await run(60, "g.press('KeyE')");
+  assert.equal(await ev('__g.me.att[0].vis+__g.me.wi+__g.me.am[0].m'), 'x6030', 'arme reprise sans ses accessoires');
+}
 // effets : laser au jugé, poignée contre le recul, visée rapide, silencieux
-{await go('range'); const m = await ev(`(()=>{const g=__g,m=g.me,o={};const mes=at=>{g.monter(0,at);m.att[0]=at;m.wi=0;m.am[0]={m:30,r:90};g.inp.ads=false;const r={};for(let k=0;k<120;k++){m.sw=0;g.step(1/60)}
+{
+  await go('range');
+  const m =
+    await ev(`(()=>{const g=__g,m=g.me,o={};const mes=at=>{g.monter(0,at);m.att[0]=at;m.wi=0;m.am[0]={m:30,r:90};g.inp.ads=false;const r={};for(let k=0;k<120;k++){m.sw=0;g.step(1/60)}
  const l=[];for(let k=0;k<600;k++){g.step(1/60);g.W[0].g.updateMatrixWorld(true);const d=g.ligne(g.W[0],0).d;l.push([Math.atan2(d.x,-d.z)+m.yaw,d.y-m.pitch])}const moy=j=>l.reduce((a,q)=>a+q[j],0)/l.length,a=moy(0),b=moy(1);r.juge=+(Math.sqrt(l.reduce((s,q)=>s+(q[0]-a)**2+(q[1]-b)**2,0)/l.length)*57.3).toFixed(2);
  let v=0;g.inp.ads=true;while(m.ads<1&&v<200){g.step(1/60);v++}r.vise=v;for(let k=0;k<60;k++)g.step(1/60);let h=0;for(let t=0;t<12;t++){m.am[0].m=30;m.tp=m.ty=m.pitch=0;let q=0;const z=g.gun.x.x;g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<70;k++){g.step(1/60);q=Math.max(q,g.gun.x.x-z)}h+=q/12}r.recul=+(h*57.3).toFixed(2);return r};
  o.nu=mes({});o.laser=mes({las:'lvert'});o.vert=mes({poi:'vert'});o.incl=mes({poi:'incl'});o.x6=mes({vis:'x6'});return o})()`);
-console.table(m); assert.ok(m.laser.juge < m.nu.juge * .65 && m.vert.recul < m.nu.recul * .9 && m.incl.vise < m.nu.vise && m.x6.vise > m.nu.vise, 'effets des accessoires');}
+  console.table(m);
+  assert.ok(
+    m.laser.juge < m.nu.juge * 0.65 && m.vert.recul < m.nu.recul * 0.9 && m.incl.vise < m.nu.vise && m.x6.vise > m.nu.vise,
+    'effets des accessoires'
+  );
+}
 // manette et stand de tir : la réserve donne tout
-{await go('range'); await run(20); await pg.keyboard.press('KeyI'); assert.ok(await ev("document.querySelectorAll('#sSol .obj').length===Object.keys(__g.PIECES).length"), 'réserve incomplète'); await snap('27-reserve');
-await pg.click('#sSol [aria-label="Lunette variable ×2 à ×5"]'); assert.equal(await ev('__g.me.att[__g.me.wi].vis+__g.W[__g.me.wi].zoom'), 'vari2.2'); await pg.keyboard.press('Escape'); await run(2, "g.press('KeyB')"); assert.equal(await ev('__g.W[__g.me.wi].zoom'), 5); assert.equal(await ev('__g.state'), 'play');}
+{
+  await go('range');
+  await run(20);
+  await pg.keyboard.press('KeyI');
+  assert.ok(await ev("document.querySelectorAll('#sSol .obj').length===Object.keys(__g.PIECES).length"), 'réserve incomplète');
+  await snap('27-reserve');
+  await pg.click('#sSol [aria-label="Lunette variable ×2 à ×5"]');
+  assert.equal(await ev('__g.me.att[__g.me.wi].vis+__g.W[__g.me.wi].zoom'), 'vari2.2');
+  await pg.keyboard.press('Escape');
+  await run(2, "g.press('KeyB')");
+  assert.equal(await ev('__g.W[__g.me.wi].zoom'), 5);
+  assert.equal(await ev('__g.state'), 'play');
+}
 
 // le sac à la manette : pavé tactile, croix, Croix pour monter, Rond pour refermer
-{await ev(`(()=>{const B=Array.from({length:18},()=>({pressed:false,value:0}));window.P={connected:true,mapping:'standard',id:'DualSense Wireless Controller (054c 0ce6)',axes:[0,0,0,0],buttons:B};navigator.getGamepads=()=>[P];window.ap=(i,n=2)=>{P.buttons[i]={pressed:true,value:1};__g.pads(1/60);__g.step(1/60);P.buttons[i]={pressed:false,value:0};for(let k=0;k<n;k++){__g.pads(1/60);__g.step(1/60)}}})()`);
-await go('range'); await run(5); await ev('ap(17)'); assert.ok(await ev('__g.sacO'), 'pavé tactile'); const f0 = await ev("document.activeElement.getAttribute('aria-label')");
-await ev('ap(15);ap(15);ap(13)'); const f1 = await ev("document.activeElement.getAttribute('aria-label')"); console.log('manette dans le sac :', f0, '→', f1); assert.notEqual(f0, f1);
-await ev(`document.querySelector('#sSol [aria-label="Poignée inclinée"]').focus();ap(0)`); assert.equal(await ev('__g.me.att[__g.me.wi].poi'), 'incl', 'Croix ne monte pas');
-await ev('ap(1)'); assert.equal(await ev('__g.sacO+__g.state'), 'falseplay', 'Rond ne referme pas'); await ev('navigator.getGamepads=()=>[];__g.pads(1/60)');}
+{
+  await ev(
+    `(()=>{const B=Array.from({length:18},()=>({pressed:false,value:0}));window.P={connected:true,mapping:'standard',id:'DualSense Wireless Controller (054c 0ce6)',axes:[0,0,0,0],buttons:B};navigator.getGamepads=()=>[P];window.ap=(i,n=2)=>{P.buttons[i]={pressed:true,value:1};__g.pads(1/60);__g.step(1/60);P.buttons[i]={pressed:false,value:0};for(let k=0;k<n;k++){__g.pads(1/60);__g.step(1/60)}}})()`
+  );
+  await go('range');
+  await run(5);
+  await ev('ap(17)');
+  assert.ok(await ev('__g.sacO'), 'pavé tactile');
+  const f0 = await ev("document.activeElement.getAttribute('aria-label')");
+  await ev('ap(15);ap(15);ap(13)');
+  const f1 = await ev("document.activeElement.getAttribute('aria-label')");
+  console.log('manette dans le sac :', f0, '→', f1);
+  assert.notEqual(f0, f1);
+  await ev(`document.querySelector('#sSol [aria-label="Poignée inclinée"]').focus();ap(0)`);
+  assert.equal(await ev('__g.me.att[__g.me.wi].poi'), 'incl', 'Croix ne monte pas');
+  await ev('ap(1)');
+  assert.equal(await ev('__g.sacO+__g.state'), 'falseplay', 'Rond ne referme pas');
+  await ev('navigator.getGamepads=()=>[];__g.pads(1/60)');
+}
 // manette simulée : menu, sticks, gâchettes, vibrations, aide à la visée
-await ev(`(()=>{const B=Array.from({length:18},()=>({pressed:false,value:0}));window.P={connected:true,mapping:'standard',id:'DualSense Wireless Controller (054c 0ce6)',axes:[0,0,0,0],buttons:B,vibrationActuator:{n:0,playEffect(){this.n++;return Promise.resolve()}}};navigator.getGamepads=()=>[P];window.bt=(i,v)=>{P.buttons[i]={pressed:v>0,value:v}};window.pr=(n)=>{for(let i=0;i<n;i++){__g.pads(1/60);if(__g.state==='play')__g.step(1/60)}__g.draw()}})()`);
-await go('range'); await ev('pr(2)'); assert.ok(await ev("!document.getElementById('pads').hidden"));
-const yaw = await ev('__g.me.yaw'); await ev('P.axes[2]=1;pr(30);P.axes[2]=0'); assert.ok(await ev('__g.me.yaw') < yaw - .8, 'stick droit sans effet');
-const z0 = await ev('__g.me.yaw=0,__g.me.p.z'); await ev('P.axes[1]=-1;bt(10,1);pr(2);bt(10,0);pr(40)'); assert.ok(await ev('__g.me.spr') > .8, 'sprint L3 sans effet');
+await ev(
+  `(()=>{const B=Array.from({length:18},()=>({pressed:false,value:0}));window.P={connected:true,mapping:'standard',id:'DualSense Wireless Controller (054c 0ce6)',axes:[0,0,0,0],buttons:B,vibrationActuator:{n:0,playEffect(){this.n++;return Promise.resolve()}}};navigator.getGamepads=()=>[P];window.bt=(i,v)=>{P.buttons[i]={pressed:v>0,value:v}};window.pr=(n)=>{for(let i=0;i<n;i++){__g.pads(1/60);if(__g.state==='play')__g.step(1/60)}__g.draw()}})()`
+);
+await go('range');
+await ev('pr(2)');
+assert.ok(await ev("!document.getElementById('pads').hidden"));
+const yaw = await ev('__g.me.yaw');
+await ev('P.axes[2]=1;pr(30);P.axes[2]=0');
+assert.ok((await ev('__g.me.yaw')) < yaw - 0.8, 'stick droit sans effet');
+const z0 = await ev('__g.me.yaw=0,__g.me.p.z');
+await ev('P.axes[1]=-1;bt(10,1);pr(2);bt(10,0);pr(40)');
+assert.ok((await ev('__g.me.spr')) > 0.8, 'sprint L3 sans effet');
 await ev('P.axes[1]=0;__g.me.p.z=83;__g.me.vel.set(0,0,0);__g.me.yaw=0;pr(40);bt(6,1);pr(40);bt(7,1);pr(20);bt(7,0);pr(5)');
-assert.ok(await ev('__g.me.ads') === 1); assert.ok(await ev('__g.me.am[0].m') < 30, 'R2 ne tire pas'); assert.ok(await ev('P.vibrationActuator.n') > 2, 'pas de vibration');
-await ev('bt(6,0);bt(2,1);pr(3);bt(2,0);pr(200)'); assert.equal(await ev('__g.me.am[0].m'), 31);
+assert.ok((await ev('__g.me.ads')) === 1);
+assert.ok((await ev('__g.me.am[0].m')) < 30, 'R2 ne tire pas');
+assert.ok((await ev('P.vibrationActuator.n')) > 2, 'pas de vibration');
+await ev('bt(6,0);bt(2,1);pr(3);bt(2,0);pr(200)');
+assert.equal(await ev('__g.me.am[0].m'), 31);
 // ralentissement près d'une cible, au niveau de difficulté le plus doux
 await ev('__g.TIR=__g.TIRS[0]');
-const slowT = await ev(`(()=>{const m=__g.me,b=__g.bots[6];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`);
-assert.ok(slowT[0] < slowT[1] * .85, 'aide à la visée sans effet ' + slowT);
+const slowT = await ev(
+  `(()=>{const m=__g.me,b=__g.bots[6];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`
+);
+assert.ok(slowT[0] < slowT[1] * 0.85, 'aide à la visée sans effet ' + slowT);
 await ev('__g.TIR=__g.TIRS[2]');
 // L3 retient le souffle en visée, même sans lunette
-const br = await ev(`(()=>{const m=__g.me;m.wi=0;m.breath=1;m.rel=0;m.sw=0;m.vel.set(0,0,0);bt(6,1);pr(50);bt(10,1);pr(70);const a=m.breath,b=__g.gun.br;bt(10,0);bt(6,0);pr(40);return [a,b].map(v=>+v.toFixed(2))})()`);
-assert.ok(br[0] < .85 && br[1] < .4, 'L3 ne retient pas le souffle ' + br);
-await ev('bt(9,1);pr(2);bt(9,0);pr(2)'); assert.equal(await ev('__g.state'), 'pause'); await snap('08-manette');
-await ev('bt(0,1);pr(2);bt(0,0);pr(2)'); assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
-await ev('navigator.getGamepads=()=>[];pr(1)'); assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
-await go('loot'); await run(30);
+const br = await ev(
+  `(()=>{const m=__g.me;m.wi=0;m.breath=1;m.rel=0;m.sw=0;m.vel.set(0,0,0);bt(6,1);pr(50);bt(10,1);pr(70);const a=m.breath,b=__g.gun.br;bt(10,0);bt(6,0);pr(40);return [a,b].map(v=>+v.toFixed(2))})()`
+);
+assert.ok(br[0] < 0.85 && br[1] < 0.4, 'L3 ne retient pas le souffle ' + br);
+await ev('bt(9,1);pr(2);bt(9,0);pr(2)');
+assert.equal(await ev('__g.state'), 'pause');
+await snap('08-manette');
+await ev('bt(0,1);pr(2);bt(0,0);pr(2)');
+assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
+await ev('navigator.getGamepads=()=>[];pr(1)');
+assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
+await go('loot');
+await run(30);
 await ev('__g.cfg.map=1');
 // difficulté : groupement à 47 m, tir posé contre rafale contre tir en marchant (écart moyen en cm)
-await go('range'); await run(80);
-const grp = await ev(`(()=>{const g=__g,m=g.me,o={};const dir=()=>{const v=new THREE.Vector3(),b=g.bul[g.bul.length-1];return b?b.v.clone().normalize():null};
+await go('range');
+await run(80);
+const grp =
+  await ev(`(()=>{const g=__g,m=g.me,o={};const dir=()=>{const v=new THREE.Vector3(),b=g.bul[g.bul.length-1];return b?b.v.clone().normalize():null};
  const serie=(n,wait,move)=>{const P=[];g.inp.ads=true;m.p.set(86,g.H(86,83),83);m.am[0]={m:30,r:900};m.yaw=0;m.pitch=0;for(let i=0;i<170;i++)g.step(1/60);for(let k=0;k<n;k++){g.gun.arm=1;if(wait||move){m.yaw=0;m.pitch=0;m.p.x=86}if(move)g.key.KeyA=1;const N=wait||(move?40:0);for(let i=0;i<N;i++)g.step(1/60);const a=m.am[0].m;let c=0;g.inp.fire=true;while(m.am[0].m===a&&c++<30)g.step(1/60);if(wait||move)g.inp.fire=false;const d=dir();if(d)P.push([Math.atan2(d.x,-d.z)*4700,Math.asin(d.y)*4700])}g.inp.fire=false;g.key.KeyA=0;const X=P.reduce((a,p)=>a+p[0],0)/P.length,Y=P.reduce((a,p)=>a+p[1],0)/P.length;for(let i=0;i<80;i++)g.step(1/60);return Math.round(P.reduce((a,p)=>a+Math.hypot(p[0]-X,p[1]-Y),0)/P.length)};
  o.pose=serie(12,130,0);o.rafale=serie(14,0,0);o.marche=serie(12,0,1);g.inp.ads=false;return o})()`);
-console.log('groupement à 47 m, en cm', JSON.stringify(grp)); assert.ok(grp.pose < 32 && grp.rafale > grp.pose * 2 && grp.marche > grp.pose * 1.5);
+console.log('groupement à 47 m, en cm', JSON.stringify(grp));
+assert.ok(grp.pose < 32 && grp.rafale > grp.pose * 2 && grp.marche > grp.pose * 1.5);
 // balancement du viseur juste après l'épaulé, puis une fois posé (amplitude en degrés)
-const bal = await ev(`(()=>{const g=__g,m=g.me,o=[0,0];g.key.KeyA=0;m.am[0]={m:30,r:90};for(let k=0;k<12;k++){g.inp.ads=false;for(let i=0;i<70;i++)g.step(1/60);g.inp.ads=true;let a=0;while(m.ads<1&&a++<90)g.step(1/60);for(let i=0;i<150;i++){g.step(1/60);const h=Math.hypot(g.gun.sx,g.gun.sy)*57.3;if(i<15)o[0]+=h/180;if(i>129)o[1]+=h/240}}g.inp.ads=false;return o.map(v=>+v.toFixed(2))})()`);
-console.log('balancement en degrés, au début puis posé', bal); assert.ok(bal[1] < .16 && bal[0] > bal[1] * 5);
+const bal = await ev(
+  `(()=>{const g=__g,m=g.me,o=[0,0];g.key.KeyA=0;m.am[0]={m:30,r:90};for(let k=0;k<12;k++){g.inp.ads=false;for(let i=0;i<70;i++)g.step(1/60);g.inp.ads=true;let a=0;while(m.ads<1&&a++<90)g.step(1/60);for(let i=0;i<150;i++){g.step(1/60);const h=Math.hypot(g.gun.sx,g.gun.sy)*57.3;if(i<15)o[0]+=h/180;if(i>129)o[1]+=h/240}}g.inp.ads=false;return o.map(v=>+v.toFixed(2))})()`
+);
+console.log('balancement en degrés, au début puis posé', bal);
+assert.ok(bal[1] < 0.16 && bal[0] > bal[1] * 5);
 // stabilisation : le viseur part très instable et se pose en deux secondes environ
-await go('range'); await run(80);
-const stab = await ev(`(()=>{const g=__g,m=g.me,M=[0,0,0,0,0,0];for(let e=0;e<24;e++){g.inp.ads=false;for(let i=0;i<40+e*7;i++)g.step(1/60);g.gun.arm=1;g.inp.ads=true;while(m.ads<1)g.step(1/60);for(let i=0;i<180;i++){g.step(1/60);M[i/30|0]+=Math.hypot(g.gun.sx,g.gun.sy)*4700/30/24}}g.inp.ads=false;return M.map(v=>Math.round(v))})()`);
-console.log('écart du viseur à 47 m, en cm, par demi-seconde', JSON.stringify(stab)); assert.ok(stab[0] > stab[4] * 4 && stab[4] < 25);
+await go('range');
+await run(80);
+const stab = await ev(
+  `(()=>{const g=__g,m=g.me,M=[0,0,0,0,0,0];for(let e=0;e<24;e++){g.inp.ads=false;for(let i=0;i<40+e*7;i++)g.step(1/60);g.gun.arm=1;g.inp.ads=true;while(m.ads<1)g.step(1/60);for(let i=0;i<180;i++){g.step(1/60);M[i/30|0]+=Math.hypot(g.gun.sx,g.gun.sy)*4700/30/24}}g.inp.ads=false;return M.map(v=>Math.round(v))})()`
+);
+console.log('écart du viseur à 47 m, en cm, par demi-seconde', JSON.stringify(stab));
+assert.ok(stab[0] > stab[4] * 4 && stab[4] < 25);
 // duels simulés : viser doit rapporter plus que vider le chargeur, sauf à bout portant
-await go('range'); await run(30);
-const duel = o => ev(`(${DUEL})(${JSON.stringify({arme: 0, n: 40, v: 2.7, y: 1.18, tol: .22, max: 6, attente: .5, ...o})})`);
+await go('range');
+await run(30);
+const duel = o => ev(`(${DUEL})(${JSON.stringify({arme: 0, n: 40, v: 2.7, y: 1.18, tol: 0.22, max: 6, attente: 0.5, ...o})})`);
 const du = {pres: await duel({d: 7, pose: 0}), pose20: await duel({d: 20, pose: 1}), rafale20: await duel({d: 20, pose: 0})};
 console.log('duels MR-7', JSON.stringify(du));
-assert.ok(du.pres.tue >= 60 && du.pose20.tue >= 40 && du.rafale20.tue < du.pose20.tue && du.rafale20.tue <= 45 && du.pose20.precision > du.rafale20.precision * 4);
+assert.ok(
+  du.pres.tue >= 60 &&
+    du.pose20.tue >= 40 &&
+    du.rafale20.tue < du.pose20.tue &&
+    du.rafale20.tue <= 45 &&
+    du.pose20.precision > du.rafale20.precision * 4
+);
 // viser trop longtemps fatigue les bras
-const fat = await ev(`(()=>{const g=__g,m=g.me;m.wi=0;m.vel.set(0,0,0);g.gun.arm=1;g.inp.ads=true;const M=n=>{let a=0;for(let i=0;i<n;i++){g.step(1/60);a+=Math.hypot(g.gun.sx,g.gun.sy)*57.3/n}return a};M(130);const a=M(60);M(330);const b=M(60);g.inp.ads=false;for(let i=0;i<200;i++)g.step(1/60);return [a,b,g.gun.arm].map(v=>+v.toFixed(2))})()`);
-console.log('balancement reposé, fatigué, bras après repos', fat); assert.ok(fat[1] > fat[0] * 1.8 && fat[2] > .9);
+const fat = await ev(
+  `(()=>{const g=__g,m=g.me;m.wi=0;m.vel.set(0,0,0);g.gun.arm=1;g.inp.ads=true;const M=n=>{let a=0;for(let i=0;i<n;i++){g.step(1/60);a+=Math.hypot(g.gun.sx,g.gun.sy)*57.3/n}return a};M(130);const a=M(60);M(330);const b=M(60);g.inp.ads=false;for(let i=0;i<200;i++)g.step(1/60);return [a,b,g.gun.arm].map(v=>+v.toFixed(2))})()`
+);
+console.log('balancement reposé, fatigué, bras après repos', fat);
+assert.ok(fat[1] > fat[0] * 1.8 && fat[2] > 0.9);
 // ralenti au kill : le temps chute puis revient, sans toucher à la visée ni rester bloqué
-await go('loot'); await run(20);
+await go('loot');
+await run(20);
 const ral = await ev(`(()=>{const g=__g,m=g.me,out={};for(const w of g.bots){w.off=1}
  const essai=(nom,dx,dz,tete,seul,ral)=>{g.cfg.ral=ral;const vivants=g.bots.filter(b=>!b.dead),b=vivants[0];if(seul)for(const q of vivants)if(q!==b)q.dead=true;b.off=0;b.think=()=>{};m.hp=100;m.p.set(0,g.H(0,30),30);m.yaw=0;m.vel.set(0,0,0);for(let i=0;i<200;i++){m.hp=100;g.zone.r=400;g.slowTick(1/60);g.step(1/60)}
   b.p.set(dx,g.H(dx,30+dz),30+dz);const f0=g.cam.fov;m.shots++;g.hurt(b,999,m,m.p.clone(),tete,'MR-7',new THREE.Vector3(0,0,-4),15);let reel=0,jeu=0,bas=1,fov=f0,n=0;const v0=m.yaw;while(n<60*6){const q=g.slowTick(1/60);n++;bas=Math.min(bas,g.slo.f);m.hp=100;if(g.state!=='play')break;g.step(q);fov=Math.min(fov,g.cam.fov);if(!g.slo.T)break;reel+=1/60;jeu+=q}
   delete b.think;out[nom]={reel:+reel.toFixed(2),jeu:+jeu.toFixed(2),bas:+bas.toFixed(2),zoom:+(fov/f0).toFixed(2),fin:[g.slo.a,g.slo.f,g.A.vit].join()}};
  essai('corps',0,-15,false,false,1);essai('tete',0,-15,true,false,1);essai('long',0,-15,true,false,2);essai('dos',0,14,false,false,1);essai('aucun',0,-15,true,false,0);essai('dernier',0,-15,false,true,1);g.cfg.ral=1;return out})()`);
 console.log('ralenti', JSON.stringify(ral));
-assert.ok(ral.corps.reel > .6 && ral.corps.reel < 1 && ral.corps.bas < .35 && ral.tete.jeu > .35 && ral.corps.zoom < .93 && ral.tete.reel > ral.corps.reel && ral.long.reel > ral.tete.reel * 1.5 && ral.dernier.reel > 1.6 && ral.dos.reel < .35 && ral.aucun.reel === 0);
+assert.ok(
+  ral.corps.reel > 0.6 &&
+    ral.corps.reel < 1 &&
+    ral.corps.bas < 0.35 &&
+    ral.tete.jeu > 0.35 &&
+    ral.corps.zoom < 0.93 &&
+    ral.tete.reel > ral.corps.reel &&
+    ral.long.reel > ral.tete.reel * 1.5 &&
+    ral.dernier.reel > 1.6 &&
+    ral.dos.reel < 0.35 &&
+    ral.aucun.reel === 0
+);
 for (const k in ral) assert.equal(ral[k].fin, '0,1,1', 'ralenti bloqué : ' + k);
 // styles graphiques : bascule en direct, bons corps, bons arbres, image différente
-const carte0 = await ev('__g.cfg.map'); await ev('__g.cfg.map=0'); await go('loot'); await run(10);
-const sty = await pg.evaluate(() => {const g = __g, m = g.me, o = {}, c = document.createElement('canvas'), x = c.getContext('2d', {willReadFrequently: true}); c.width = 64; c.height = 36;
-  for (const s of [0, 1, 2]) {g.setStyle(s); m.hp = 100; m.dead = false; m.p.set(2, g.H(2, 17), 17); m.yaw = .35; m.pitch = 0; m.vel.set(0, 0, 0); g.bots[0].dead = false; g.bots[0].p.set(1, g.H(1, 12), 12); g.step(1 / 60); g.draw(); x.drawImage(g.ren.domElement, 0, 0, 64, 36); const d = x.getImageData(0, 0, 64, 36).data; let v = 0; for (let i = 0; i < d.length; i += 4) v += d[i] + d[i + 1] + d[i + 2];
-    const b = g.bots[0]; o[s] = {clair: Math.round(v / d.length * 4 / 3), px: Array.from(d), corps: [b.base_.some(q => q.visible), !!b.kit[1]?.visible, !!b.kit[2]?.visible].map(Number).join(''), ble: g.MC.pb.geometry.attributes.position.count, sty: g.STY}}
-  const e = (a, b) => Math.round(o[a].px.reduce((q, v, i) => q + Math.abs(v - o[b].px[i]), 0) / o[a].px.length); const r = {ecarts: [e(0, 1), e(0, 2), e(1, 2)]}; for (const s in o) {delete o[s].px; r[s] = o[s]} g.setStyle(g.cfg.sty); return r});
-console.log('styles', JSON.stringify(sty)); assert.ok(sty[0].corps === '100' && sty[1].corps === '010' && sty[2].corps === '001' && Math.min(...sty.ecarts) > 4 && [0, 1, 2].every(s => sty[s].clair > 60 && sty[s].clair < 215));
+const carte0 = await ev('__g.cfg.map');
+await ev('__g.cfg.map=0');
+await go('loot');
+await run(10);
+const sty = await pg.evaluate(() => {
+  const g = __g,
+    m = g.me,
+    o = {},
+    c = document.createElement('canvas'),
+    x = c.getContext('2d', {willReadFrequently: true});
+  c.width = 64;
+  c.height = 36;
+  for (const s of [0, 1, 2]) {
+    g.setStyle(s);
+    m.hp = 100;
+    m.dead = false;
+    m.p.set(2, g.H(2, 17), 17);
+    m.yaw = 0.35;
+    m.pitch = 0;
+    m.vel.set(0, 0, 0);
+    g.bots[0].dead = false;
+    g.bots[0].p.set(1, g.H(1, 12), 12);
+    g.step(1 / 60);
+    g.draw();
+    x.drawImage(g.ren.domElement, 0, 0, 64, 36);
+    const d = x.getImageData(0, 0, 64, 36).data;
+    let v = 0;
+    for (let i = 0; i < d.length; i += 4) v += d[i] + d[i + 1] + d[i + 2];
+    const b = g.bots[0];
+    o[s] = {
+      clair: Math.round(((v / d.length) * 4) / 3),
+      px: Array.from(d),
+      corps: [b.base_.some(q => q.visible), !!b.kit[1]?.visible, !!b.kit[2]?.visible].map(Number).join(''),
+      ble: g.MC.pb.geometry.attributes.position.count,
+      sty: g.STY
+    };
+  }
+  const e = (a, b) => Math.round(o[a].px.reduce((q, v, i) => q + Math.abs(v - o[b].px[i]), 0) / o[a].px.length);
+  const r = {ecarts: [e(0, 1), e(0, 2), e(1, 2)]};
+  for (const s in o) {
+    delete o[s].px;
+    r[s] = o[s];
+  }
+  g.setStyle(g.cfg.sty);
+  return r;
+});
+console.log('styles', JSON.stringify(sty));
+assert.ok(
+  sty[0].corps === '100' &&
+    sty[1].corps === '010' &&
+    sty[2].corps === '001' &&
+    Math.min(...sty.ecarts) > 4 &&
+    [0, 1, 2].every(s => sty[s].clair > 60 && sty[s].clair < 215)
+);
 await ev('__g.cfg.map=' + carte0);
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');
-const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};
+const pen =
+  await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:0,g:0,ko:[],n:0};for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;m.inv[0]=0;m.wi=0;m.am[0]={m:30,r:90};
  const st=n=>{for(let i=0;i<n;i++){m.hp=100;g.zone.r=400;m.vel.set(0,0,0);g.step(1/60)}};
  for(const t of g.MB.blds){if(t.open||t.nz<4)continue;const dx=t.x+(Math.floor(t.nx/2)-(t.nx-1)/2)*2;for(const F of [1,-1])for(const s of [-1,1]){const x=dx+s*1.38,z=t.z+t.nz-.15-F;const o=new V3(x,1.82,z),f=new V3(0,0,F);if(!g.castWorld(o,f,1.9)||g.castWorld(new V3(dx,1.82,z),f,4)||g.castWorld(o,new V3(-s,0,0),1))continue;
     g.inp.ads=false;m.cr=false;m.p.set(x,.14,z);m.yaw=F>0?Math.PI:0;m.pitch=0;st(20);if(Math.abs(m.p.x-x)>.1)continue;if(Math.abs(L.x)>.02)out.ko.push('penché sans viser');g.inp.ads=true;st(60);out.n++;const c=g.cam.position,ok=L.x*s*F>.15&&!g.castWorld(c.clone(),f,3)&&m.ads>.9;if(!ok)out.ko.push([x|0,z|0,s,L.x.toFixed(2),m.ads.toFixed(2)]);else{out[s*F>0?'d':'g']++;out.v=[x,z,F]}}}
@@ -191,25 +455,36 @@ const pen = await ev(`(()=>{const g=__g,m=g.me,L=g.lean,V3=THREE.Vector3,out={d:
  for(const k of g.MB.bx){if(!k.ghost||Math.abs(k.hy-.3)>.01||k.y>2)continue;const nx=k.s,nz=k.c,X=k.x+nx*1.55,Z=k.z+nz*1.55;m.p.set(X,g.H(X,Z),Z);m.yaw=Math.atan2(nx,nz);m.pitch=0;m.cr=true;g.inp.ads=true;st(70);if(Math.hypot(m.p.x-X,m.p.z-Z)<.1&&L.y>.12){out.muret=+L.y.toFixed(2);break}}
  // penché, on peut être touché à la tête
  const [x,z,s]=out.v;m.cr=false;m.p.set(x,.14,z);m.yaw=s>0?Math.PI:0;st(70);const c=g.cam.position,h=m.hp;const b=g.bots[0];m.ar=0;b.dead=false;g.bullet(b,new V3(c.x,c.y-.05,c.z+s*2),new V3(0,0,-s),560,20,new V3(c.x,c.y,c.z+s*2),null);for(let i=0;i<6;i++)g.step(1/60);out.touche=m.hp<100;m.hp=100;b.off=1;st(50);g.draw();return out})()`);
-console.log('pencher', JSON.stringify(pen)); await snap('15-penche'); await ev('__g.inp.ads=false;__g.me.cr=false');
-assert.ok(pen.d > 2 && pen.g > 2 && !pen.ko.length && pen.muret > .15 && pen.touche);
+console.log('pencher', JSON.stringify(pen));
+await snap('15-penche');
+await ev('__g.inp.ads=false;__g.me.cr=false');
+assert.ok(pen.d > 2 && pen.g > 2 && !pen.ko.length && pen.muret > 0.15 && pen.touche);
 // ville : tout bâtiment est accessible, chaque escalier et chaque rampe se monte
 await go('loot');
-const ville = await ev(`(()=>{const g=__g,m=g.me,B=g.MB,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[111*N+119],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}
+const ville =
+  await ev(`(()=>{const g=__g,m=g.me,B=g.MB,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[111*N+119],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}
  for(const t of B.blds){let n=0,r=0;for(let x=t.x-t.nx+1;x<t.x+t.nx-1;x++)for(let z=t.z-t.nz+1;z<t.z+t.nz-1;z++){const c=(z+115|0)*N+(x+115|0);if(!b[c]){n++;r+=seen[c]}}if(r<n*.8)bad.push(['porte',t.x|0,t.z|0])}
  for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;
  const go=(x,z)=>{for(let i=0;i<420;i++){const dx=x-m.p.x,dz=z-m.p.z;if(Math.hypot(dx,dz)<.25)return true;m.yaw=Math.atan2(-dx,-dz);g.key.KeyW=1;m.hp=100;g.zone.r=400;g.step(1/60)}return false};
  for(const t of B.blds){if(t.nz<4||t.nx<3)continue;const X=t.x-t.nx+1.02,z0=t.z-t.nz+1.1,z1=t.z-t.nz+6.3;m.p.set(X,.2,z0);m.vel.set(0,0,0);for(let f=0;f<t.F;f++){if(!go(X,z1)||Math.abs(m.p.y-3.3-f*3)>.5||f<t.F-1&&!(go(X+2.05,z1)&&go(X+2.05,z0)&&go(X,z0))){bad.push(['escalier',t.x|0,t.z|0,f]);break}}}
  for(const p of B.pk){const x=p.x+p.w/2+2.4,z=p.z-p.d/2;m.p.set(x,.2,z-1.2);if(!go(x,z+p.d-1)||Math.abs(m.p.y-3.3)>.4||!go(p.x,z+p.d-1))bad.push(['rampe',p.x|0,p.z|0,m.p.toArray().map(v=>v.toFixed(1)).join()])}
  g.key.KeyW=0;return bad})()`);
-console.log('ville, problèmes :', JSON.stringify(ville)); assert.equal(ville.length, 0);
+console.log('ville, problèmes :', JSON.stringify(ville));
+assert.equal(ville.length, 0);
 // un ennemi pris pour cible se décale au lieu de rester sonné
-await ev('__g.cfg.map=0'); await go('loot'); await run(5);
-const esq = await ev(`(()=>{const g=__g,m=g.me,b=g.bots[4];for(const q of g.bots)if(q!==b){q.dead=true;q.off=1}g.bots[0].dead=false;m.p.set(0,0,30);b.arm(0);b.p.set(0,0,16);b.yaw=Math.PI;b.hp=1e4;for(let i=0;i<40;i++){m.hp=100;g.step(1/60)}const x=b.p.x;g.hurt(b,30,m,m.p,false,'x',new THREE.Vector3(0,0,-4),14);let v=0;for(let i=0;i<60;i++){m.hp=100;g.step(1/60);v=Math.max(v,Math.hypot(b.v.x,b.v.z))}return [+v.toFixed(1),+Math.abs(b.p.x-x).toFixed(1)]})()`);
-console.log('esquive : vitesse, écart', esq); assert.ok(esq[0] > 3 && esq[1] > 1);
+await ev('__g.cfg.map=0');
+await go('loot');
+await run(5);
+const esq = await ev(
+  `(()=>{const g=__g,m=g.me,b=g.bots[4];for(const q of g.bots)if(q!==b){q.dead=true;q.off=1}g.bots[0].dead=false;m.p.set(0,0,30);b.arm(0);b.p.set(0,0,16);b.yaw=Math.PI;b.hp=1e4;for(let i=0;i<40;i++){m.hp=100;g.step(1/60)}const x=b.p.x;g.hurt(b,30,m,m.p,false,'x',new THREE.Vector3(0,0,-4),14);let v=0;for(let i=0;i<60;i++){m.hp=100;g.step(1/60);v=Math.max(v,Math.hypot(b.v.x,b.v.z))}return [+v.toFixed(1),+Math.abs(b.p.x-x).toFixed(1)]})()`
+);
+console.log('esquive : vitesse, écart', esq);
+assert.ok(esq[0] > 3 && esq[1] > 1);
 // village : portes, étages, tours, souterrain, lac
-await ev('__g.cfg.map=0'); await go('loot');
-const vil = await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[(-5+115)*N+115],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}
+await ev('__g.cfg.map=0');
+await go('loot');
+const vil =
+  await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uint8Array(N*N),q=[(-5+115)*N+115],bad=[];seen[q[0]]=1;while(q.length){const c=q.pop();for(const d of [1,-1,N,-N]){const e=c+d;if(e>=0&&e<N*N&&!b[e]&&!seen[e]){seen[e]=1;q.push(e)}}}
  for(const t of B.blds){let n=0,r=0;for(let x=t.x-t.nx+1;x<t.x+t.nx-1;x++)for(let z=t.z-t.nz+1;z<t.z+t.nz-1;z++){const c=(z+115|0)*N+(x+115|0);if(!b[c]){n++;r+=seen[c]}}if(r<n*.75)bad.push(['porte',t.x|0,t.z|0,n,r])}
  let fr=0,ok=0;for(let j=8;j<222;j++)for(let i=8;i<222;i++)if(!b[j*N+i]){fr++;ok+=seen[j*N+i]}if(ok<fr*.97)bad.push(['zones isolées',fr,ok]);
  for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;
@@ -219,32 +494,93 @@ const vil = await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uin
  m.p.set(-14.75,.1,-13.6);m.vel.set(0,0,0);const pts=[[-23,-14],[-23,9],[-23,17.5],[-29.5,17.5],[-29.5,38],[-29.5,50]];for(const [i,p] of pts.entries()){if(!go(...p)){bad.push(['souterrain',i,at()]);break}if(i===1&&m.p.y>-2.7)bad.push(['pas sous terre',at()])}if(Math.abs(m.p.y)>.4)bad.push(['sortie souterrain',at()]);
  m.p.set(-23,.3,3);m.vel.set(0,0,0);g.key.KeyW=0;for(let i=0;i<40;i++)g.step(1/60);if(m.p.y<-.4)bad.push(['le sol du dessus cède',at()]);
  g.key.KeyW=0;return bad})()`);
-console.log('village, problèmes :', JSON.stringify(vil)); assert.equal(vil.length, 0);
+console.log('village, problèmes :', JSON.stringify(vil));
+assert.equal(vil.length, 0);
 // plus la lunette grossit, plus le coup se sent à l'œil
-{await go('range');const rc=await ev(`(()=>{const g=__g,m=g.me,o={};for(const i of [0,7,1]){let s=0;for(let t=0;t<3;t++){m.wi=i;m.am[i]={m:30,r:90};g.inp.ads=true;for(let k=0;k<170;k++){m.sw=0;m.tp=m.ty=0;g.gun.po=0;g.gun.arm=1;g.step(1/60)}m.pitch=0;g.step(1/60);const p=g.cam.rotation.x;let x=0;g.inp.fire=true;g.inp.q=1;for(let k=0;k<26;k++){g.step(1/60);g.inp.fire=false;x=Math.max(x,g.cam.rotation.x-p)}s+=x*57.3/3}o[g.W[i].zoom]=+s.toFixed(2)}g.inp.ads=false;return o})()`);
-console.log('recul ressenti par grossissement (degrés)',JSON.stringify(rc));assert.ok(rc['3']>rc['1.3']*2&&rc['6']>rc['3']*1.5,'recul de lunette trop faible');}
+{
+  await go('range');
+  const rc = await ev(
+    `(()=>{const g=__g,m=g.me,o={};for(const i of [0,7,1]){let s=0;for(let t=0;t<3;t++){m.wi=i;m.am[i]={m:30,r:90};g.inp.ads=true;for(let k=0;k<170;k++){m.sw=0;m.tp=m.ty=0;g.gun.po=0;g.gun.arm=1;g.step(1/60)}m.pitch=0;g.step(1/60);const p=g.cam.rotation.x;let x=0;g.inp.fire=true;g.inp.q=1;for(let k=0;k<26;k++){g.step(1/60);g.inp.fire=false;x=Math.max(x,g.cam.rotation.x-p)}s+=x*57.3/3}o[g.W[i].zoom]=+s.toFixed(2)}g.inp.ads=false;return o})()`
+  );
+  console.log('recul ressenti par grossissement (degrés)', JSON.stringify(rc));
+  assert.ok(rc['3'] > rc['1.3'] * 2 && rc['6'] > rc['3'] * 1.5, 'recul de lunette trop faible');
+}
 // s'allonger : plus bas, plus lent, plus stable ; une balle à hauteur de torse passe au-dessus ; impossible de se relever sous une table
-{await ev(`(()=>{const c=__g.cfg;window.carte1=c.map;c.map=0;__g.go('loot');__g.soft=true})()`);
-const al=await ev(`(()=>{const g=__g,m=g.me,e=g.bots[0],r={};for(const b of g.bots){b.off=1;b.g.visible=false}const pas=(n,f)=>{for(let i=0;i<n;i++){m.dead=false;f&&f();g.step(1/60)}};
+{
+  await ev(`(()=>{const c=__g.cfg;window.carte1=c.map;c.map=0;__g.go('loot');__g.soft=true})()`);
+  const al = await ev(
+    `(()=>{const g=__g,m=g.me,e=g.bots[0],r={};for(const b of g.bots){b.off=1;b.g.visible=false}const pas=(n,f)=>{for(let i=0;i<n;i++){m.dead=false;f&&f();g.step(1/60)}};
 const place=()=>{m.p.set(3,g.H(3,17),17);m.vel.set(0,0,0);m.yaw=.35;m.pitch=0;m.wi=0;m.am[0]={m:30,r:90};m.inv=[0,-1]};
 const cible=(h,l=0)=>{m.hp=100;m.ar=0;g.bul.length=0;const bx=Math.sin(m.yaw),bz=Math.cos(m.yaw),d=new THREE.Vector3(-bz,0,bx),p=new THREE.Vector3(m.p.x+bx*l,m.p.y+h,m.p.z+bz*l).addScaledVector(d,-3);g.bullet(e,p,d.clone(),500,20,p.clone(),null);pas(2);const t=m.hp<100;m.hp=100;return t};
 const recul=()=>{g.inp.ads=true;pas(120,()=>{m.sw=0;g.gun.po=0});m.n=0;g.gun.ser=0;let x=0;for(let i=0;i<30;i++){g.inp.fire=true;if(!i)g.inp.q=.1;m.hp=100;g.step(1/60);x=Math.max(x,g.gun.x.x+m.tp)}g.inp.fire=g.inp.ads=false;pas(60);return x};
 place();pas(30);r.debout=[cible(1.2),cible(.2,1)];r.r0=recul();place();g.press('KeyX');pas(80);r.h=m.h;r.couche=[cible(1.2),cible(.2),cible(.2,1.2)];r.r2=recul();place();pas(60,()=>g.key.KeyW=1);r.v=Math.hypot(m.vel.x,m.vel.z);g.key.KeyW=0;
 r.loin=[(m.since=9,g.discret({})),(m.since=0,g.discret({}))];const t=g.bx.filter(b=>b.on&&b.hx>.45&&b.hz>.45&&Math.abs(b.x)<95&&Math.abs(b.z)<95&&(q=>q>.56&&q<1.15)(b.y-b.hy-g.H(b.x,b.z)));r.table=false;for(const b of t){m.p.set(b.x,g.H(b.x,b.z),b.z);pas(10);if(Math.hypot(m.p.x-b.x,m.p.z-b.z)<.15&&m.p.y<b.y){g.press('Space');if(m.co){r.table=true;break}g.poser(2);pas(50)}}
-place();pas(5);g.press('Space');pas(60);r.leve=[m.co,m.h];return r})()`.replace('const g=__g,','var g=__g,').replace("q=>q>.56","q=>q>.56"));
-console.log("s'allonger", JSON.stringify(al));assert.ok(al.h<.45&&al.v>.8&&al.v<1.5&&al.debout[0]&&!al.debout[1]&&!al.couche[0]&&al.couche[1]&&al.couche[2]&&al.r2<al.r0*.8&&al.loin[0]<al.loin[1]&&al.table&&!al.leve[0]&&al.leve[1]>1.6,"position allongée fausse");await ev('__g.cfg.map=window.carte1');}
+place();pas(5);g.press('Space');pas(60);r.leve=[m.co,m.h];return r})()`
+      .replace('const g=__g,', 'var g=__g,')
+      .replace('q=>q>.56', 'q=>q>.56')
+  );
+  console.log("s'allonger", JSON.stringify(al));
+  assert.ok(
+    al.h < 0.45 &&
+      al.v > 0.8 &&
+      al.v < 1.5 &&
+      al.debout[0] &&
+      !al.debout[1] &&
+      !al.couche[0] &&
+      al.couche[1] &&
+      al.couche[2] &&
+      al.r2 < al.r0 * 0.8 &&
+      al.loin[0] < al.loin[1] &&
+      al.table &&
+      !al.leve[0] &&
+      al.leve[1] > 1.6,
+    'position allongée fausse'
+  );
+  await ev('__g.cfg.map=window.carte1');
+}
 // caché accroupi dans le blé, visible debout
-const ble = await ev(`(()=>{const g=__g,m=g.me;return [g.MC.ble(30,60)>.5||g.MC.ble(-20,75)>.5,g.SV.animations.length]})()`); assert.ok(ble[0]);
-await go('loot'); await run(30);
+const ble = await ev(`(()=>{const g=__g,m=g.me;return [g.MC.ble(30,60)>.5||g.MC.ble(-20,75)>.5,g.SV.animations.length]})()`);
+assert.ok(ble[0]);
+await go('loot');
+await run(30);
 // partie complète entre bots, joueur mis à l'écart
-const t = await pg.evaluate(() => {const g = window.__g, r = []; let s = 0, slow = 0, at = 0, n25 = 0;
-  for (; s < 60 * 420 && g.state === 'play'; s++) {g.me.hp = 100; g.me.p.set(g.zone.x, -0, g.zone.z); g.me.p.y = 600; g.me.vy = 0;
-    const t0 = performance.now(); g.step(1 / 60); {const q = performance.now() - t0; n25 += q > 25; if (q > slow) {slow = q; at = s}}
-    if (s % 1800 === 0) r.push([s / 60, g.bots.filter(b => !b.dead).length, g.bots.filter(b => !b.dead && !g.W[b.w].melee).length, Math.round(g.zone.r)])}
-  return {fin: g.state, s: s / 60, r, slow: slow.toFixed(1), at, n25}});
-console.log(JSON.stringify(t)); assert.equal(t.fin, 'end', 'la partie ne se termine pas');
+const t = await pg.evaluate(() => {
+  const g = window.__g,
+    r = [];
+  let s = 0,
+    slow = 0,
+    at = 0,
+    n25 = 0;
+  for (; s < 60 * 420 && g.state === 'play'; s++) {
+    g.me.hp = 100;
+    g.me.p.set(g.zone.x, -0, g.zone.z);
+    g.me.p.y = 600;
+    g.me.vy = 0;
+    const t0 = performance.now();
+    g.step(1 / 60);
+    {
+      const q = performance.now() - t0;
+      n25 += q > 25;
+      if (q > slow) {
+        slow = q;
+        at = s;
+      }
+    }
+    if (s % 1800 === 0)
+      r.push([s / 60, g.bots.filter(b => !b.dead).length, g.bots.filter(b => !b.dead && !g.W[b.w].melee).length, Math.round(g.zone.r)]);
+  }
+  return {fin: g.state, s: s / 60, r, slow: slow.toFixed(1), at, n25};
+});
+console.log(JSON.stringify(t));
+assert.equal(t.fin, 'end', 'la partie ne se termine pas');
 await snap('06-fin');
-await go('loot'); await run(700, 'const z=g.zone;g.me.p.set(z.x+z.r-9,0,z.z);g.me.p.x=Math.min(g.me.p.x,60)'); 
-await pg.setViewportSize({width: 400, height: 720}); await ev("document.body.classList.add('tch');document.getElementById('touch').hidden=false"); await pg.waitForTimeout(400); await run(5); await snap('07-mobile');
+await go('loot');
+await run(700, 'const z=g.zone;g.me.p.set(z.x+z.r-9,0,z.z);g.me.p.x=Math.min(g.me.p.x,60)');
+await pg.setViewportSize({width: 400, height: 720});
+await ev("document.body.classList.add('tch');document.getElementById('touch').hidden=false");
+await pg.waitForTimeout(400);
+await run(5);
+await snap('07-mobile');
 await b.close();
-assert.deepEqual(errs, []); console.log('OK');
+assert.deepEqual(errs, []);
+console.log('OK');
