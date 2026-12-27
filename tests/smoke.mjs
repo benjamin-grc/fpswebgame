@@ -18,6 +18,7 @@ const pg = await b.newPage({viewport: {width: 1120, height: 630}}),
   errs = [];
 pg.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
 pg.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errs.push(m.text().slice(0, 400)));
+pg.setDefaultTimeout(180000); // les machines de GitHub n'ont pas de carte graphique
 const servir = r => {
   const u = r.request().url();
   if (u.includes('three@'))
@@ -432,6 +433,7 @@ const empreinte = p =>
   });
 {
   const p2 = await b.newPage();
+  p2.setDefaultTimeout(180000);
   await p2.route('**/*', servir);
   await p2.addInitScript('window.requestAnimationFrame=()=>1');
   // au passage : de vieux réglages abîmés ne doivent pas gêner le démarrage
