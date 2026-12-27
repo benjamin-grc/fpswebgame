@@ -16,8 +16,7 @@ pg.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
 pg.on('console', m => ['error', 'warning'].includes(m.type()) && /son|audio/i.test(m.text()) && errs.push(m.text().slice(0, 400)));
 await pg.route('**/*', r => {
   const u = r.request().url();
-  if (u.includes('three@'))
-    return r.fulfill({body: rd('node_modules/three/' + u.split('three@0.147.0/')[1]), contentType: 'text/javascript'});
+  if (u.startsWith('http://jeu.test/lib/')) return r.fulfill({body: rd('dist' + new URL(u).pathname), contentType: 'text/javascript'});
   if (u === 'http://jeu.test/') return r.fulfill({body: html, contentType: 'text/html'});
   return r.abort();
 });

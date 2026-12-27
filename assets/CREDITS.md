@@ -27,6 +27,12 @@ Découpée, compressée et renforcée dans les graves par `outils/prepare_tirs.p
 | Fusil d'élite DM-4 | Tikka T3, .30-06 |
 | Revolver R-44 | Smith & Wesson 642, .38 Special |
 | Canon scié C-2 | Winchester Model 12, calibre 12 |
+| Fusil compact BP-5 | AR-15, 5.56, relu un peu plus vite |
+| Mini-PM V-10 | Walther PPQ, 9 mm, relu plus vite |
+| Carabine à levier W-94 | Mosin-Nagant, 7.62x54R, relu un peu plus vite |
+| Fusil lourd H-50 | Mosin-Nagant, 7.62x54R, relu plus lentement |
+| Fusil à tambour S-12 | Winchester Model 12, calibre 12 |
+| Pistolet lourd D-50 | Smith & Wesson 642, .38 Special |
 | Carabine silencieuse VS-9 | son calculé (la banque n'a pas d'arme avec silencieux) |
 
 ## Le reste

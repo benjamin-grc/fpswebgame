@@ -1,6 +1,6 @@
-// Assemble src/ en une seule page : dist/index.html, à ouvrir ou à héberger telle quelle,
-// et dist/contenu.html, la même sans son enveloppe, pour la page partagée sur claude.ai qui ajoute la sienne
-import {readFileSync, readdirSync, writeFileSync, mkdirSync} from 'node:fs';
+// Assemble src/ dans dist/ : le site complet (index.html et lib/), à ouvrir sur son ordinateur ou à héberger tel quel,
+// et contenu.html, le jeu sans son enveloppe, pour la page partagée sur claude.ai qui ajoute la sienne
+import {readFileSync, readdirSync, writeFileSync, mkdirSync, copyFileSync} from 'node:fs';
 import {transformSync} from 'esbuild';
 
 const root = new URL('.', import.meta.url);
@@ -37,12 +37,27 @@ const html = texte('src/page.html')
     return `<script>\n${donnees}\n${js.replaceAll('</script', '<\\/script')}</script>\n`;
   });
 
-mkdirSync(new URL('dist/', root), {recursive: true});
+mkdirSync(new URL('dist/lib/', root), {recursive: true});
 writeFileSync(new URL('dist/contenu.html', root), html);
+// le site a sa propre copie de three.js : il ne dépend de personne d'autre, et marche même sans connexion
+const CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\/([\w./]+)/g;
+const site = html.replace(CDN, (_, f) => {
+  const nom = 'lib/' + f.split('/').pop();
+  copyFileSync(new URL('node_modules/three/' + f, root), new URL('dist/' + nom, root));
+  return nom;
+});
+// ce que Cloudflare ne doit pas mettre en ligne, et quelques en-têtes de prudence
+writeFileSync(new URL('dist/.assetsignore', root), 'contenu.html\n');
+writeFileSync(
+  new URL('dist/_headers', root),
+  '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n'
+);
+const phrase = 'Un jeu de tir en 3D dans le navigateur : arrivez les mains vides, fouillez le village, survivez aux quatorze autres.',
+  icone = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#21252d"/><path d="M4 21h7l4-10 4 13 3-8h6" fill="none" stroke="#d9a94f" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 // le titre et les métadonnées vont dans l'en-tête, le reste dans le corps
-const coupe = html.indexOf('<style>'),
-  tete = html.slice(0, coupe),
-  corps = html.slice(coupe);
+const coupe = site.indexOf('<style>'),
+  tete = site.slice(0, coupe).replace(/<meta name="claude:[^\n]*\n/g, ''),
+  corps = site.slice(coupe);
 writeFileSync(
   new URL('dist/index.html', root),
   `<!doctype html>
@@ -50,7 +65,13 @@ writeFileSync(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-${tete}</head>
+${tete}<meta name="description" content="${phrase}">
+<meta property="og:title" content="Ligne de rupture">
+<meta property="og:description" content="${phrase}">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#21252d">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icone)}">
+</head>
 <body>
 ${corps}</body>
 </html>

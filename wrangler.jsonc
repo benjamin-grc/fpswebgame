@@ -1,0 +1,7 @@
+// Mise en ligne chez Cloudflare (Workers, fichiers statiques) : le dossier dist/ tel quel, sans code côté serveur
+{
+  "name": "ligne-de-rupture",
+  "compatibility_date": "2026-12-01",
+  "build": {"command": "npm run build"},
+  "assets": {"directory": "./dist"}
+}

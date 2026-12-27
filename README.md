@@ -15,7 +15,13 @@ FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par
     python3 outils/prepare_tirs.py DOSSIER # redécoupe les coups de feu depuis la banque d'origine
     npm run test:son # calcule les sons sur 6 voies et vérifie d'où ils sortent, sans les écouter
 
-Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour charger three.js).
+Ouvrir ensuite `dist/index.html` dans un navigateur.
+
+## Mise en ligne
+Le site est servi par Cloudflare Workers, en fichiers statiques : `wrangler.jsonc` dit quoi assembler et quel dossier envoyer.
+Cloudflare surveille la branche `main` sur GitHub : tout ce qui y arrive est mis en ligne tout seul en une ou deux minutes.
+On travaille donc sur une autre branche, et on ne fusionne dans `main` que ce qu'on veut montrer. `dist/contenu.html` n'est pas mis en ligne.
+Pour essayer comme en ligne, sur son ordinateur : `npx wrangler dev`.
 
 ## Organisation
 | Fichier | Contenu |
