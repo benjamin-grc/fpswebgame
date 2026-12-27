@@ -17,7 +17,7 @@ const post={rt:null,s:new T.Scene(),c:new T.OrthographicCamera(-1,1,1,-1,0,1),m:
  if(st>1.5){g=mix(vec3(l),g,1.1);g=mix(g,g*g*(3.-2.*g),.3);}else if(st>.5){g=mix(vec3(l),g,1.14);g=g*1.02+vec3(.045,.04,.045);g=mix(g*vec3(.98,.98,1.12)+vec3(.0,.0,.012),g*vec3(1.03,1.,.96),smoothstep(.12,.62,l));}else{
  // chaque famille de couleurs est assourdie à part : jaunes vers la paille, verts vers l'olive, rouges vers la brique, bleus vers l'ardoise
  {float mn=min(g.r,min(g.g,g.b)),c_=max(g.r,max(g.g,g.b))-mn;vec3 q=(g-mn)/max(c_,1e-4);float ja=q.r*q.g*(1.-q.b),ve=q.g*(1.-q.r)*(1.-q.b),ro=q.r*(1.-q.g)*(1.-q.b),bl=q.b*(1.-q.r),k_=smoothstep(.08,.6,c_);
- float cy_=q.g*q.b*(1.-q.r),sa=1.-(ja*.42+ve*.42+ro*.36+bl*.36+cy_*.16)*mix(.6,1.,k_);g=mix(vec3(l),g,sa);g*=1.-(ja*.07+ve*.09+ro*.1+cy_*.08)*k_;g+=c_*ve*vec3(.075,-.01,.02)+c_*ja*vec3(.0,-.018,.0)+c_*ro*vec3(-.02,.05,-.012)+c_*bl*vec3(.01,.032,-.01);}
+ float cy_=q.g*q.b*(1.-q.r),sa=1.-(ja*.29+ve*.29+ro*.24+bl*.23+cy_*.09)*mix(.6,1.,k_);g=mix(vec3(l),g,sa);g*=1.-(ja*.05+ve*.06+ro*.07+cy_*.05)*k_;g+=c_*ve*vec3(.075,-.01,.02)+c_*ja*vec3(.0,-.018,.0)+c_*ro*vec3(-.02,.05,-.012)+c_*bl*vec3(.01,.032,-.01);}
  g=mix(g,g*g*(3.-2.*g),.16);
  // ombres vers le violet chaud, lumières vers le miel
  g=mix(g*vec3(1.02,.98,1.1)+vec3(.018,.012,.045),g*vec3(1.03,1.,.95)+vec3(.012,.008,0.),smoothstep(.1,.6,l));}
