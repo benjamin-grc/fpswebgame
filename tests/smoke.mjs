@@ -5,10 +5,7 @@ import assert from 'node:assert/strict';
 import {DUEL} from './duel.mjs';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
-const html =
-  '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width"><style>[hidden]{display:none!important}body{margin:0}</style></head><body>' +
-  rd('dist/index.html') +
-  '</body></html>';
+const html = rd('dist/index.html');
 const out = new URL('tests/captures/', root);
 mkdirSync(out, {recursive: true});
 const b = await chromium.launch({
@@ -48,6 +45,9 @@ const snap = n => pg.screenshot({path: new URL(n + '.png', out).pathname, timeou
 const ev = js => pg.evaluate(js),
   go = m => ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
 
+const visibles = () => ev(`[...document.querySelectorAll('[hidden]')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.id).join()`);
+assert.equal(await visibles(), '', 'éléments cachés qui restent à l’écran');
+assert.equal(await ev('document.compatMode'), 'CSS1Compat');
 await run(30);
 await snap('01-menu');
 // stand de tir : toutes les armes tirent et rechargent
@@ -221,6 +221,7 @@ assert.ok(await ev('__g.me.hp>=60||__g.me.lastHit<3'), 'soin sans effet');
   assert.ok(await ev("!__g.me.att[0].poi&&__g.me.sac.some(o=>o.id==='vert')"), 'un clic démonte');
   await pg.keyboard.press('Tab');
   assert.equal(await ev('__g.sacO+__g.state'), 'falseplay');
+  assert.equal(await visibles(), '', 'le sac reste à l’écran');
   // arme posée puis reprise : ses accessoires la suivent
   await pg.keyboard.press('Tab');
   await pg.mouse.click(...(await au('[data-poser="0"]')));

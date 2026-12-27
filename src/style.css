@@ -3,7 +3,9 @@
 @font-face{font-family:"Ligne Pixel";src:url(POLICE) format("woff2");font-display:block}
 :root{color-scheme:dark;--ally:#7fb0d0;--foe:#d2583f;--encre:#17191f;--ardoise:rgba(33,37,45,.9);--papier:#efe8d9;--or:#d9a94f;--vert:#8aac62;--ink:#f3eee2;--ti:"Ligne Pixel",ui-monospace,Menlo,monospace;--ct:-1px 0 0 var(--encre),1px 0 0 var(--encre),0 -1px 0 var(--encre),0 1px 0 var(--encre),.111em .111em 0 var(--encre)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+/* ce qui est marqué « hidden » disparaît toujours, même avec un display plus bas */
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
 body{background:#8fb0bd;color:var(--ink);font:400 18px/1.34 var(--ti);font-synthesis:none;text-shadow:.111em .111em 0 rgba(12,13,17,.7);overflow:hidden;user-select:none;-webkit-user-select:none}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none}

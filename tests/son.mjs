@@ -4,7 +4,7 @@ import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
-const html = '<!doctype html><html><head><meta charset=utf8></head><body>' + rd('dist/index.html') + '</body></html>';
+const html = rd('dist/index.html');
 const out = new URL('tests/captures/', root);
 mkdirSync(out, {recursive: true});
 const b = await chromium.launch({

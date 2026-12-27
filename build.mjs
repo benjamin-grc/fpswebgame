@@ -1,4 +1,5 @@
-// Assemble src/ en une seule page : dist/index.html
+// Assemble src/ en une seule page : dist/index.html, à ouvrir ou à héberger telle quelle,
+// et dist/contenu.html, la même sans son enveloppe, pour la page partagée sur claude.ai qui ajoute la sienne
 import {readFileSync, readdirSync, writeFileSync, mkdirSync} from 'node:fs';
 import {transformSync} from 'esbuild';
 
@@ -37,5 +38,22 @@ const html = texte('src/page.html')
   });
 
 mkdirSync(new URL('dist/', root), {recursive: true});
-writeFileSync(new URL('dist/index.html', root), html);
+writeFileSync(new URL('dist/contenu.html', root), html);
+// le titre et les métadonnées vont dans l'en-tête, le reste dans le corps
+const coupe = html.indexOf('<style>'),
+  tete = html.slice(0, coupe),
+  corps = html.slice(coupe);
+writeFileSync(
+  new URL('dist/index.html', root),
+  `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+${tete}</head>
+<body>
+${corps}</body>
+</html>
+`
+);
 console.log(`dist/index.html : ${(html.length / 1024).toFixed(0)} Ko`);

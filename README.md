@@ -8,7 +8,7 @@ FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par
 
 ## Commandes
     npm install && npx playwright install chromium   # une seule fois
-    npm run build    # assemble src/ dans dist/index.html
+    npm run build    # assemble src/ dans dist/index.html, à ouvrir ou à héberger tel quel
     npm run format   # remet le code en forme
     npm run verifie  # noms inconnus, code mort, doublons, mise en forme : quelques secondes
     npm test         # vérifie, assemble, simule des parties complètes et prend des captures
