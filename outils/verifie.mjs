@@ -11,7 +11,7 @@ const noms = readdirSync(dir)
   .sort();
 const reglages = JSON.parse(readFileSync(new URL('../.prettierrc.json', import.meta.url), 'utf8'));
 const debuts = [];
-let code = "{\n'use strict';\nconst GLB_SURV = '', SFX = {};\n",
+let code = "(() => {\n'use strict';\nconst GLB_SURV = '', SFX = {};\n",
   ligne = 4,
   erreurs = 0;
 const dire = t => {
@@ -25,7 +25,7 @@ for (const n of noms) {
   code += c;
   if (!(await prettier.check(c, {...reglages, parser: 'babel'}))) dire(`src/js/${n} : mise en forme à refaire (npm run format)`);
 }
-code += '}\n';
+code += '})();\n';
 const ou = l => {
   const [d, n] = debuts.findLast(([d]) => d <= l) || [0, '?'];
   return `src/js/${n}:${l - d + 1}`;
