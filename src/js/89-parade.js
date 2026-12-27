@@ -3,7 +3,7 @@
 const vig_={};let vigR=null;
 function vignette(i){const k=STY+'_'+i;if(vig_[k])return vig_[k];if(!W[i].mod)return vig_[k]=poing();const L_=448,H_=208;
  if(!vigR){vigR=new T.WebGLRenderTarget(L_,H_);ren.setRenderTarget(vigR);ren.clear();ren.setRenderTarget(null);vigR.isXRRenderTarget=true;vigR.texture.encoding=T.sRGBEncoding}
- const g=W[i].mod.clone();g.traverse(o=>{const q=SG[o.userData.sg];if(q){o.geometry=q.g[STY];o.material=q.m[STY]}else if(o.userData.mire)o.visible=STY<2;o.castShadow=false});if(STY===0)encrer(g,1);
+ const g=W[i].mod.clone();g.traverse(o=>{const q=SG[o.userData.sg];if(q){o.geometry=q.g[STY];o.material=q.m[STY]}else if(o.userData.mire)o.visible=STY===2-o.userData.mire;o.castShadow=false});if(STY===0)encrer(g,1);
  const vis=vs.children.map(o=>[o,o.visible]);rig.visible=false;vs.add(g);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),c=b.getCenter(V()),s=b.getSize(V()),l=max(s.z*1.1,s.y*1.2*L_/H_)/2,o=new T.OrthographicCamera(-l,l,l*H_/L_,-l*H_/L_,.01,5);o.position.set(c.x+1.9,c.y+.35,c.z+.28);o.lookAt(c);
  const pc=ren.getClearColor(new T.Color()),pa=ren.getClearAlpha(),pos=vsun.position.clone();vsun.position.set(3,5,2);ren.setRenderTarget(vigR);ren.setClearColor(0,0);ren.clear();ren.render(vs,o);const px=new Uint8Array(L_*H_*4);ren.readRenderTargetPixels(vigR,0,0,L_,H_,px);ren.setRenderTarget(null);ren.setClearColor(pc,pa);vsun.position.copy(pos);vs.remove(g);for(const [q,v] of vis)q.visible=v;
  const cv_=document.createElement('canvas');cv_.width=L_;cv_.height=H_;const x=cv_.getContext('2d'),im=x.createImageData(L_,H_);for(let y=0;y<H_;y++)im.data.set(px.subarray((H_-1-y)*L_*4,(H_-y)*L_*4),y*L_*4);x.putImageData(im,0,0);return vig_[k]=cv_.toDataURL()}
