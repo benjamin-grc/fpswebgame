@@ -105,6 +105,7 @@ graine(1506930636);
   const G = MC.g,
     vis = {},
     FP = [],
+    fp_ = [], // les mêmes, à plat : on y passe des centaines de milliers de fois
     deco = (m, x, y, z, w, h, d, c, yaw = 0, rx = 0, rz = 0) => {
       const a = [x, y, z, w, h, d, C(c), yaw, rx, rz];
       (vis[m] || (vis[m] = [])).push(a);
@@ -1304,7 +1305,6 @@ graine(1506930636);
     }
   }
   // sommes-nous à moins de m mètres d'une emprise au sol (maison, voiture, potager) ?
-  const fp_ = [];
   function dansFP(x, z, m) {
     if (fp_.length !== FP.length * 4) {
       fp_.length = 0;
