@@ -1,0 +1,85 @@
+/* ---------- inventaire : sac en grille, armes et accessoires, objets à terre ---------- */
+const SW=6,SH=5,OBJ={soin:{n:'Trousse de soin',d:'Rend 50 points de vie',w:1,h:1,r:0},gren:{n:'Grenade',d:'Se lance avec G, ou R1 à la manette',w:1,h:1,r:0}};
+const inf=id=>PIECES[id]||OBJ[id];me.sac=[];me.att=W.map(()=>({}));
+// place libre dans la grille ? sauf : objet qu'on est en train de déplacer
+const libre=(x,y,w,h,sauf)=>x>=0&&y>=0&&x+w<=SW&&y+h<=SH&&!me.sac.some(o=>o!==sauf&&x<o.x+inf(o.id).w&&o.x<x+w&&y<o.y+inf(o.id).h&&o.y<y+h);
+function ranger(id){const p=inf(id);for(let y=0;y<SH;y++)for(let x=0;x<SW;x++)if(libre(x,y,p.w,p.h)){me.sac.push({id,x,y});return true}return false}
+// soins et grenades sont de vrais objets du sac ; le reste du jeu continue de les compter
+for(const [k,id] of [['med','soin'],['gr','gren']])Object.defineProperty(me,k,{configurable:true,enumerable:true,get:()=>me.sac.reduce((n,o)=>n+(o.id===id),0),set:v=>{let n=me[k];while(n<v&&ranger(id))n++;while(n>v){me.sac.splice(me.sac.findIndex(o=>o.id===id),1);n--}}});
+const mesArmes=()=>mode==='loot'?me.inv.filter(i=>i>=0):w_().melee?[]:[me.wi];
+// l'arme qui prend l'accessoire : celle en main d'abord, avec l'emplacement libre si possible
+function pourArme(id,vide){const l=[...new Set([me.wi,...mesArmes()])].filter(i=>mesArmes().includes(i)&&va(i,id)),s=PIECES[id]&&PIECES[id].s;return l.find(i=>!me.att[i][s])??(vide?undefined:l[0])}
+function auSol(id){if(mode!=='loot')return;const x=me.p.x-sin(me.yaw)*.9+sr()*.4,z=me.p.z-cos(me.yaw)*.9+sr()*.4,o={y:me.p.y,vu:1};PIECES[id]?addX(id,x,z,o):addI(id==='soin'?'m':'g',x,z,{...o,pose:tm})}
+function fixer(i,id){const s=PIECES[id].s,a=me.att[i],v=a[s];a[s]=id;monter(i,a);if(v&&!ranger(v)){auSol(v);gain(`Sac plein : ${inf(v).n} au sol`)}A.click(1300,.5,.05);hud()}
+// touche E sur un accessoire : monté tout de suite si la place est libre, sinon dans le sac
+function prendre(it){const id=it.k==='x'?it.id:it.k==='m'?'soin':it.k==='g'?'gren':null;
+ if(!id){if(it.k==='a'){me.am[it.i].r+=AMMO[it.i];gain(`+${AMMO[it.i]} munitions, ${W[it.i].name}`)}else if(it.k==='p'){if(me.ar>=100)return;me.ar=min(100,me.ar+50);gain('Plaque de blindage')}drip(it);look_=null;A.click(1900,.3,.04);hud();return}
+ const i=PIECES[id]?pourArme(id,1):undefined;if(i!==undefined){drip(it);look_=null;fixer(i,id);gain(`${inf(id).n} monté sur ${court(i)}`)}
+ else if(ranger(id)){drip(it);look_=null;A.click(1500,.4,.05);gain(`${inf(id).n} dans le sac`);hud()}else{gain('Sac plein');A.click(700,.25,.05)}}
+const court=i=>W[i].name.split(' ').pop();
+/* écran */
+let sacO=false,tire=null,solS='',solT=0;const srcs=new Map();
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const icone=id=>PIECES[id]?vigPiece(id):vig_['o'+id]||(vig_['o'+id]=photo((id==='soin'?LM.m:LM.g).clone(),160,160,0));
+function objet(id,src){const p=inf(id),b=el('button','obj r'+p.r),im=el('img');b.type='button';im.src=icone(id);im.alt='';im.draggable=false;b.append(im);if(p.t)b.append(el('em','',p.t));b.setAttribute('aria-label',p.n);src.id=id;srcs.set(b,src);return b}
+function dessiner(){srcs.clear();const f=document.activeElement,cle=f&&f.dataset&&f.dataset.c;
+ // armes
+ const A_=$('sArmes');A_.textContent='';A_.append(el('h2','',mode==='loot'?'Armes':'Arme en main'));
+ for(let k=0;k<(mode==='loot'?2:1);k++){const i=mode==='loot'?me.inv[k]:w_().melee?-1:me.wi,c=el('div','arme'+(i<0?' vide':i===me.wi?' on':''));c.dataset.k=k;A_.append(c);if(i<0){c.append(el('p','',mode==='loot'?`Emplacement ${k+1} vide`:'Pas d’arme en main'));continue}
+  const w=W[i],a=me.am[i],h=el('div','ti'),nb=el('b',w.name.length>17?'fin':'',w.name);nb.dataset.n=court(i);h.append(nb,el('span','',`${a.m} / ${a.r}`));if(mode==='loot'){const q=el('button','pt','Poser');q.type='button';q.dataset.poser=k;q.dataset.c='p'+k;h.append(q)}
+  const im=el('img','ph');im.src=vignette(i,me.att[i]);im.alt='';im.draggable=false;c.append(h,im);const em=el('div','ems');c.append(em);
+  for(const s in EMPL){const ok=MONT[i].ok[s],id=me.att[i][s],e=el('div','em'+(ok?'':' non'));e.append(el('small','',EMPL[s]));if(ok){e.dataset.i=i;e.dataset.s=s;if(id){const o=objet(id,{t:'em',i,s});o.dataset.c=`e${i}${s}`;e.append(o)}}em.append(e)}
+  const st=el('div','sts');for(const [n,v] of [['Contrôle',1/(w.mo.v*(.6+.4*w.mo.l))],['Au jugé',1/w.mo.j],['Visée',BASEW[i].ads/w.ads]]){const l=el('div','st'),b=el('i');b.style.width=clamp(v/2.3,.05,1)*100+'%';if(v>1.02)b.className='bon';else if(v<.98)b.className='mal';l.append(el('span','',n),b);st.append(l)}c.append(st)}
+ // sac
+ const g=$('sGrille');g.textContent='';for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){const c=el('span','ca');c.style.gridArea=`${y+1}/${x+1}`;g.append(c)}
+ for(const o of me.sac){const p=inf(o.id),b=objet(o.id,{t:'sac',o});b.style.gridArea=`${o.y+1}/${o.x+1}/span ${p.h}/span ${p.w}`;b.dataset.c=`s${o.x},${o.y}`;g.append(b)}
+ sol();if(cle){const n=[...document.querySelectorAll('#sacoche [data-c]')].find(e=>e.dataset.c===cle);if(n)n.focus({focusVisible:true})}}
+const pres=()=>items.filter(it=>hypot(it.x-me.p.x,it.z-me.p.z)<3.2&&abs(it.y-me.p.y)<1.6).sort((a,b)=>hypot(a.x-me.p.x,a.z-me.p.z)-hypot(b.x-me.p.x,b.z-me.p.z)).slice(0,14);
+const NOMS={a:it=>`${AMMO[it.i]} balles ${court(it.i)}`,p:()=>'Plaque de blindage'};
+function sol(){const s=$('sSol'),l=mode==='loot'?pres():Object.keys(PIECES);solS=mode==='loot'?l.map(it=>items.indexOf(it)+it.k).join():'r';for(const [b,q] of srcs)if(q.t==='sol')srcs.delete(b);s.textContent='';s.append(el('h2','',mode==='loot'?'À terre':'Réserve'));const g=el('div','li');s.append(g);if(!l.length)g.append(el('p','','Rien à portée de main.'));
+ l.forEach((it,n)=>{let b;if(mode!=='loot')b=objet(it,{t:'sol'});else if(it.k==='x')b=objet(it.id,{t:'sol',it});else if(it.k==='m'||it.k==='g')b=objet(it.k==='m'?'soin':'gren',{t:'sol',it});else{b=el('button','obj '+(it.k==='w'?'ar r'+it.rar:'tx'));b.type='button';if(it.k==='w'){const im=el('img');im.src=vignette(it.i,it.att);im.alt='';im.draggable=false;b.append(im,el('em','',court(it.i)))}else b.append(el('span','',NOMS[it.k](it)));srcs.set(b,{t:'sol',it,id:null})}
+  if(b.className.includes('obj r')){const p=inf(srcs.get(b).id);if(p&&p.w>1)b.classList.add('lg')}b.dataset.c='t'+n;g.append(b)})}
+function fiche(b){const q=b&&srcs.get(b),f=$('fiche');f.textContent='';if(!q){f.textContent=mode!=='loot'?'Choisis un accessoire : il se monte sur ton arme.':isT?'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.':pad.on?'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.':'Glisse un objet où tu veux. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';return}
+ if(q.it&&q.it.k==='w'){f.append(el('b','',W[q.it.i].name+', '+RAR[q.it.rar].n),el('span','',Object.values(q.it.att||{}).map(id=>inf(id).n).join(', ')||'Sans accessoire'));return}
+ const p=inf(q.id);if(!p){f.append(el('b','',NOMS[q.it.k](q.it)));return}f.append(el('b','',p.n+(PIECES[q.id]?', '+RAR[p.r].n:'')),el('span','',p.d));if(PIECES[q.id]){const l=mesArmes().filter(i=>va(i,q.id)).map(court);f.append(el('small','',l.length?`Va sur : ${l.join(', ')}`:'Ne va sur aucune de tes armes'))}}
+function sortir(q){if(q.t==='sac')me.sac.splice(me.sac.indexOf(q.o),1);else if(q.t==='em'){delete me.att[q.i][q.s];monter(q.i,me.att[q.i])}else if(q.it)drip(q.it)}
+// déplace un objet vers un emplacement d'arme, une case du sac ou le sol
+function deplacer(q,v){const id=q.id;let ok=false;
+ if(q.it&&q.it.k==='w'){if(v.t==='arme'&&mode==='loot'){if(me.inv[v.k]>=0&&!me.inv.includes(-1)&&!me.inv.includes(q.it.i)){me.wi=me.inv[v.k];me.sw=0}me.sw=0;grab(q.it);ok=true}}
+ else if(!id){if(q.it&&v.t!=='sol'){prendre(q.it);ok=true}}
+ else if(v.t==='em'||v.t==='arme'){const i=v.t==='em'?v.i:mode==='loot'?me.inv[v.k]:me.wi;if(PIECES[id]&&i>=0&&va(i,id)&&(v.t==='arme'||PIECES[id].s===v.s)&&!(q.t==='em'&&q.i===i)){sortir(q);fixer(i,id);ok=true}}
+ else if(v.t==='sac'){const p=inf(id);if(libre(v.x,v.y,p.w,p.h,q.t==='sac'?q.o:null)){if(q.t==='sac'){q.o.x=v.x;q.o.y=v.y}else{sortir(q);me.sac.push({id,x:v.x,y:v.y})}ok=true}else if(q.t!=='sac'&&ranger(id)){sortir(q);ok=true}}
+ else if(v.t==='sol'&&q.t!=='sol'){sortir(q);auSol(id);ok=true}
+ A.click(ok?1500:700,ok?.35:.2,.05);hud();dessiner();return ok}
+// un clic : monter, démonter, prendre ou utiliser
+function agir(b){const q=srcs.get(b);if(!q)return;if(q.it&&q.it.k==='w'){deplacer(q,{t:'arme',k:max(0,me.inv.indexOf(me.wi))});return}if(q.it&&!q.id){prendre(q.it);dessiner();return}
+ if(q.id==='soin'&&q.t==='sac'){if(me.hp<100){fermer();heal()}else dire('Vie déjà pleine');return}if(q.id==='gren'&&q.t==='sac'){dire('Referme le sac, puis lance-la');return}
+ if(q.t==='em'){if(ranger(q.id))sortir(q);else{sortir(q);auSol(q.id)}A.click(1100,.4,.05);hud();dessiner();return}
+ const i=PIECES[q.id]?pourArme(q.id):undefined;if(i!==undefined&&(q.t==='sac'||mode!=='loot'||!me.att[i][PIECES[q.id].s])){sortir(q);fixer(i,q.id);dessiner();return}
+ if(q.t==='sol'){if(ranger(q.id)){if(q.it)sortir(q);A.click(1500,.35,.05);hud();dessiner()}else dire('Sac plein')}else dire('Ne va sur aucune de tes armes')}
+function jeter(b){const q=srcs.get(b);if(q&&q.t!=='sol'&&q.id)deplacer(q,{t:'sol'})}
+function dire(t){$('fiche').textContent=t;A.click(700,.2,.05)}
+function quitter(k){poserArme(k);const n=me.inv.find(i=>i>=0)??FIST;if(!me.inv.includes(me.wi)){me.sw=0;me.wi=n}hud();dessiner()}
+function ouvrir(){if(state!=='play'||me.dead||sacO)return;sacO=true;for(const k in key)key[k]=0;inp.fire=inp.ads=false;inp.jx=inp.jy=0;document.body.style.cursor='';if(document.pointerLockElement)document.exitPointerLock();$('sacoche').hidden=false;$('touch').hidden=true;dessiner();fiche();A.click(900,.4,.07);if(pad.on){const b=$('sacoche').querySelector('button');if(b)b.focus({focusVisible:true})}}
+function fermer(sec){if(!sacO)return;sacO=false;tire&&lacher();$('sacoche').hidden=true;$('touch').hidden=!isT;if(!sec&&state==='play'&&!pad.on)lock();A.click(800,.3,.06)}
+// à chaque image : objets à portée, fermeture si l'on tombe
+function sacTick(dt){if(!sacO)return;if(state!=='play'||me.dead){fermer(1);return}if((solT-=dt)<0&&!tire&&mode==='loot'){solT=.35;if(solS!==pres().map(it=>items.indexOf(it)+it.k).join())sol()}}
+/* souris et doigt */
+function lacher(){if(tire&&tire.g)tire.g.remove();tire=null;for(const e of document.querySelectorAll('#sacoche .ok,#sacoche .ko,#sacoche .pris'))e.classList.remove('ok','ko','pris')}
+function vise(x,y){const e=document.elementFromPoint(x,y);if(!e)return null;const em=e.closest('.em[data-s]');if(em)return{t:'em',i:+em.dataset.i,s:em.dataset.s,e:em};const ar=e.closest('.arme');if(ar)return{t:'arme',k:+ar.dataset.k,e:ar};if(e.closest('#sGrille')){const r=$('sGrille').getBoundingClientRect(),u=r.width/SW,p=inf(tire.q.id)||{w:1,h:1};return{t:'sac',x:clamp(Math.round((x-r.left)/u-p.w/2),0,SW-p.w),y:clamp(Math.round((y-r.top)/u-p.h/2),0,SH-p.h),e:null}}if(e.closest('#sSol'))return{t:'sol',e:$('sSol')};return null}
+{const s=$('sacoche');
+ s.addEventListener('pointerdown',e=>{const b=e.target.closest('.obj');if(!b||e.button===1)return;e.preventDefault();if(e.button===2){jeter(b);return}b.focus({focusVisible:false});fiche(b);tire={q:srcs.get(b),b,x:e.clientX,y:e.clientY,g:null,id:e.pointerId}});
+ addEventListener('pointermove',e=>{if(!tire||e.pointerId!==tire.id)return;if(!tire.g){if(hypot(e.clientX-tire.x,e.clientY-tire.y)<6)return;const r=tire.b.getBoundingClientRect(),g=tire.g=tire.b.cloneNode(true);g.classList.add('vole');g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.gridArea='';s.append(g);tire.b.classList.add('pris');if(PIECES[tire.q.id])for(const m of s.querySelectorAll('.em[data-s]'))if(PIECES[tire.q.id].s===m.dataset.s&&va(+m.dataset.i,tire.q.id))m.classList.add('ok')}
+  tire.g.style.transform=`translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`;for(const c of s.querySelectorAll('.ca.ok,.ca.ko'))c.classList.remove('ok','ko');const v=vise(e.clientX,e.clientY);if(v&&v.t==='sac'&&tire.q.id){const p=inf(tire.q.id),l=libre(v.x,v.y,p.w,p.h,tire.q.t==='sac'?tire.q.o:null),c=[...s.querySelectorAll('.ca')];for(let y=0;y<p.h;y++)for(let x=0;x<p.w;x++){const n=c[(v.y+y)*SW+v.x+x];if(n)n.classList.add(l?'ok':'ko')}}});
+ addEventListener('pointerup',e=>{if(!tire||e.pointerId!==tire.id)return;const {q,b,g}=tire,v=g?vise(e.clientX,e.clientY):null;lacher();if(!g)agir(b);else if(v)deplacer(q,v);else dessiner()});
+ addEventListener('pointercancel',()=>tire&&lacher());
+ s.addEventListener('click',e=>{const p=e.target.closest('[data-poser]');if(p){quitter(+p.dataset.poser);return}if(e.target.closest('#sFermer')){fermer();return}const b=e.target.closest('.obj');if(b&&e.detail===0)agir(b)});
+ s.addEventListener('contextmenu',e=>e.preventDefault());s.addEventListener('dragstart',e=>e.preventDefault());
+ for(const n of ['pointerover','focusin'])s.addEventListener(n,e=>{if(tire)return;const b=e.target.closest('.obj');if(b)fiche(b)})}
+/* manette : la croix ou le stick va vers l'objet le plus proche dans la direction voulue */
+function sacPad(dt,hit,now,x,y){if(hit('o')){fermer();return}const l=[...document.querySelectorAll('#sacoche button')].filter(e=>e.offsetParent);if(!l.length)return;let a=document.activeElement;if(!l.includes(a)){a=l[0];a.focus({focusVisible:true})}
+ const dx=now[PB.rt]||x>.6?1:now[PB.lf]||x<-.6?-1:0,dy=now[PB.dn]||y>.6?1:now[PB.up]||y<-.6?-1:0;if(!dx&&!dy)pad.rep=0;else if((pad.rep-=dt)<=0){pad.rep=pad.held?.13:.3;const c=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},[ax,ay]=c(a);let b=null,bd=1e9;for(const e of l){if(e===a)continue;const [u,v]=c(e),p=(u-ax)*dx+(v-ay)*dy,o=abs((u-ax)*dy)+abs((v-ay)*dx);if(p<6)continue;const d=p+o*2.2;if(d<bd){bd=d;b=e}}if(b){b.focus({focusVisible:true});b.scrollIntoView({block:'nearest'})}}
+ pad.held=dx||dy;if(hit('x'))a.click();if(hit('c'))jeter(a)}
+// touche B : grossissement de la lunette variable ; touche L : laser
+function change(){const w=w_();if(!w.zooms)return;w.zi=w.zi?0:1;w.zoom=w.zooms[w.zi];A.click(2300,.35,.03)}
+function bascule(){if(!w_().mo.las)return;me.las=!me.las;A.click(2700,.3,.02);gain(me.las?'Laser allumé':'Laser éteint')}

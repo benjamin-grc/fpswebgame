@@ -25,18 +25,17 @@ function gDM(){const g=new T.Group(),k=new Mk(),q=grey_();
  k.add(rb(.05,.06,.27,.007),q,0,.036,-.07).add(rb(.045,.054,.21,.006),q,0,-.012,-.05).add(rb(.05,.052,.36,.012),q,0,.034,-.38);for(let i=0;i<7;i++)for(const s of [-1,1])k.add(rb(.004,.022,.03,.004),dk,s*.0252,.034,-.24-i*.046);
  k.add(rb(.021,.01,.6,.002),dk,0,.069,-.25).add(cy(.0112,.3),dk,0,.036,-.68).add(cy(.017,.09,.017,8),dk,0,.036,-.86);for(let i=0;i<4;i++)k.add(rb(.039,.006,.01,.001),gm,0,.036,-.83-i*.02);
  k.add(cy(.0165,.1),gm,0,.026,.1).add(rb(.036,.06,.16,.012),q,0,.03,.2).add(rb(.03,.07,.05,.01),q,0,-.03,.24).add(rb(.036,.13,.016,.006),dk,0,-.004,.285).add(rb(.034,.105,.046,.012),py,0,-.082,.03,-.28).add(rb(.012,.005,.066,.002),dk,0,-.056,-.032).add(rb(.007,.022,.006,.002),gm,0,-.042,-.028,.25);
- k.add(cy(.0165,.17),dk,0,.112,-.08).add(cy(.0165,.05,.024),dk,0,.112,-.19).add(cy(.024,.04),dk,0,.112,-.235).add(cy(.022,.055),dk,0,.112,.03).add(cy(.011,.04),gm,0,.133,-.08,PI/2);for(const z of [-.14,-.02])k.add(rb(.026,.03,.02,.004),gm,0,.087,z);g.add(k.out());
+g.add(k.out());
  g.mag=new T.Group();g.mag.add(new Mk().add(rb(.027,.1,.078,.005),py,0,-.045,-.002,.05).add(rb(.029,.012,.082,.003),dk,0,-.098,-.004,.05).out());g.mag.position.set(0,-.036,-.115);g.add(g.mag);
  g.bolt=new Mk().add(rb(.05,.009,.022,.002),dk,0,.066,.07).add(rb(.005,.017,.06,.001),steel_(),.0275,.04,-.08).out();g.add(g.bolt);
- arms(g,[0,-.075,.032],[-.004,-.012,-.4]);g.L.rotation.z=.9;g.mz=V(0,.036,-.91);g.ej=V(.035,.045,-.07);g.sy=.112;g.sz=-.17;return g}
+ arms(g,[0,-.075,.032],[-.004,-.012,-.4]);g.L.rotation.z=.9;g.mz=V(0,.036,-.91);g.ej=V(.035,.045,-.07);g.sy=.099;g.sz=-.3;return g}
 function gVS(){const g=new T.Group(),k=new Mk();
  k.add(rb(.046,.064,.24,.012),py,0,.022,-.05).add(rb(.04,.04,.1,.008),py,0,-.014,-.08).add(cy(.0235,.36,.0235,24),dk,0,.03,-.36);for(let i=0;i<3;i++)k.add(cy(.0245,.006,.0245,24),gm,0,.03,-.22-i*.11);k.add(cy(.0085,.004),gm,0,.03,-.542).add(rb(.046,.03,.12,.012),py,0,.002,-.25);
  k.add(rb(.034,.095,.22,.014),wood_(),0,-.02,.18,.1).add(rb(.036,.1,.012,.004),dk,0,-.03,.293).add(rb(.032,.098,.044,.012),wood_(),0,-.074,.034,-.32).add(rb(.012,.005,.062,.002),dk,0,-.05,-.03).add(rb(.007,.022,.006,.002),gm,0,-.036,-.024,.25);
- const tz=-.05;k.add(rb(.026,.016,.05,.003),dk,0,.064,tz).add(tube(.0225,.062,28),dk,0,.096,tz);const tr_=new T.TorusGeometry(.0225,.0026,8,30);k.add(tr_.clone(),dk,0,.096,tz-.031).add(tr_,dk,0,.096,tz+.031).add(cy(.008,.014),gm,.028,.096,tz,0,PI/2);dk.side=T.DoubleSide;g.add(k.out());
- const ln=new T.Mesh(new T.CircleGeometry(.0215,28),HOLO);ln.position.set(0,.096,tz-.02);ln.renderOrder=5;g.add(ln);const d=new T.Mesh(new T.PlaneGeometry(.85,.85),new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,toneMapped:false,stencilWrite:true,stencilRef:1,stencilFunc:T.EqualStencilFunc,map:tex(64,c=>{c.clearRect(0,0,64,64);const q=c.createRadialGradient(32,32,4,32,32,26);q.addColorStop(0,'#ff3a20');q.addColorStop(.45,'#ff3a20');q.addColorStop(1,'rgba(255,40,20,0)');c.fillStyle=q;c.fillRect(0,0,64,64)})}));d.position.set(0,.096,-60);d.renderOrder=6;g.add(d);g.opt=[ln,d];
+ dk.side=T.DoubleSide;g.add(k.out());
  g.mag=new T.Group();const m=new Mk();for(let i=0;i<4;i++)m.add(rb(.025,.036,.056,.004),py,0,-.016-i*.03,-i*i*.0036,i*.08);g.mag.add(m.out());g.mag.position.set(0,-.028,-.105);g.add(g.mag);
  g.bolt=new Mk().add(rb(.004,.014,.06,.001),steel_(),.0235,.034,-.07).add(cy(.005,.022),steel_(),.034,.034,-.09,0,PI/2).out();g.add(g.bolt);
- arms(g,[0,-.068,.034],[-.004,-.022,-.27]);g.L.rotation.z=.9;g.mz=V(0,.03,-.55);g.ej=V(.03,.04,-.07);g.sy=.096;g.sz=-.27;return g}
+ arms(g,[0,-.068,.034],[-.004,-.022,-.27]);g.L.rotation.z=.9;g.mz=V(0,.03,-.55);g.ej=V(.03,.04,-.07);g.sy=.074;g.sz=-.3;return g}
 function gR44(){const g=new T.Group(),k=new Mk(),s=steel_();
  k.add(rb(.022,.046,.1,.006),s,0,.012,-.03).add(rb(.02,.012,.1,.003),s,0,.041,-.03).add(cy(.0115,.17,.0115,20),s,0,.026,-.165).add(rb(.017,.02,.165,.004),s,0,.008,-.16).add(rb(.012,.006,.17,.001),s,0,.041,-.162).add(cy(.0065,.006),dk,0,.026,-.251);
  k.add(rb(.004,.016,.018,.001),am_('fr','#d8452c',.5,0),0,.05,-.236).add(rb(.0055,.009,.008,.001),dk,-.0055,.05,.012).add(rb(.0055,.009,.008,.001),dk,.0055,.05,.012);

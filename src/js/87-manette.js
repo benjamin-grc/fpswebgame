@@ -1,7 +1,7 @@
 /* ---------- manette (DualSense et manettes standard) ---------- */
 // on : dernière commande venue de la manette ; b : boutons de l'image précédente
 const pad={on:false,ok:false,b:[],sp:false,edge:0,rep:0,tg:null,ty:0,tp:0,chk:0,gp:null};
-const PB={x:0,o:1,c:2,t:3,l1:4,r1:5,l2:6,r2:7,opt:9,l3:10,r3:11,up:12,dn:13,lf:14,rt:15};
+const PB={x:0,o:1,c:2,t:3,l1:4,r1:5,l2:6,r2:7,opt:9,l3:10,r3:11,up:12,dn:13,lf:14,rt:15,sel:8,tp:17};
 function K(k,p){return pad.on?p:k}
 function rumble(s,w,ms){if(!pad.on||!cfg.vib||!pad.gp)return;const v=pad.gp.vibrationActuator;if(v&&v.playEffect)try{const p=v.playEffect('dual-rumble',{duration:ms,strongMagnitude:min(1,s),weakMagnitude:min(1,w)});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 for(const [id,k] of [['sReal','real'],['sConf','conf'],['sLean','lean'],['sFps','fps'],['sAide','aide'],['sVib','vib']]){const e=$(id);e.checked=!!cfg[k];e.onchange=()=>{cfg[k]=e.checked?1:0;try{localStorage.setItem('ldr',JSON.stringify(cfg))}catch(_){}}}
@@ -25,6 +25,7 @@ function pads(dt){
  if(now.some((v,i)=>v&&!was[i])||mm>.25||lm>.2)pad.on=true;if(!pad.on)return;
  if(state!=='play'){pad.sp=false;menuPad(dt,hit,now,mx*mm,my*mm);return}
  if(hit('opt')){pause();return}
+ if(hit('sel')||hit('tp')){sacO?fermer():ouvrir();return}if(sacO){sacPad(dt,hit,now,mx*mm,my*mm);return}if(hit('r3'))change();
  /* déplacement et visée */
  inp.jx=mx*mm;inp.jy=-my*mm;pad.act=lm>0;
  const zoomed=me.ads>.5&&!w_().melee;if(hit('l3'))pad.sp=!pad.sp;if(-my*mm<.45||now[PB.l2]||me.cr)pad.sp=false;key.ShiftLeft=zoomed?now[PB.l3]:pad.sp?1:0;
@@ -33,7 +34,7 @@ function pads(dt){
  /* actions */
  if(hit('r2')){inp.fire=true;inp.q=.14}if(off('r2'))inp.fire=false;
  if(hit('l2')){inp.ads=true;A.click(700,.07,.04)}if(off('l2'))inp.ads=false;
- if(hit('x'))press('Space');if(hit('o')){pad.oc=me.co;pad.oT=0;press('KeyC')}if(now[PB.o]&&!pad.oc&&(pad.oT+=dt)>.36){pad.oc=true;poser(2)}if(hit('t')||hit('rt'))press('swap');if(hit('lf'))cycle(-1);if(hit('r1'))press('KeyG');if(hit('dn'))press('KeyV');
+ if(hit('x'))press('Space');if(hit('o')){pad.oc=me.co;pad.oT=0;press('KeyC')}if(now[PB.o]&&!pad.oc&&(pad.oT+=dt)>.36){pad.oc=true;poser(2)}if(hit('t'))press('swap');if(hit('rt'))bascule();if(hit('lf'))cycle(-1);if(hit('r1'))press('KeyG');if(hit('dn'))press('KeyV');
  if(hit('c'))mode==='loot'&&look_?grab():reload();if(mode==='loot'&&(hit('l1')))heal();if(hit('up'))magCheck()}
 /* menu à la manette : croix ou stick pour se déplacer, Croix pour valider */
 function menuPad(dt,hit,now,x,y){

@@ -67,7 +67,7 @@ const A={c:null,last:0,n:0,s:{},vr:{},amb:[],env:{piece:0,rue:0,champ:1,tunnel:0
   // coup dans le caisson (ou dans les graves en stéréo)
   sub(t,v,f=55,dur=.22){this.tone(t,dur,v,f*1.5,f*.62,'sine',this.lfe)},
 // les vrais enregistrements servent toujours, que « Tir réaliste » soit coché ou non
-  shot(w){if(this.c)this.real(W.indexOf(w))},
+  shot(w){if(this.c)this.real(W.indexOf(w),w.sil)},
   far(p,big,i){if(this.c)this.farReal(p,i||0)},
   boom(p){if(!this.c)return;const {o,t,d,oc}=this.at(p,{g:2,k:.05,air:90,rev:.8}),nr=1/(1+d*.06);this.smp('explosion',o,t,1,rnd(.62,.8),.8);this.smp('explosion',o,t+.02,.5,rnd(.42,.55),1.3);this.smp('grave',o,t,.55,.8,1.2);this.noise(t,.75,1,'lowpass',2600,60,.6,o);this.tone(t,.5,1,95,24,'sine',o);this.noise(t,.02,1.4,'highpass',1800,0,.6,o);
     this.sub(t,1.3*nr+.1,46,.7);this.sub(t+.05,.6*nr,32,1);

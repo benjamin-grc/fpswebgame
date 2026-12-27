@@ -78,6 +78,47 @@ await run(1, 'g.me.hp=100'); await snap('04-butin');
 await run(60, "g.grab()"); assert.ok(await ev('__g.me.inv[0]>=0&&__g.me.wi===__g.me.inv[0]'), 'arme non prise');
 await run(140, 'g.me.hp=40;g.me.med=1;g.heal()'); await snap('05-equipe');
 assert.ok(await ev('__g.me.hp>=60||__g.me.lastHit<3'), 'soin sans effet');
+// accessoires : au butin tout est nu, on ramasse, on monte, on range, on jette
+{await go('loot'); await run(2, 'for(const b of g.bots)b.off=1');
+const nu = await ev(`(()=>{const g=__g,m=g.me;return{att:m.att.every(a=>!Object.keys(a).length),vis:g.W.every(w=>w.melee||!w.scope&&w.g.fer.visible),sac:m.sac.length,x:g.items.filter(i=>i.k==='x').length,eq:g.items.filter(i=>i.k==='w'&&Object.keys(i.att).length).length}})()`);
+console.log('butin', JSON.stringify(nu)); assert.ok(nu.att && nu.vis && nu.sac === 0 && nu.x > 25 && nu.eq > 2, 'armes pas nues');
+await run(40, `const m=g.me;for(const i of [...g.items]){i.x+=400}m.p.set(0,0,30);m.inv=[0,-1];m.wi=0;m.am[0]={m:30,r:60};window.pose_=(id,o)=>g.addX(id,m.p.x-Math.sin(m.yaw)*.9,m.p.z-Math.cos(m.yaw)*.9,o)`);
+for (const id of ['x3', 'vert', 'lrouge', 'x6', 'sil', 'grand', 'bipied']) {await run(3, `pose_('${id}',{y:g.me.p.y})`); await run(3, "g.press('KeyE')")}
+const pris = await ev('JSON.stringify([__g.me.att[0],__g.me.sac.map(o=>o.id),__g.W[0].mag,__g.W[0].scope,__g.W[0].g.fer.visible])');
+console.log('ramassé', pris); assert.equal(pris, JSON.stringify([{vis: 'x3', poi: 'vert', las: 'lrouge', bou: 'sil', cha: 'grand'}, ['x6', 'bipied'], 45, 1, false]));
+// inventaire : Tab l'ouvre sans mettre en pause ; glisser, cliquer, jeter
+await pg.keyboard.press('Tab'); await run(5); assert.equal(await ev('__g.sacO+__g.state'), 'trueplay', 'sac fermé'); await snap('26-inventaire');
+const au = s => pg.evaluate(s => {const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]}, s);
+const glisse = async (a, b) => {const p = await au(a), q = await au(b); await pg.mouse.move(...p); await pg.mouse.down(); await pg.mouse.move(p[0] + 12, p[1] + 8); await pg.mouse.move(...q, {steps: 4}); await pg.mouse.up()};
+const etat = () => ev('JSON.stringify([__g.me.att[0],__g.me.sac.map(o=>o.id+o.x+o.y).sort()])');
+await glisse('#sGrille [aria-label="Lunette ×6"]', '.em[data-i="0"][data-s="vis"]');
+assert.equal(await etat(), JSON.stringify([{vis: 'x6', poi: 'vert', las: 'lrouge', bou: 'sil', cha: 'grand'}, ['bipied20', 'x300']]), 'échange de viseur');
+await glisse('#sGrille [aria-label="Lunette ×3"]', '#sGrille .ca:nth-of-type(21)'); console.log('rangé', await etat());
+await glisse('.em[data-s="las"] .obj', '#sSol'); assert.ok(await ev("!__g.me.att[0].las&&__g.items.some(i=>i.k==='x'&&i.id==='lrouge')"), 'laser pas jeté');
+await run(30); const p = await au('#sSol [aria-label="Laser rouge"]'); await pg.mouse.click(...p); assert.equal(await ev('__g.me.att[0].las'), 'lrouge', 'un clic monte');
+await pg.mouse.click(...await au('.em[data-s="poi"] .obj')); assert.ok(await ev("!__g.me.att[0].poi&&__g.me.sac.some(o=>o.id==='vert')"), 'un clic démonte');
+await pg.keyboard.press('Tab'); assert.equal(await ev('__g.sacO+__g.state'), 'falseplay');
+// arme posée puis reprise : ses accessoires la suivent
+await pg.keyboard.press('Tab'); await pg.mouse.click(...await au('[data-poser="0"]')); await run(5);
+assert.ok(await ev("__g.me.inv[0]===-1&&__g.W[0].mag===30&&__g.items.some(i=>i.k==='w'&&i.i===0&&i.att.vis==='x6')"), 'arme pas posée'); await pg.keyboard.press('Escape');
+await run(40, "const m=g.me,i=g.items.find(i=>i.k==='w'&&i.att.vis==='x6');m.yaw=Math.atan2(-(i.x-m.p.x),-(i.z-m.p.z))"); await run(60, "g.press('KeyE')");
+assert.equal(await ev('__g.me.att[0].vis+__g.me.wi+__g.me.am[0].m'), 'x6030', 'arme reprise sans ses accessoires');}
+// effets : laser au jugé, poignée contre le recul, visée rapide, silencieux
+{await go('range'); const m = await ev(`(()=>{const g=__g,m=g.me,o={};const mes=at=>{g.monter(0,at);m.att[0]=at;m.wi=0;m.am[0]={m:30,r:90};g.inp.ads=false;const r={};for(let k=0;k<120;k++){m.sw=0;g.step(1/60)}
+ const l=[];for(let k=0;k<600;k++){g.step(1/60);g.W[0].g.updateMatrixWorld(true);const d=g.ligne(g.W[0],0).d;l.push([Math.atan2(d.x,-d.z)+m.yaw,d.y-m.pitch])}const moy=j=>l.reduce((a,q)=>a+q[j],0)/l.length,a=moy(0),b=moy(1);r.juge=+(Math.sqrt(l.reduce((s,q)=>s+(q[0]-a)**2+(q[1]-b)**2,0)/l.length)*57.3).toFixed(2);
+ let v=0;g.inp.ads=true;while(m.ads<1&&v<200){g.step(1/60);v++}r.vise=v;for(let k=0;k<60;k++)g.step(1/60);let h=0;for(let t=0;t<12;t++){m.am[0].m=30;m.tp=m.ty=m.pitch=0;let q=0;const z=g.gun.x.x;g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<70;k++){g.step(1/60);q=Math.max(q,g.gun.x.x-z)}h+=q/12}r.recul=+(h*57.3).toFixed(2);return r};
+ o.nu=mes({});o.laser=mes({las:'lvert'});o.vert=mes({poi:'vert'});o.incl=mes({poi:'incl'});o.x6=mes({vis:'x6'});return o})()`);
+console.table(m); assert.ok(m.laser.juge < m.nu.juge * .65 && m.vert.recul < m.nu.recul * .9 && m.incl.vise < m.nu.vise && m.x6.vise > m.nu.vise, 'effets des accessoires');}
+// manette et stand de tir : la réserve donne tout
+{await go('range'); await run(20); await pg.keyboard.press('KeyI'); assert.ok(await ev("document.querySelectorAll('#sSol .obj').length===Object.keys(__g.PIECES).length"), 'réserve incomplète'); await snap('27-reserve');
+await pg.click('#sSol [aria-label="Lunette variable ×2 à ×5"]'); assert.equal(await ev('__g.me.att[__g.me.wi].vis+__g.W[__g.me.wi].zoom'), 'vari2.2'); await pg.keyboard.press('Escape'); await run(2, "g.press('KeyB')"); assert.equal(await ev('__g.W[__g.me.wi].zoom'), 5); assert.equal(await ev('__g.state'), 'play');}
+
+// le sac à la manette : pavé tactile, croix, Croix pour monter, Rond pour refermer
+{await ev(`(()=>{const B=Array.from({length:18},()=>({pressed:false,value:0}));window.P={connected:true,mapping:'standard',id:'DualSense Wireless Controller (054c 0ce6)',axes:[0,0,0,0],buttons:B};navigator.getGamepads=()=>[P];window.ap=(i,n=2)=>{P.buttons[i]={pressed:true,value:1};__g.pads(1/60);__g.step(1/60);P.buttons[i]={pressed:false,value:0};for(let k=0;k<n;k++){__g.pads(1/60);__g.step(1/60)}}})()`);
+await go('range'); await run(5); await ev('ap(17)'); assert.ok(await ev('__g.sacO'), 'pavé tactile'); const f0 = await ev("document.activeElement.getAttribute('aria-label')");
+await ev('ap(15);ap(15);ap(13)'); const f1 = await ev("document.activeElement.getAttribute('aria-label')"); console.log('manette dans le sac :', f0, '→', f1); assert.notEqual(f0, f1);
+await ev(`document.querySelector('#sSol [aria-label="Poignée inclinée"]').focus();ap(0)`); assert.equal(await ev('__g.me.att[__g.me.wi].poi'), 'incl', 'Croix ne monte pas');
+await ev('ap(1)'); assert.equal(await ev('__g.sacO+__g.state'), 'falseplay', 'Rond ne referme pas'); await ev('navigator.getGamepads=()=>[];__g.pads(1/60)');}
 // manette simulée : menu, sticks, gâchettes, vibrations, aide à la visée
 await ev(`(()=>{const B=Array.from({length:18},()=>({pressed:false,value:0}));window.P={connected:true,mapping:'standard',id:'DualSense Wireless Controller (054c 0ce6)',axes:[0,0,0,0],buttons:B,vibrationActuator:{n:0,playEffect(){this.n++;return Promise.resolve()}}};navigator.getGamepads=()=>[P];window.bt=(i,v)=>{P.buttons[i]={pressed:v>0,value:v}};window.pr=(n)=>{for(let i=0;i<n;i++){__g.pads(1/60);if(__g.state==='play')__g.step(1/60)}__g.draw()}})()`);
 await go('range'); await ev('pr(2)'); assert.ok(await ev("!document.getElementById('pads').hidden"));
@@ -181,7 +222,7 @@ const vil = await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uin
 console.log('village, problèmes :', JSON.stringify(vil)); assert.equal(vil.length, 0);
 // plus la lunette grossit, plus le coup se sent à l'œil
 {await go('range');const rc=await ev(`(()=>{const g=__g,m=g.me,o={};for(const i of [0,7,1]){let s=0;for(let t=0;t<3;t++){m.wi=i;m.am[i]={m:30,r:90};g.inp.ads=true;for(let k=0;k<170;k++){m.sw=0;m.tp=m.ty=0;g.gun.po=0;g.gun.arm=1;g.step(1/60)}m.pitch=0;g.step(1/60);const p=g.cam.rotation.x;let x=0;g.inp.fire=true;g.inp.q=1;for(let k=0;k<26;k++){g.step(1/60);g.inp.fire=false;x=Math.max(x,g.cam.rotation.x-p)}s+=x*57.3/3}o[g.W[i].zoom]=+s.toFixed(2)}g.inp.ads=false;return o})()`);
-console.log('recul ressenti par grossissement (degrés)',JSON.stringify(rc));assert.ok(rc['3.6']>rc['1.45']*2&&rc['6']>rc['3.6']*1.5,'recul de lunette trop faible');}
+console.log('recul ressenti par grossissement (degrés)',JSON.stringify(rc));assert.ok(rc['3']>rc['1.3']*2&&rc['6']>rc['3']*1.5,'recul de lunette trop faible');}
 // s'allonger : plus bas, plus lent, plus stable ; une balle à hauteur de torse passe au-dessus ; impossible de se relever sous une table
 {await ev(`(()=>{const c=__g.cfg;window.carte1=c.map;c.map=0;__g.go('loot');__g.soft=true})()`);
 const al=await ev(`(()=>{const g=__g,m=g.me,e=g.bots[0],r={};for(const b of g.bots){b.off=1;b.g.visible=false}const pas=(n,f)=>{for(let i=0;i<n;i++){m.dead=false;f&&f();g.step(1/60)}};

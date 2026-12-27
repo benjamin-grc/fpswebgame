@@ -3,9 +3,9 @@
 FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
 
 ## Modes
-- **Dernier debout** (principal) : au village ou en centre-ville, départ sans arme, fouille des immeubles étage par étage, zone qui se referme, 14 bots en chacun pour soi.
+- **Dernier debout** (principal) : au village ou en centre-ville, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des immeubles étage par étage, zone qui se referme, 14 bots en chacun pour soi.
 - **Conquête** : trois drapeaux, 6 alliés contre 8 ennemis.
-- **Stand de tir** : munitions illimitées, cibles de 10 à 160 m.
+- **Stand de tir** : munitions illimitées, tous les accessoires à l'essai (touche Tab), cibles de 10 à 160 m.
 
 ## Commandes
     npm run build    # assemble src/ dans dist/index.html (Node suffit, rien à installer)
@@ -31,6 +31,8 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/44-arsenal.js` | modèles des six armes ajoutées en v0.4 |
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
 | `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`), **difficulté du tir** (tableau `TIRS`, un jeu de valeurs par niveau ; `paral` règle la parallaxe en visée) |
+| `src/js/455-accessoires.js`, `53-laser.js` | **accessoires** : viseurs, poignées, lasers, canon, chargeurs (tableau `PIECES` : effets ; `MONT` : ce qui va sur quelle arme et où) ; point et faisceau du laser |
+| `src/js/74-inventaire.js` | **inventaire** : sac en grille, armes et leurs emplacements, objets à terre, glisser-déposer, manette |
 | `src/js/48-pencher.js` | inclinaison automatique en visant près d'un bord |
 | `src/js/52-allonge.js` | s'allonger, ramper, plonger ; place au-dessus de la tête ; discrétion face aux ennemis |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |

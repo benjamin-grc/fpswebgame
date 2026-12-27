@@ -17,6 +17,11 @@
   <div id="ammo"><div class="n"><span id="mg"></span> <small id="rs"></small></div><div id="wn"></div><div id="inv" hidden></div><div id="arb" hidden><i></i></div><div id="hpb"><i></i></div><svg id="pos" class="p0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 0h3v3H7zM6 4h5v5H6zM6 9h2v7H6zM9 9h2v7H9z"/><path d="M8 3h3v3H8zM5 7h5v4H5zM9 10h4v2H9zM11 12h2v4h-2zM3 11h4v2H3zM3 13h2v3H3z"/><path d="M0 9h3v3H0zM4 10h6v3H4zM10 11h6v2h-6z"/></svg></div>
   <div id="dead" hidden><b>Vous êtes à terre</b><span id="dtx"></span></div>
 </div>
+<div id="sacoche" role="dialog" aria-label="Inventaire" hidden>
+  <div class="pan" id="sArmes"></div>
+  <div class="pan" id="sSac"><h2>Sac</h2><div id="sGrille"></div><div id="fiche" role="status"></div><button type="button" id="sFermer">Refermer le sac</button></div>
+  <div class="pan" id="sSol"></div>
+</div>
 <div id="fps" hidden></div>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
@@ -29,6 +34,7 @@
   <button data-k="swap" style="right:36px;bottom:216px">Arme</button>
   <button data-k="KeyE" class="lo" style="right:104px;bottom:250px">Prendre</button>
   <button data-k="KeyF" class="lo" style="right:174px;bottom:226px">Soin</button>
+  <button data-k="Tab" style="left:128px;top:99px">Sac</button>
 </div>
 <div id="menu"><div class="in">
   <h1 id="ttl">Ligne de rupture</h1>
@@ -41,10 +47,10 @@
   <div id="pads" class="car" hidden>
     <p id="padn"></p>
     <div class="ck"><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>
-    <dl><dt>R2 / L2</dt><dd>tirer, viser</dd><dt>Carré</dt><dd>recharger, ramasser</dd><dt>L3</dt><dd>sprint, retenir son souffle</dd><dt>Triangle</dt><dd>changer d'arme</dd><dt>Croix</dt><dd>sauter</dd><dt>R1</dt><dd>grenade</dd><dt>Rond</dt><dd>s'accroupir, glisser</dd><dt>Rond (tenu)</dt><dd>s'allonger, plonger</dd><dt>L1</dt><dd>se soigner</dd><dt>Bas</dt><dd>mode de tir</dd><dt>Haut</dt><dd>vérifier le chargeur</dd><dt>Options</dt><dd>pause</dd></dl>
+    <dl><dt>R2 / L2</dt><dd>tirer, viser</dd><dt>Carré</dt><dd>recharger, ramasser</dd><dt>L3</dt><dd>sprint, retenir son souffle</dd><dt>Triangle</dt><dd>changer d'arme</dd><dt>Croix</dt><dd>sauter</dd><dt>R1</dt><dd>grenade</dd><dt>Rond</dt><dd>s'accroupir, glisser</dd><dt>Rond (tenu)</dt><dd>s'allonger, plonger</dd><dt>L1</dt><dd>se soigner</dd><dt>Bas</dt><dd>mode de tir</dd><dt>Haut</dt><dd>vérifier le chargeur</dd><dt>Pavé tactile</dt><dd>ouvrir le sac</dd><dt>Droite</dt><dd>laser</dd><dt>R3</dt><dd>zoom de la lunette variable</dd><dt>Options</dt><dd>pause</dd></dl>
   </div>
   <details class="car"><summary>Commandes au clavier</summary>
-  <dl><dt>ZQSD</dt><dd>se déplacer</dd><dt>Clic gauche</dt><dd>tirer</dd><dt>Maj</dt><dd>sprint, retenir son souffle</dd><dt>Clic droit</dt><dd>viser</dd><dt>C</dt><dd>s'accroupir, glisser</dd><dt>X</dt><dd>s'allonger, plonger</dd><dt>R</dt><dd>recharger</dd><dt>Espace</dt><dd>sauter</dd><dt>G</dt><dd>grenade</dd><dt>1 à 0</dt><dd>changer d'arme</dd><dt>V</dt><dd>mode de tir</dd><dt>E</dt><dd>ramasser</dd><dt>F</dt><dd>se soigner</dd><dt>T</dt><dd>vérifier le chargeur</dd></dl></details>
+  <dl><dt>ZQSD</dt><dd>se déplacer</dd><dt>Clic gauche</dt><dd>tirer</dd><dt>Maj</dt><dd>sprint, retenir son souffle</dd><dt>Clic droit</dt><dd>viser</dd><dt>C</dt><dd>s'accroupir, glisser</dd><dt>X</dt><dd>s'allonger, plonger</dd><dt>Tab</dt><dd>ouvrir le sac</dd><dt>L</dt><dd>laser</dd><dt>B</dt><dd>zoom de la lunette variable</dd><dt>R</dt><dd>recharger</dd><dt>Espace</dt><dd>sauter</dd><dt>G</dt><dd>grenade</dd><dt>1 à 0</dt><dd>changer d'arme</dd><dt>V</dt><dd>mode de tir</dd><dt>E</dt><dd>ramasser</dd><dt>F</dt><dd>se soigner</dd><dt>T</dt><dd>vérifier le chargeur</dd></dl></details>
   <details class="car"><summary>Réglages du jeu</summary>
   <div class="set">
     <label>Sensibilité souris<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>

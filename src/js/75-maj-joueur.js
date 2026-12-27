@@ -35,7 +35,7 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  leanTick(dt,v);const lx_=bx_+lean.x;cam.position.set(me.p.x+cy_*lx_,me.p.y+me.h+by+sp.dip.x+lean.y-abs(lean.x)*.13,me.p.z-sy*lx_);
  cam.rotation.set(me.pitch+me.rp+nz(1)*.035*sk+sy2,me.yaw+me.ry+nz(7)*.035*sk+sx,nz(13)*.05*sk+sp.cz.x*.09-lean.x*.24+sp.lean.x+sin(me.bob)*(me.co?.03:.004)*bA);cam.updateMatrixWorld(true);
  /* arme à l'écran */
- for(const q of W)q.g.visible=q===w&&!(w.scope&&ad>.86);$('scope').hidden=!(w.scope&&ad>.86);
+ for(const q of W)q.g.visible=q===w&&!(w.scope&&ad>.86);$('scope').hidden=!(w.scope&&ad>.86);if(w.bip)w.bip.rotation.x=damp(w.bip.rotation.x,w.mo.bip&&me.cr&&ad>.2?-1.45:0,9,dt);
  const rd=dt/slo.f*60+.01,ix=clamp(inp.mx/rd,-40,40),iy=clamp(inp.my/rd,-40,40);inp.mx=inp.my=0;sp.sx.up(dt,rl?0:-ix*.0032*lerp(1,.22,ad));sp.sy.up(dt,rl?0:iy*.0028*lerp(1,.22,ad));sp.z.up(dt);sp.rx.up(dt);sp.ry.up(dt);sp.rz.up(dt);
  const S1=ss(me.spr),sw=me.sw?sin(clamp(1-me.sw/.42,0,1)*PI):0,gt=me.gt>0?sin((1-me.gt/.55)*PI):0,hl=me.hv=damp(me.hv,me.heal>0?1:me.cT>0?.55:0,10,dt);
  let rr=[0,0,0,0,0,0],ml=[0,0,0,0],lh=[0,0,0],bo=0;
@@ -60,6 +60,7 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  if(ad>0){g.position.y+=-rx*.0*ad}
  if(me.fT>0){me.fT-=dt;if(me.fT<=0)w.fl.visible=false}flashL.intensity*=exp(-38*dt);vflash.intensity*=exp(-38*dt);
  vsun.position.copy(SUN).applyQuaternion(cam.quaternion.clone().invert()).multiplyScalar(5);
+ laser(w,ad);
  /* affichage */
  const sp2=(w.spr[0]*(1+v*.16+(me.ground?0:1.2))*(me.co?.55:me.cr?.75:1)+me.bloom)*deg,gap=tan(sp2)/tan(cam.fov*deg/2)*innerHeight/2+3,cr=$('cross'),i=cr.children;cr.style.opacity=rl?0:(1-ad*1.6)*(1-S1)*(me.rel?0:1);i[0].style.top=-gap-9+'px';i[1].style.top=gap+'px';i[2].style.left=-gap-9+'px';i[3].style.left=gap+'px';
  $('hurt').style.opacity=clamp((100-me.hp)/110,0,.9)+max(0,.35-me.lastHit)*.8;$('vig').style.opacity=.55+me.sup*.45+ad*.25;$('hpb').firstChild.style.width=me.hp+'%';$('hpb').className=me.hp<35?'bas':'';{const p=posture();if(me.pI!==p)$('pos').className.baseVal='p'+(me.pI=p)}

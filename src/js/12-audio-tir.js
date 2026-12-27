@@ -39,7 +39,7 @@ Object.assign(A,{
  play(b,g,out,t,rate){const c=this.c,s=c.createBufferSource(),q=c.createGain();s.buffer=b;s.playbackRate.value=(rate||1)*this.vit;q.gain.value=g;s.connect(q);q.connect(out);s.start(t||c.currentTime,b.t0||0);q.v=g;q.s=s;return q},
  // une prise au hasard, jamais la même deux fois de suite
  prise(l){if(l.length<2)return l[0];this.vi=(this.vi+1+floor(random()*(l.length-1)))%l.length;return l[this.vi]},
- real(i){if(!this.c)return;this.bake();const c=this.c,t=c.currentTime,g=SHOTS[i],b=this.prise(this.sb[i]),j=rnd(.98,1.02),In=me.indoor||0,E=this.env,loud=g.g>.7?1:.15;this.tir=9*loud;
+ real(i,et){if(!this.c)return;this.bake();if(et&&i!==8)return this.etouffe(i);const c=this.c,t=c.currentTime,g=SHOTS[i],b=this.prise(this.sb[i]),j=rnd(.98,1.02),In=me.indoor||0,E=this.env,loud=g.g>.7?1:.15;this.tir=9*loud;
   this.play(b,g.g*(1+In*.12),this.gun,t,j);this.sub(t,g.sub*.42*loud,g.f*.55,.13);
   // en rafale, l'écho du coup précédent passe en retrait pour garder chaque détonation nette
   if(this.lt)this.lt.forEach(q=>q.gain.setTargetAtTime(q.v*.4,t+.06,.07));const tb=k=>this.tb[k][floor(random()*3)],te=this.te[i];
@@ -49,6 +49,9 @@ Object.assign(A,{
   if(loud===1&&E.tunnel<.4&&t-(this.le||0)>.07){this.le=t;const mu=E.murs||[],a=[];for(const m of mu)if(m.d>6&&a.length<3&&a.every(b=>abs(b.d-m.d)>4))a.push(m);for(const m of a){const {o,t:u}=this.at(m.p,{oc:0,rev:.5,air:26,k:.05,g:.34*(1-E.piece*.7),life:1800});this.play(this.prise(this.sm[i]),g.g,o,u+m.d/343,j*.97)}}
   // l'oreille se referme un instant : le reste du monde baisse
   const d=this.duck.gain;d.cancelScheduledValues(t);d.setValueAtTime(max(.12,d.value),t);d.linearRampToValueAtTime(In>.5?.14:.28,t+.012);d.setTargetAtTime(1,t+.09,In>.5?.5:.28)},
+ // silencieux vissé : la détonation perd ses aigus et son écho, il reste le souffle et la culasse
+ etouffe(i){const c=this.c,t=c.currentTime,g=SHOTS[i],j=rnd(.97,1.03),In=me.indoor||0;if(!this.fs||this.fsG!==this.gun){this.fsG=this.gun;const a=c.createBiquadFilter(),b=c.createBiquadFilter();a.type='lowpass';a.frequency.value=1250;a.Q.value=.6;b.type='peaking';b.frequency.value=320;b.gain.value=5;a.connect(b);b.connect(this.gun);this.fs=a}
+  this.tir=1.4;this.play(this.prise(this.sb[i]),g.g*.17,this.fs,t,j*.94);this.play(this.prise(this.sb[8]),.4,this.gun,t+.001,j);this.sub(t,.05,g.f*.6,.08);this.play(this.tb[In>.5?1:0][floor(random()*3)],.05,this.queue,t+.004,j)},
  farReal(p,i){if(!this.c)return;const n=this.c.currentTime;if(n-this.last<.015)return;this.last=n;this.bake();const g=SHOTS[i]||SHOTS[0],loud=g.g>.7,lo=this.lo[i],j=rnd(.96,1.03),{o,t,d,oc}=this.at(p,{k:loud?.042:.12,air:loud?75:40,rev:loud?(lo?.75:1.2):.4});if(loud)this.tir=max(this.tir,d<120?6:3);
   // de près la prise proche et son écho, de loin la prise à distance : on passe de l'une à l'autre
   if(lo){const q=smooth(14,55,d)*PI/2,a=cos(q),b=sin(q);if(a>.05){this.play(this.prise(this.sm[i]),1.1*g.g*a,o,t,j);this.play(this.te[i]||lo[0],g.tail*.6*a,o,t+.1,g.pr*j)}if(b>.05)this.play(lo[floor(random()*lo.length)],1.2*g.g*b,o,t,g.pr*j)}

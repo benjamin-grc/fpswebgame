@@ -54,6 +54,7 @@ const gr = await scene('grenade à 6 m', 'A.boom(at(4,-4,0))', {...champ, dur: 4
 assert.ok(gr.part[L] > .15 && gr.T > g60.T * 1.8, 'explosion sans grave ou sans distance');
 const mt = await scene('mon tir', 'A.real(0)', champ); const ec = await scene('mon tir, écho seul (après 0,12 s)', 'A.real(0)', {...champ, apres: .12});
 assert.ok(mt.part[G] + mt.part[D] > .7, 'mon tir doit rester devant'); assert.ok(ec.part[AG] + ec.part[AD] > .35 && ec.part[G] + ec.part[D] > .35 && ec.T > mt.T * .12 && ec.T < mt.T * .8, 'l’écho du tir n’entoure pas le joueur');
+const sx = await scene('mon tir, silencieux vissé', 'A.real(0,1)', champ); assert.ok(Math.max(...sx.pk) < Math.max(...mt.pk) * .6 && sx.T < mt.T * .35 && Math.max(...sx.pk) > .04, 'silencieux trop fort ou muet');
 const pa = await scene('pas ennemi derrière, 12 m', 'A.foot(.24,at(0,12,0),{p:at(0,12,0)})', champ); assert.ok(pa.part[L] < .01 && pa.part[AG] + pa.part[AD] > .6 && Math.max(...pa.pk) > .05, 'pas ennemi inaudible ou mal placé');
 const raf = await scene('rafale', '', {...champ, suite: [[.05, .13, .21, .29, .37, .45, .53], 'A.real(0)']}); assert.ok(Math.max(...raf.pk) <= .99, 'saturation');
 // chaque arme joue bien l'arme réelle qui lui correspond, sauf la silencieuse (n° 9), et les volumes suivent les calibres
