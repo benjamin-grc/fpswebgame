@@ -147,38 +147,40 @@ function draw() {
     ren.render(vs, vc);
   }
 }
-// d'ordinaire, une image par rafraîchissement de l'écran. Compteur affiché : on enchaîne sans attendre l'écran,
-// dès que la carte graphique a vraiment fini l'image, pour savoir de quoi la machine est capable
-const canal = new MessageChannel();
-let attente = null,
-  attT = 0;
+// compteur : le jeu reste calé sur l'écran, et de temps en temps on chronomètre une image complète, processeur et
+// carte graphique compris, pour savoir combien la machine pourrait en faire sans la limite de l'écran
+const canal = new MessageChannel(),
+  chrono = {sync: null, t: 0, ms: 0, n: 0};
 canal.port1.onmessage = () => {
   const gl = ren.getContext(),
-    t = performance.now();
-  if (attente && t - attT < 500 && gl.getSyncParameter(attente, gl.SYNC_STATUS) !== gl.SIGNALED) return canal.port2.postMessage(0);
-  if (attente) gl.deleteSync(attente);
-  attente = null;
-  loop(t);
+    t = performance.now() - chrono.t,
+    fini = gl.getSyncParameter(chrono.sync, gl.SYNC_STATUS) === gl.SIGNALED;
+  if (!fini && t < 500) return canal.port2.postMessage(0);
+  gl.deleteSync(chrono.sync);
+  chrono.sync = null;
+  chrono.ms = chrono.ms ? lerp(chrono.ms, t, 0.2) : t;
 };
-function suite() {
-  if (!cfg.fps || state !== 'play' || document.hidden) return requestAnimationFrame(loop);
+function chronometre(debut) {
+  if (!cfg.fps || chrono.sync || ++chrono.n % 6) return;
   const gl = ren.getContext();
-  attente = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-  attT = performance.now();
+  chrono.t = debut;
+  chrono.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
   canal.port2.postMessage(0);
 }
 // une erreur ne doit pas figer la partie : on l'affiche en haut de l'écran et on continue
 function loop(t) {
+  requestAnimationFrame(loop);
+  const debut = performance.now();
   try {
     image(t);
+    chronometre(debut);
   } catch (e) {
     console.error(e);
     $('fps').hidden = false;
     $('fps').textContent = `Erreur : ${e.message}`;
     fA = -8;
   }
-  suite();
 }
 cv.addEventListener('webglcontextlost', e => {
   e.preventDefault();
@@ -193,7 +195,9 @@ function image(t) {
   fW = max(fW, raw);
   if (fA > 0.5) {
     $('fps').hidden = !cfg.fps;
-    if (cfg.fps) $('fps').textContent = `${Math.round(fN / fA)} i/s, pire image ${Math.round(fW * 1000)} ms, ${cv.width} × ${cv.height}`;
+    if (cfg.fps)
+      $('fps').textContent =
+        `${Math.round(fN / fA)} i/s à l'écran, ${chrono.ms ? Math.round(1000 / chrono.ms) : '…'} possibles, pire image ${Math.round(fW * 1000)} ms, ${cv.width} × ${cv.height}`;
     fA = fN = fW = 0;
   }
   let dt = clamp(raw, 0.001, 0.05);
