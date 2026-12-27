@@ -33,6 +33,7 @@ const ou = l => {
 const messages = new Linter().verify(code, {
   languageOptions: {ecmaVersion: 2023, sourceType: 'script', globals: {...globals.browser, THREE: 'readonly'}},
   rules: {
+    'no-redeclare': 'error',
     'no-undef': 2,
     'no-unused-vars': [2, {args: 'after-used', caughtErrors: 'none', varsIgnorePattern: '^GLB_SURV$|^SFX$'}],
     'no-dupe-keys': 2,

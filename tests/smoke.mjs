@@ -319,6 +319,31 @@ await ev('bt(0,1);pr(2);bt(0,0);pr(2)');
 assert.equal(await ev('__g.state'), 'play', 'Croix ne reprend pas');
 await ev('navigator.getGamepads=()=>[];pr(1)');
 assert.equal(await ev('__g.state'), 'pause', 'débranchement sans pause');
+// DualSense livrée dans l'ordre d'usine : Firefox en USB (croix en 6), en Bluetooth (croix en 4), autre ordre des axes (croix en 9)
+for (const [croix, ry] of [
+  [6, 3],
+  [4, 3],
+  [9, 5]
+]) {
+  await ev(
+    `(()=>{const ax=Array(10).fill(0);ax[${croix}]=9/7;window.P={connected:true,index:0,mapping:'',id:'054c-0ce6-DualSense Wireless Controller',axes:ax,buttons:Array.from({length:14},()=>({pressed:false,value:0}))};navigator.getGamepads=()=>[P]})()`
+  );
+  await go('range');
+  await ev('pr(2)');
+  const attend = await ev("document.getElementById('padn').textContent");
+  assert.match(attend, /appuyez sur un bouton/);
+  assert.equal(await ev('__g.state'), 'play');
+  await ev(`__g.me.yaw=0;__g.me.pitch=0;P.axes[2]=1;pr(10);P.axes[2]=0;P.axes[${ry}]=-1;pr(10);P.axes[${ry}]=0;pr(1)`);
+  assert.ok((await ev('__g.me.yaw')) < -0.1 && (await ev('__g.me.pitch')) > 0.1, 'stick droit mal rangé, croix en ' + croix);
+  await ev('bt(7,1);pr(20);bt(7,0);pr(5)');
+  assert.ok((await ev('__g.me.am[__g.me.wi].m')) < 30, 'R2 ne tire pas, ordre d’usine');
+  const mode = await ev('__g.me.wi');
+  await ev('bt(3,1);pr(2);bt(3,0);pr(60)');
+  assert.notEqual(await ev('__g.me.wi'), mode, 'Triangle ne change pas d’arme, ordre d’usine');
+  await ev(`P.axes[${croix}]=1/7;pr(1);P.axes[${croix}]=9/7;pr(1)`);
+  assert.match(await ev("document.getElementById('padn').textContent"), /prête. Dernier bouton : Bas/);
+  await ev('navigator.getGamepads=()=>[];pr(1)');
+}
 await go('loot');
 await run(30);
 await ev('__g.cfg.map=1');

@@ -1,7 +1,44 @@
 /* ---------- manette (DualSense et manettes standard) ---------- */
 // on : dernière commande venue de la manette ; b : boutons de l'image précédente
-const pad = {on: false, ok: false, b: [], sp: false, edge: 0, rep: 0, tg: null, ty: 0, tp: 0, chk: 0, gp: null};
+const pad = {
+  on: false,
+  ok: false,
+  b: [],
+  sp: false,
+  edge: 0,
+  rep: 0,
+  tg: null,
+  ty: 0,
+  tp: 0,
+  chk: 0,
+  gp: null,
+  i: -1,
+  croix: -1,
+  vu: false,
+  der: ''
+};
 const PB = {x: 0, o: 1, c: 2, t: 3, l1: 4, r1: 5, l2: 6, r2: 7, opt: 9, l3: 10, r3: 11, up: 12, dn: 13, lf: 14, rt: 15, sel: 8, tp: 17};
+const BOUTONS = 'Croix,Rond,Carré,Triangle,L1,R1,L2,R2,Create,Options,L3,R3,Haut,Bas,Gauche,Droite,PS,Pavé tactile'.split(',');
+// place d'usine de chaque bouton sur une manette Sony (la croix directionnelle est un axe à part)
+const USINE = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, -1, -1, -1, -1, 12, 13];
+const connue = g => g.mapping === 'standard' || /054c|sony|dualsense|dualshock/i.test(g.id);
+/* certains navigateurs livrent la DualSense sans la ranger : on remet boutons et sticks dans l'ordre standard */
+function enOrdre(g) {
+  if (g.mapping === 'standard') return g;
+  // au repos, l'axe de la croix dépasse 1 : aucun autre ne le fait. Sa place dit aussi où est le stick droit
+  const c = g.axes.findIndex(v => v > 1.01);
+  if (c > 3) pad.croix = c;
+  const d = pad.croix < 0 ? 8 : Math.round((g.axes[pad.croix] + 1) * 3.5),
+    croix = [d === 7 || d < 2, d > 2 && d < 6, d > 4 && d < 8, d > 0 && d < 4],
+    a = g.axes;
+  return {
+    axes: [a[0], a[1], a[2], a[pad.croix === 9 ? 5 : 3]].map(v => v || 0),
+    buttons: USINE.map((n, i) => {
+      const p = n < 0 ? croix[i - 12] : !!(g.buttons[n] && g.buttons[n].pressed);
+      return {pressed: p, value: +p};
+    })
+  };
+}
 function K(k, p) {
   return pad.on ? p : k;
 }
@@ -18,17 +55,29 @@ function padInfo(g) {
   const ok = !!g;
   if (ok !== pad.ok) {
     pad.ok = ok;
+    pad.i = pad.croix = -1;
+    pad.vu = false;
+    pad.der = '';
+    pad.b = [];
     $('pads').hidden = !ok;
     if (!ok) {
       pad.on = false;
       if (state === 'play') pause();
     }
   }
-  if (ok)
-    $('padn').textContent =
-      g.mapping === 'standard'
-        ? `Manette détectée${/dualsense|0ce6|0df2/i.test(g.id) ? ' : DualSense' : ''}. Cliquez une fois dans la page pour activer le son.`
-        : 'Manette détectée, mais ce navigateur ne reconnaît pas ses boutons. Essayez avec Chrome ou Edge.';
+  if (!ok) return;
+  const nom = /dualsense|0ce6|0df2/i.test(g.id) ? 'DualSense' : 'Manette',
+    ua = navigator.userAgent;
+  const t = !connue(g)
+    ? 'Manette détectée, mais ce navigateur ne reconnaît pas ses boutons. Essayez avec Chrome ou Edge.'
+    : pad.vu
+      ? `${nom} prête.${pad.der ? ` Dernier bouton : ${pad.der}.` : ''}${A.c ? '' : ' Cliquez une fois dans la page pour activer le son.'}`
+      : `${nom} détectée : appuyez sur un bouton. Rien ne se passe ? ${
+          /Firefox/.test(ua) && /Mac/.test(ua)
+            ? 'En Bluetooth, Firefox sur Mac voit la manette sans recevoir ses boutons. Branchez-la avec un câble USB, ou ouvrez le jeu dans Chrome.'
+            : 'Mettez le navigateur à jour, ou branchez-la avec un câble USB.'
+        }`;
+  if ($('padn').textContent !== t) $('padn').textContent = t;
 }
 const stick = (x, y, dz) => {
   const l = hypot(x, y);
@@ -87,22 +136,36 @@ function assist(dt) {
   return lerp(cfg.real ? 1 - 0.55 * TIR.aide : 0.45, 1, bs * bs);
 }
 function pads(dt) {
-  let g = null;
+  let brut = null,
+    note = -1;
+  // plusieurs manettes : on garde la même, sauf si on appuie sur une autre
   try {
-    for (const q of navigator.getGamepads ? navigator.getGamepads() : [])
-      if (q && q.connected && (!g || (q.mapping === 'standard' && g.mapping !== 'standard'))) g = q;
+    for (const q of navigator.getGamepads ? navigator.getGamepads() : []) {
+      if (!q || !q.connected) continue;
+      const n = connue(q)
+        ? (q.buttons.some(b => b.pressed) ? 4 : 0) + (q.index === pad.i ? 2 : 0) + (q.mapping === 'standard' ? 1 : 0)
+        : -0.5;
+      if (n > note) {
+        brut = q;
+        note = n;
+      }
+    }
   } catch (e) {}
-  pad.gp = g;
-  padInfo(g);
-  if (!g || g.mapping !== 'standard') return;
-  const now = g.buttons.map((b, i) => (i === PB.l2 || i === PB.r2 ? b.value > (pad.b[i] ? 0.18 : 0.3) : b.pressed)),
+  pad.gp = brut;
+  padInfo(brut);
+  if (!brut || !connue(brut)) return;
+  pad.i = brut.index;
+  const g = enOrdre(brut),
+    now = g.buttons.map((b, i) => (i === PB.l2 || i === PB.r2 ? b.value > (pad.b[i] ? 0.18 : 0.3) : b.pressed)),
     was = pad.b,
     hit = k => now[PB[k]] && !was[PB[k]],
     off = k => !now[PB[k]] && was[PB[k]];
   pad.b = now;
   const [mx, my, mm] = stick(g.axes[0], g.axes[1], 0.14),
     [lx, ly, lm] = stick(g.axes[2], g.axes[3], 0.09);
-  if (now.some((v, i) => v && !was[i]) || mm > 0.25 || lm > 0.2) pad.on = true;
+  const neuf = now.findIndex((v, i) => v && !was[i]);
+  if (neuf >= 0 && BOUTONS[neuf]) pad.der = BOUTONS[neuf];
+  if (neuf >= 0 || mm > 0.25 || lm > 0.2) pad.on = pad.vu = true;
   if (!pad.on) return;
   if (state !== 'play') {
     pad.sp = false;
