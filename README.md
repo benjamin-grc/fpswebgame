@@ -4,13 +4,14 @@ FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par
 
 ## Modes
 - **Dernier debout** (principal) : au village ou en centre-ville, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des immeubles étage par étage, zone qui se referme, 14 bots en chacun pour soi.
-- **Conquête** : trois drapeaux, 6 alliés contre 8 ennemis.
 - **Stand de tir** : munitions illimitées, tous les accessoires à l'essai (touche Tab), cibles de 10 à 160 m.
 
 ## Commandes
-    npm run build    # assemble src/ dans dist/index.html (Node suffit, rien à installer)
-    npm install && npx playwright install chromium
-    npm test         # simule des parties complètes et prend des captures
+    npm install && npx playwright install chromium   # une seule fois
+    npm run build    # assemble src/ dans dist/index.html
+    npm run format   # remet le code en forme
+    npm run verifie  # noms inconnus, code mort, doublons, mise en forme : quelques secondes
+    npm test         # vérifie, assemble, simule des parties complètes et prend des captures
     python3 outils/prepare_tirs.py DOSSIER # redécoupe les coups de feu depuis la banque d'origine
     npm run test:son # calcule les sons sur 6 voies et vérifie d'où ils sortent, sans les écouter
 
@@ -25,7 +26,9 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/46-ville.js` | **centre-ville** du mode Dernier debout : trame des rues, plan des îlots (`PLAN`), immeubles |
 | `src/js/465-village.js` | **village** : relief, maisons, église, moulin, ferme, lac, souterrain, blé |
 | `src/js/63-survivant.js`, `assets/` | personnage animé, crédits des modèles |
-| `src/js/14-styles.js`, `16-style.js`, `17-encre.js`, `64-corps.js`, `88-appliquer-style.js` | **styles graphiques** : cartoon (par défaut : trait fin, fin d'après-midi, brume et rais de lumière, matières usées), rond et blocs, interchangeables en direct ; lumière, image, corps, chapeaux, arbres et blé de chacun |
+| `src/js/14-matieres.js`, `15-rendu.js`, `16-image.js`, `17-encre.js` | **image** : matières usées, ciel, lumière en aplats, trait d'encre, ombres de contact, brume et rais de lumière |
+| `src/js/26-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde |
+| `src/js/466-arbres.js`, `64-corps.js` | feuillages du village ; tenue et chapeau des soldats, cousus en un seul maillage |
 | `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes et soldats qui posent dans le menu |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
 | `src/js/44-arsenal.js` | modèles des six armes ajoutées en v0.4 |
@@ -40,11 +43,19 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
 | `src/js/62-reactions.js` | impacts sur les ennemis, chutes, confirmations, cibles d'acier |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
-| `src/js/80-partie.js`, `90-boucle.js` | débuts et fins de partie, boucle principale |
+| `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
+| `src/js/80-partie.js`, `90-boucle.js` | **modes de jeu** (tableau `MODES`), débuts et fins de partie, boucle principale |
 
 Les fichiers de `src/js` sont mis bout à bout dans l'ordre de leur numéro et partagent la même portée :
 ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichier de numéro inférieur
 à celui qui l'utilise au chargement.
+
+## Règles à garder
+- **Un nouveau mode** : une ligne dans `MODES` (`80-partie.js`), un bouton dans `page.html`. Le reste du code demande `jeu.butin` ou `jeu.stand`, jamais le nom du mode.
+- **Les cartes sont identiques chez tout le monde** : tout hasard de construction passe par `R()`, relancé par `graine(…)` au début de chaque partie de la carte. `Math.random` est réservé à ce qui bouge pendant le jeu. `npm test` compare deux chargements.
+- **Ennemis ou amis** : une seule fonction en décide, `foe(a, b)` dans `50-joueur.js`.
+- **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
+- **Budget d'une image** : moins de 700 objets et 1,5 million de triangles, vérifié par `npm test`. Ce qui se répète plus de cent fois passe par `26-lots.js`.
 
 ## Branches
 `main` reste jouable. Une branche par fonctionnalité, fusionnée quand `npm test` passe, puis une étiquette de version.

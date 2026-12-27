@@ -308,7 +308,7 @@ function kill1(b, p) {
 function collapse(b) {
   if (b.down) return;
   b.down = 1;
-  setTimeout(() => {
+  apres(0.45, () => {
     if (b.roofM) b.roofM.visible = false;
     for (const e of b.all) if (e.on) kill1(e, _q.set(e.x, e.y + 2, e.z).clone());
     for (let i = 0; i < 26; i++) {
@@ -317,7 +317,7 @@ function collapse(b) {
     }
     A.boom(V(b.x, 1, b.z));
     shake(0.5);
-  }, 450);
+  });
 }
 function explode(p, own) {
   A.boom(p);
@@ -373,11 +373,11 @@ function explode(p, own) {
 function pop(b, own, t) {
   if (b.fuse) return;
   b.fuse = 1;
-  setTimeout(() => {
+  apres(t, () => {
     if (!b.on) return;
     b.on = false;
     place(b);
     navDirty = 1;
     explode(V(b.x, b.y + 0.2, b.z), own);
-  }, t * 1000);
+  });
 }

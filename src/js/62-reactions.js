@@ -235,7 +235,7 @@ function onHit(e, k, h) {
     der = jeu.butin && !bots.some(b => !b.dead && b !== e);
   der ? slow_(1.3, 0.8, 0.2) : !vu ? slow_(0.08, 0.2, 0.45, 0.35) : h || n > 2 ? slow_(0.6, 0.48, 0.24) : slow_(0.4, 0.42, 0.3);
   if (cfg.conf) {
-    if (n > 1) setTimeout(() => points(['', '', 'Doublé', 'Triplé', 'Quadruplé'][n] || `Série de ${n}`, 25 * n), 260);
+    if (n > 1) apres(0.26, () => points(['', '', 'Doublé', 'Triplé', 'Quadruplé'][n] || `Série de ${n}`, 25 * n));
     A.kill(h, n);
   }
 }

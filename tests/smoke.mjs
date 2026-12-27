@@ -18,13 +18,14 @@ const pg = await b.newPage({viewport: {width: 1120, height: 630}}),
   errs = [];
 pg.on('pageerror', e => errs.push(e.stack.slice(0, 500)));
 pg.on('console', m => m.type() === 'error' && !/Failed to load/.test(m.text()) && errs.push(m.text().slice(0, 400)));
-await pg.route('**/*', r => {
+const servir = r => {
   const u = r.request().url();
   if (u.includes('three@'))
     return r.fulfill({body: rd('node_modules/three/' + u.split('three@0.147.0/')[1]), contentType: 'text/javascript'});
   if (u === 'http://jeu.test/') return r.fulfill({body: html, contentType: 'text/html'});
   return r.abort();
-});
+};
+await pg.route('**/*', servir);
 await pg.addInitScript('window.requestAnimationFrame=()=>1'); // on avance le temps à la main
 await pg.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'});
 const t0 = Date.now();
@@ -356,8 +357,9 @@ assert.ok(
     du.pose20.precision > du.rafale20.precision * 4
 );
 // viser trop longtemps fatigue les bras
+// moyenne de cinq essais : le balancement dépend de l'instant où l'on regarde
 const fat = await ev(
-  `(()=>{const g=__g,m=g.me;m.wi=0;m.vel.set(0,0,0);g.gun.arm=1;g.inp.ads=true;const M=n=>{let a=0;for(let i=0;i<n;i++){g.step(1/60);a+=Math.hypot(g.gun.sx,g.gun.sy)*57.3/n}return a};M(130);const a=M(60);M(330);const b=M(60);g.inp.ads=false;for(let i=0;i<200;i++)g.step(1/60);return [a,b,g.gun.arm].map(v=>+v.toFixed(2))})()`
+  `(()=>{const g=__g,m=g.me,o=[0,0,0];m.wi=0;m.vel.set(0,0,0);const M=n=>{let a=0;for(let i=0;i<n;i++){g.step(1/60);a+=Math.hypot(g.gun.sx,g.gun.sy)*57.3/n}return a};for(let k=0;k<5;k++){g.gun.arm=1;g.inp.ads=true;M(130);o[0]+=M(60)/5;M(330);o[1]+=M(60)/5;g.inp.ads=false;for(let i=0;i<200+k*23;i++)g.step(1/60);o[2]+=g.gun.arm/5}return o.map(v=>+v.toFixed(2))})()`
 );
 console.log('balancement reposé, fatigué, bras après repos', fat);
 assert.ok(fat[1] > fat[0] * 1.8 && fat[2] > 0.9);
@@ -383,8 +385,64 @@ assert.ok(
     ral.aucun.reel === 0
 );
 for (const k in ral) assert.equal(ral[k].fin, '0,1,1', 'ralenti bloqué : ' + k);
-// image du village : ni noire, ni brûlée
+// soldats : un corps entier, à la bonne taille
+const taille = await ev(
+  `(()=>{const o=[];__g.bots[0].mdl.traverse(q=>{if(q.isSkinnedMesh)o.push(q)});const g=o[0].geometry;g.computeBoundingBox();const b=g.boundingBox;return[o.length,...['x','y','z'].map(k=>+(b.max[k]-b.min[k]).toFixed(2))]})()`
+);
+console.log('soldat : maillages, largeur, épaisseur, hauteur', taille);
+assert.ok(taille[0] === 1 && taille.slice(1).every(v => v > 0.2 && v < 2.2) && Math.max(...taille) > 1.5, 'corps de soldat abîmé');
 const carte0 = await ev('__g.cfg.map');
+// budget : une image ne doit jamais demander trop de travail à la carte graphique
+const budget = await pg.evaluate(() => {
+  const g = __g,
+    R = g.ren,
+    o = {};
+  g.cfg.map = 0;
+  g.go('loot');
+  g.soft = true;
+  R.info.autoReset = false;
+  for (const [nom, x, z, y] of [
+    ['place', 3, 17, 0.35],
+    ['champ', -44, 52, 1.25],
+    ['lac', -30, 84, 2.2],
+    ['ferme', 40, -40, -0.9]
+  ]) {
+    g.me.p.set(x, g.H(x, z), z);
+    g.me.yaw = y;
+    for (let i = 0; i < 4; i++) {
+      g.me.hp = 100;
+      g.step(1 / 60);
+    }
+    R.info.reset();
+    for (let i = 0; i < 2; i++) g.draw();
+    o[nom] = [Math.round(R.info.render.calls / 2), Math.round(R.info.render.triangles / 2000)];
+  }
+  R.info.autoReset = true;
+  return o;
+});
+console.log('objets et milliers de triangles par image', JSON.stringify(budget));
+for (const k in budget) assert.ok(budget[k][0] < 700 && budget[k][1] < 1500, 'image trop lourde : ' + k);
+// la carte est la même à chaque chargement : indispensable pour jouer un jour à plusieurs
+const empreinte = p =>
+  p.evaluate(() => {
+    let s = 0;
+    for (const m of [__g.MA, __g.MB, __g.MC])
+      for (const b of m.bx) for (const v of [b.x, b.y, b.z, b.hx, b.hy, b.hz, b.yaw]) s = (s * 31 + Math.round(v * 100)) % 1000000007;
+    return s;
+  });
+{
+  const p2 = await b.newPage();
+  await p2.route('**/*', servir);
+  await p2.addInitScript('window.requestAnimationFrame=()=>1');
+  // au passage : de vieux réglages abîmés ne doivent pas gêner le démarrage
+  await p2.addInitScript(`try{localStorage.setItem('ldr','{"sty":2,"q":"haut","fov":9000,"sens":null}')}catch(e){}`);
+  await p2.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'});
+  await p2.waitForFunction('window.__g&&window.__g.SV');
+  assert.equal(await empreinte(p2), await empreinte(pg), 'la carte change d’un chargement à l’autre');
+  assert.deepEqual(await p2.evaluate(() => [__g.cfg.q, __g.cfg.fov, __g.cfg.sens, 'sty' in __g.cfg]), [1, 78, 1, false]);
+  await p2.close();
+}
+// image du village : ni noire, ni brûlée
 await ev('__g.cfg.map=0');
 await go('loot');
 await run(10, 'const m=g.me;m.p.set(2,g.H(2,17),17);m.yaw=.35;m.pitch=0');

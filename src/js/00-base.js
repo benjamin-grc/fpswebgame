@@ -1,3 +1,8 @@
+// three.js vient d'internet : sans connexion, autant le dire plutôt que de rester sur « Chargement… »
+if (!window.THREE) {
+  document.getElementById('play').textContent = 'Pas de connexion : recharge la page';
+  throw new Error('three.js absent');
+}
 const $ = id => document.getElementById(id),
   T = THREE,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);

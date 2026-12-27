@@ -46,6 +46,7 @@ const CIBLES = [
 function start(m) {
   fermer(1);
   me.monte = null;
+  plusTard.length = 0;
   par_ = 0;
   for (const b of bots) {
     b.off = 0;

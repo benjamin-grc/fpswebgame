@@ -199,16 +199,15 @@ function tenue(i, o, rigides) {
     total = l.reduce((s, q) => s + q.attributes.position.count, 0);
   for (const nom in noms) {
     const t = noms[nom],
-      v = nom === 'skinIndex' ? new Uint16Array(total * t) : new Float32Array(total * t),
-      s = new T.BufferAttribute(v, t),
-      lire = ['getX', 'getY', 'getZ', 'getW'].slice(0, t);
+      v = nom === 'skinIndex' ? new Uint16Array(total * t) : new Float32Array(total * t);
     let p = 0;
     for (const q of l) {
-      const at = q.attributes[nom],
-        dv = at.normalized && at.array instanceof Uint8Array && at.getX(0) > 1 ? 255 : 1;
-      for (let j = 0; j < at.count; j++) for (const f of lire) v[p++] = at[f](j) / dv;
+      const {array: s, itemSize, normalized} = q.attributes[nom],
+        // le modèle range ses valeurs sur un ou deux octets : 0 à 255, ou -32767 à 32767
+        k = normalized ? 1 / {Uint8Array: 255, Int8Array: 127, Uint16Array: 65535, Int16Array: 32767}[s.constructor.name] : 1;
+      for (let j = 0; j < s.length; j += itemSize) for (let m = 0; m < t; m++) v[p++] = s[j + m] * k;
     }
-    g.setAttribute(nom, s);
+    g.setAttribute(nom, new T.BufferAttribute(v, t));
   }
   return (TENUES[i] = g);
 }

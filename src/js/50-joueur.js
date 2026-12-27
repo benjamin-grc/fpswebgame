@@ -49,6 +49,12 @@ const key = {},
 let state = 'menu',
   jeu = null,
   tm = 0;
+// « dans t secondes, fais ceci », en temps de jeu : s'arrête en pause, ralentit avec le ralenti, s'annule si l'on relance une partie
+const plusTard = [];
+const apres = (t, f) => plusTard.push([tm + t, f]);
+function rappels() {
+  for (let i = plusTard.length; i--;) if (plusTard[i][0] <= tm) plusTard.splice(i, 1)[0][1]();
+}
 const shake = a => {
   me.trauma = min(1, me.trauma + a);
 };
@@ -271,8 +277,8 @@ function nade() {
   me.gr--;
   me.gt = 0.55;
   me.rel = 0;
-  setTimeout(() => {
-    if (me.dead || state !== 'play') return;
+  apres(0.2, () => {
+    if (me.dead) return;
     const d = _v.set(0, 0.17, -1).normalize().transformDirection(cam.matrixWorld);
     throwN(
       me,
@@ -283,7 +289,7 @@ function nade() {
         .add(_p.set(me.vel.x * 0.5, 1.5, me.vel.z * 0.5))
     );
     A.foot(0.25);
-  }, 200);
+  });
   A.click(3800, 0.25, 0.03);
   hud();
 }

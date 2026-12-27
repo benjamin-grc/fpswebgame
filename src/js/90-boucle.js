@@ -10,7 +10,6 @@ function size() {
   for (const p of [smoke, fire]) p.m.material.uniforms.h.value = h * ren.getPixelRatio() * 0.75;
 }
 addEventListener('resize', size);
-size();
 // trois niveaux : résolution, ombres, densité de la végétation
 // densité du blé, de l'herbe (touffes au m²) et des fleurs selon la qualité
 function herbe() {
@@ -43,6 +42,7 @@ let last = performance.now(),
 function step(dt) {
   tm += dt;
   gU.value = tm;
+  rappels();
   sky.material.uniforms.t.value = tm;
   const pr_ = (state === 'menu' || state === 'end') && cur === MC;
   if (pr_) parade(dt);
@@ -348,29 +348,12 @@ useMap(cfg.map ? MB : MC);
 nav();
 quality();
 loadSurv();
-for (const e of document.querySelectorAll('input[name=map]')) {
-  e.checked = +e.value === +cfg.map;
-  e.onchange = () => {
-    cfg.map = +e.value;
-    try {
-      localStorage.setItem('ldr', JSON.stringify(cfg));
-    } catch (_) {}
-    if (state !== 'pause') {
-      useMap(cfg.map ? MB : MC);
-      nav();
-    }
-  };
-}
-for (const e of document.querySelectorAll('input[name=out]')) {
-  e.checked = +e.value === +cfg.out;
-  e.onchange = () => {
-    cfg.out = +e.value;
-    try {
-      localStorage.setItem('ldr', JSON.stringify(cfg));
-    } catch (_) {}
-    A.init();
-  };
-}
+choix('map', () => {
+  if (state === 'pause') return;
+  useMap(cfg.map ? MB : MC);
+  nav();
+});
+choix('out', () => A.init());
 $('essai').onclick = () => {
   A.init();
   if (A.c) A.essai(n => (n ? ($('outi').textContent = `${A.mode === '5.1' ? 'Enceinte' : 'Direction'} : ${n}`) : A.info()));

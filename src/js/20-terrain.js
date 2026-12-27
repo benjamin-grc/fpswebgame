@@ -39,14 +39,20 @@ const roads = [
   [SITES[2], CAMPS[1]],
   [SITES[0], CAMPS[1]]
 ];
+// distance à la route la plus proche ; elles serpentent, de sept mètres au plus
 function roadD(x, z) {
   let d = 99;
   for (const [a, b] of roads) {
     const dx = b.x - a.x,
       dz = b.z - a.z,
-      t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+      l2 = dx * dx + dz * dz,
+      t = clamp(((x - a.x) * dx + (z - a.z) * dz) / l2, 0, 1),
+      px = x - a.x - dx * t,
+      pz = z - a.z - dz * t,
+      loin = d + (7 * sqrt(l2)) / 99;
+    if (px * px + pz * pz > loin * loin) continue;
     const w = sin(t * PI) * 7 * sin(t * 9);
-    d = min(d, hypot(x - a.x - dx * t + (w * dz) / 99, z - a.z - dz * t - (w * dx) / 99));
+    d = min(d, hypot(px + (w * dz) / 99, pz - (w * dx) / 99));
   }
   return d;
 }

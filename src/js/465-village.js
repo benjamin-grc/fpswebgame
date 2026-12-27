@@ -1258,13 +1258,17 @@ graine(1506930636);
     }
     g.setAttribute('color', new T.BufferAttribute(c, 3));
     g.computeVertexNormals();
+    // pas de sol au-dessus du souterrain
     const ix = g.index.array,
+      pa = p.array,
       o = [];
     for (let i = 0; i < ix.length; i += 3) {
       let h = 0;
       for (let t = 0; t < 3; t++) {
-        const x = p.getX(ix[i + t]),
-          z = p.getZ(ix[i + t]);
+        const x = pa[ix[i + t] * 3],
+          z = pa[ix[i + t] * 3 + 2];
+        // les couloirs tiennent tous dans ce rectangle
+        if (x < -32 || x > -15 || z < -16 || z > 49) continue;
         for (const [a, b, e, f] of MC.TR) if (x > a - 0.2 && x < e + 0.2 && z > b - 0.2 && z < f + 0.2) h = 1;
       }
       if (!h) o.push(ix[i], ix[i + 1], ix[i + 2]);

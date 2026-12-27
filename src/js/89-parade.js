@@ -65,6 +65,10 @@ function photo(g, L_, H_, profil) {
   ren.setClearColor(pc, pa);
   vsun.position.copy(pos);
   vs.remove(g);
+  // le contour n'a servi qu'à cette photo
+  g.traverse(o => {
+    if (o.userData.ct) o.geometry.dispose();
+  });
   for (const [q, v] of vis) q.visible = v;
   const cv_ = document.createElement('canvas');
   cv_.width = L_;

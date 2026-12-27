@@ -14,23 +14,6 @@ function rumble(s, w, ms) {
       if (p && p.catch) p.catch(() => {});
     } catch (e) {}
 }
-for (const [id, k] of [
-  ['sReal', 'real'],
-  ['sConf', 'conf'],
-  ['sLean', 'lean'],
-  ['sFps', 'fps'],
-  ['sAide', 'aide'],
-  ['sVib', 'vib']
-]) {
-  const e = $(id);
-  e.checked = !!cfg[k];
-  e.onchange = () => {
-    cfg[k] = e.checked ? 1 : 0;
-    try {
-      localStorage.setItem('ldr', JSON.stringify(cfg));
-    } catch (_) {}
-  };
-}
 function padInfo(g) {
   const ok = !!g;
   if (ok !== pad.ok) {
