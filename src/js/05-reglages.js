@@ -8,13 +8,10 @@ const BORNES = {
   pad: [1, 0.3, 2.5],
   aide: [1, 0, 1],
   vib: [1, 0, 1],
-  real: [1, 0, 1],
   conf: [1, 0, 1],
   lean: [1, 0, 1],
-  map: [0, 0, 1],
   q: [1, 0, 2],
   fps: [0, 0, 1],
-  dif: [2, 0, 3],
   out: [0, 0, 3],
   ral: [1, 0, 2]
 };
@@ -42,7 +39,6 @@ for (const [id, k, f] of [
   ['sSens', 'sens', v => v.toFixed(2)],
   ['sFov', 'fov', v => v + '°'],
   ['sPad', 'pad', v => v.toFixed(2)],
-  ['sDif', 'dif', v => ['modérée', 'exigeante', 'réaliste', 'extrême'][v]],
   ['sRal', 'ral', v => ['aucun', 'court', 'long'][v]],
   ['sQ', 'q', v => ['bas', 'moyen', 'élevé'][v]],
   ['sVol', 'vol', v => Math.round(v * 100) + ' %']
@@ -56,11 +52,9 @@ for (const [id, k, f] of [
     o.textContent = f(cfg[k]);
     if (A.vol) A.vol.gain.value = cfg.vol;
     if (k === 'q') quality();
-    if (k === 'dif') TIR = TIRS[cfg.dif];
   };
 }
 for (const [id, k] of [
-  ['sReal', 'real'],
   ['sConf', 'conf'],
   ['sLean', 'lean'],
   ['sFps', 'fps'],

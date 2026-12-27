@@ -13,7 +13,6 @@ const me = {
   ads: 0,
   cd: 0,
   n: 0,
-  bloom: 0,
   h: 1.68,
   k: 0,
   d: 0,
@@ -43,8 +42,15 @@ const me = {
   ground: true,
   sup: 0
 };
+// key : actions en cours (« avance », « sprint »…) ; bas : touches réellement enfoncées
 const key = {},
+  bas = new Set(),
   inp = {fire: false, ads: false, q: 0, mx: 0, my: 0};
+function toutLacher() {
+  for (const k in key) key[k] = 0;
+  bas.clear();
+  inp.fire = inp.ads = false;
+}
 let state = 'menu',
   jeu = null,
   tm = 0;
@@ -105,37 +111,21 @@ function shoot() {
     A.click(1500, 0.35);
     me.cd = 0.22;
     inp.q = 0;
-    if (cfg.real) {
-      inp.fire = false;
-      return;
-    }
-    if (a.r > 0) reload();
-    else inp.fire = false;
+    inp.fire = false;
     return;
   }
   a.m--;
   me.shots++;
   me.since = 0;
-  const mv = hypot(me.vel.x, me.vel.z),
-    ad = ss(me.ads);
+  const ad = ss(me.ads);
   w.g.updateMatrixWorld(true);
   // la balle part là où pointe réellement l'arme en visée
   _q.set(0, 0, -1).transformDirection(w.g.matrixWorld);
   const kk = tan((cam.fov * deg) / 2) / tan((vc.fov * deg) / 2);
-  const rl = cfg.real,
-    sc = w.scope && ad > 0.86,
-    ga = rl ? 1 : ad,
-    gx = (rl ? sc : w.scope) ? 0 : (-_q.x / _q.z) * kk * ga,
-    gy = (rl ? sc : w.scope) ? 0 : (-_q.y / _q.z) * kk * ga;
-  const sd = rl
-      ? RL[me.wi].mo * deg
-      : (lerp(
-          w.spr[0] * w.mo.j * (1 + mv * 0.16 + (me.ground ? 0 : 1.2)) * (me.co ? 0.55 : me.cr ? 0.75 : 1),
-          w.spr[1] * (1 + mv * 0.35 + (me.ground ? 0 : 8)),
-          ad
-        ) +
-          me.bloom * lerp(1, 0.22, ad)) *
-        deg,
+  const sc = w.scope && ad > 0.86,
+    gx = sc ? 0 : (-_q.x / _q.z) * kk,
+    gy = sc ? 0 : (-_q.y / _q.z) * kk;
+  const sd = RL[me.wi].mo * deg,
     rar = me.rar[me.wi];
   const mz = vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));
   let dir;
@@ -146,51 +136,33 @@ function shoot() {
       .normalize()
       .transformDirection(cam.matrixWorld);
     let from = cam.position.clone();
-    if (rl) {
-      // la balle sort du canon ; la visée est réglée à la distance z, chute comprise
-      const Z = RL[me.wi].z,
-        aim = (sc ? cam.position : cam.position.clone().lerp(mz, 1 - ad)).clone().addScaledVector(dir, Z);
-      aim.y += 4.9 * (Z / w.vel) ** 2;
-      _p.subVectors(mz, cam.position);
-      const l = _p.length();
-      _p.normalize();
-      if (!castWorld(cam.position, _p, l)) {
-        from = mz.clone();
-        dir = aim.sub(mz).normalize();
-      }
+    // la balle sort du canon ; la visée est réglée à la distance z, chute comprise
+    const Z = RL[me.wi].z,
+      aim = (sc ? cam.position : cam.position.clone().lerp(mz, 1 - ad)).clone().addScaledVector(dir, Z);
+    aim.y += 4.9 * (Z / w.vel) ** 2;
+    _p.subVectors(mz, cam.position);
+    const l = _p.length();
+    _p.normalize();
+    if (!castWorld(cam.position, _p, l)) {
+      from = mz.clone();
+      dir = aim.sub(mz).normalize();
     }
-    bullet(me, from, dir.clone(), w.vel, w.dmg * (1 + 0.09 * rar) * (rl ? 1.55 : 1), mz, w);
+    bullet(me, from, dir.clone(), w.vel, w.dmg * (1 + 0.09 * rar) * 1.55, mz, w);
   }
   parKick();
-  if (rl) {
-    kick(w);
-    me.n++;
-  } else {
-    const [rp, ry] = w.rec(me.n),
-      st = lerp(1.15, 1, ad) * (me.co ? 0.62 : me.cr ? 0.82 : 1) * (1 - 0.12 * rar);
-    me.tp += rp * st * deg * loupe(w) * w.mo.v * appui(w, 0.45, 0.7);
-    me.ty += ry * st * deg * loupe(w) * w.mo.l;
-    me.n++;
-    me.bloom = min(3, me.bloom + lerp(w.bloom[0], w.bloom[1], ad));
-    const vk = lerp(1, 0.5, ad);
-    sp.z.v += w.kz * 36 * vk;
-    sp.rx.v += w.kr * 30 * vk * (ad > 0.5 ? 0.34 : 1);
-    sp.ry.v += sr() * w.ky * 34 * vk * (ad > 0.5 ? 0.4 : 1);
-    sp.rz.v += (sr() * 0.6 + 0.35 * (me.n % 2 ? 1 : -1)) * w.kr * 26 * vk;
-    sp.cz.v += (me.n % 2 ? 1 : -1) * w.shk * 1.5 + sr() * 0.1;
-    me.trauma = min(1, max(me.trauma, w.shk * lerp(1, 0.75, ad) + 0.06));
-  }
-  me.punch = (rl ? 0.5 : 1) * (1 + (loupe(w) - 1) * 2.4);
+  kick(w);
+  me.n++;
+  me.punch = 0.5 * (1 + (loupe(w) - 1) * 2.4);
   me.bt = w.bolt ? 0 : 1;
   me.cd += 60 / w.rpm;
   rumble(w.shk * 2.1, 0.25 + w.shk * 1.4, w.auto ? 55 : w.bolt ? 170 : 90);
-  me.fT = rl ? 0.024 : 0.045;
-  w.fl.visible = w.sil ? random() < 0.15 : !rl || random() < 0.8;
+  me.fT = 0.024;
+  w.fl.visible = w.sil ? random() < 0.15 : random() < 0.8;
   w.fl.rotation.z = rnd(6);
-  w.fl.scale.setScalar(w.fs * (rl ? 0.62 : 1) * rnd(rl ? 0.5 : 0.75, 1.25) * lerp(1, 0.62, ad));
+  w.fl.scale.setScalar(w.fs * 0.62 * rnd(0.5, 1.25) * lerp(1, 0.62, ad));
   w.fl.children.forEach((c, i) => (c.visible = i === 0 || random() < 0.7));
   flashL.position.copy(mz);
-  flashL.intensity = w.sil ? 0.6 : rl ? (me.indoor > 0.5 ? 9 : 4) : 9;
+  flashL.intensity = w.sil ? 0.6 : me.indoor > 0.5 ? 9 : 4;
   vflash.position.copy(w.g.mz).applyMatrix4(w.g.matrixWorld);
   vflash.intensity = 2.2;
   _v.copy(dir);
@@ -211,7 +183,6 @@ function shoot() {
   if (!w.bolt && !w.rev && !w.brk) eject(w);
   if (!w.sil) heard();
   A.shot(w);
-  if (!rl && a.m <= 4 && a.m > 0) A.click(3400, 0.12 + 0.05 * (5 - a.m), 0.02);
   hud();
 }
 function eject(w) {
@@ -238,12 +209,9 @@ function reload() {
   if (w.melee || me.heal > 0 || me.rel || me.sw || me.gt > 0 || a.m >= w.mag || a.r <= 0) return;
   me.rE = a.m === 0;
   me.rel = 0.0001;
-  me.rD = w.rt[me.rE ? 1 : 0];
+  me.rD = w.rt[me.rE ? 1 : 0] * 1.22;
   me.ev = 0;
-  if (cfg.real) {
-    me.rD *= 1.22;
-    gun.mc = 0;
-  }
+  gun.mc = 0;
 }
 // touche 1 à 5 : une arme, ou un emplacement d'inventaire au loot
 function sel(n) {

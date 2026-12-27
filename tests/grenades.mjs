@@ -8,7 +8,7 @@ export async function grenades({pg, ev, run, go, snap}) {
   // rafale de trois : un appui, trois balles ; en coup par coup, une seule
   await go('range');
   const raf = await ev(
-    `(()=>{const g=__g,m=g.me,i=g.W.findIndex(w=>w.raf),o=[];m.wi=i;const tir=()=>{const a=m.am[i].m;g.inp.q=.14;g.inp.fire=true;for(let k=0;k<4;k++)g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);return a-m.am[i].m};for(let k=0;k<40;k++)g.step(1/60);o.push(tir());g.press('KeyV');o.push(tir());g.press('KeyV');m.am[i].m=2;o.push(tir());return o})()`
+    `(()=>{const g=__g,m=g.me,i=g.W.findIndex(w=>w.raf),o=[];m.wi=i;const tir=()=>{const a=m.am[i].m;g.inp.q=.14;g.inp.fire=true;for(let k=0;k<4;k++)g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);return a-m.am[i].m};for(let k=0;k<40;k++)g.step(1/60);o.push(tir());g.press('mode');o.push(tir());g.press('mode');m.am[i].m=2;o.push(tir());return o})()`
   );
   assert.deepEqual(raf, [3, 1, 2], 'rafale limitée');
   // roue au clavier : appui bref, on lance ; appui long, on choisit à la souris sans bouger le regard ni lancer
@@ -55,11 +55,10 @@ export async function grenades({pg, ev, run, go, snap}) {
   await pg.keyboard.press('Escape');
   assert.equal(await ev("__g.roue.o+__g.state+document.getElementById('roue').hidden"), 'falsepausetrue', 'roue ouverte en pause');
   // au butin : on ramasse, le sac compte, la sorte choisie suit ce qu'on a
-  await ev('__g.cfg.map=0');
   await go('loot');
   const bu = await ev(
     `(()=>{const g=__g,m=g.me,o={};for(const b of g.bots){b.off=1;b.g.visible=false}for(const i of g.items)i.x+=400;m.p.set(0,g.H(0,30),30);const pas=n=>{for(let i=0;i<n;i++){m.hp=100;g.zone.r=500;g.step(1/60)}};pas(5);
- g.press('KeyG');g.grenHaut();pas(20);o.vide=[g.nades.length,document.getElementById('pts').textContent];
+ g.press('grenade');g.grenHaut();pas(20);o.vide=[g.nades.length,document.getElementById('pts').textContent];
  for(const k of ['f','f','l'])g.addI(k,m.p.x,m.p.z);pas(3);o.pris=[g.stock('gren'),g.stock('fumi'),g.stock('flash'),m.gs,m.sac.map(q=>q.id).join()];
  for(let i=0;i<2;i++){g.grenBas();g.grenHaut();pas(40)}o.apres=[g.stock('fumi'),g.nades.length+g.nuees.length,m.gs];
  pas(200);o.nues=g.nuees.length;g.go('loot');g.soft=true;o.net=[g.nuees.length,g.nades.length,g.stock('flash')];return o})()`

@@ -409,7 +409,7 @@ class Bot {
       u.x += sr() * e;
       u.y += sr() * e;
       u.z += sr() * e;
-      bullet(this, o.clone(), u.normalize(), 560, B.d * (t === me && cfg.real ? 0.72 : 0.46) * (1 + 0.09 * this.rar), o, null);
+      bullet(this, o.clone(), u.normalize(), 560, B.d * (t === me ? 0.72 : 0.46) * (1 + 0.09 * this.rar), o, null);
     }
     fire.add(o, 0, 0, 0, 0.05, rnd(0.5, 0.9), 0.3, [1, 0.7, 0.35], 1.3);
     A.far(o, 0, this.w);

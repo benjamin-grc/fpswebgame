@@ -137,8 +137,8 @@ function upBullets(dt) {
     if (pl) {
       ring(pl, b, d, b.w);
     } else if (ent) {
-      const f = b.w && b.w.cal ? 1 : b.w && b.w.pel && cfg.real ? clamp(1.3 - b.d / 28, 0.2, 1) : clamp(1.15 - b.d / 130, 0.55, 1),
-        D = b.dmg * f * (z === 'head' ? (b.w ? max(b.w.hs, cfg.real && b.o === me ? 3 : 0) : 1.6) : z === 'leg' ? 0.8 : 1);
+      const f = b.w && b.w.cal ? 1 : b.w && b.w.pel ? clamp(1.3 - b.d / 28, 0.2, 1) : clamp(1.15 - b.d / 130, 0.55, 1),
+        D = b.dmg * f * (z === 'head' ? (b.w ? max(b.w.hs, b.o === me ? 3 : 0) : 1.6) : z === 'leg' ? 0.8 : 1);
       if (ent === me) {
         for (let k = 0; k < 5; k++)
           smoke.add(b.p, d.x * rnd(-1, 2) + sr(), rnd(1.2), d.z * rnd(-1, 2) + sr(), rnd(0.2, 0.45), 0.08, 0.36, COL.flesh, 0.6, 2, 2);

@@ -240,8 +240,6 @@ function scatter() {
           if (s) addX(tirer(), s[0], s[1], o);
         }
     }
-    if (!b.vil && b.nx * b.nz > 14 && random() < 0.3)
-      addW([1, 6, 7, 14][floor(rnd(4))], b.x + 1, b.z, 2, {y: 0.3 + (b.open ? 2 : b.F) * 3, roof: b});
   }
   for (const t of cur.tours || []) pair(t.x + 0.4, t.z, random() < 0.5 ? 2 : 1, {y: t.top + 0.02, roof: {}});
   if (cur === MC)
@@ -251,7 +249,6 @@ function scatter() {
       [-29.5, 30]
     ])
       pair(x, z, random() < 0.4 ? 2 : 1, {y: -2.98, roof: {}});
-  for (const p of cur.pk) if (random() < 0.8) pair(p.x + sr() * 3, p.z, undefined, {y: p.y, roof: {}});
   for (let k = 0; k < 14; k++)
     if (near(rnd(-95, 95), rnd(-95, 95), 12, q)) {
       pair(q.x, q.z);
@@ -487,7 +484,7 @@ function heal() {
   me.heal = 2.2;
   A.click(700, 0.35, 0.12);
 }
-// la touche E : la porte qu'on regarde, sinon l'objet à ramasser
+// ramasser ou ouvrir : la porte qu'on regarde, sinon l'objet à ramasser
 function interagir() {
   if (me.dead) return;
   porte_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1) ? actionner(porte_) : grab();
@@ -495,17 +492,13 @@ function interagir() {
 function lootTip() {
   if (me.heal > 0) return `Soin en cours, ${me.heal.toFixed(1)} s`;
   if (porte_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1))
-    return isT
-      ? porte_.but
-        ? 'Fermer la porte'
-        : 'Ouvrir la porte'
-      : `${K('E', 'Carré')} pour ${porte_.but ? 'fermer' : 'ouvrir'} la porte`;
+    return isT ? (porte_.but ? 'Fermer la porte' : 'Ouvrir la porte') : `${K('agit')} pour ${porte_.but ? 'fermer' : 'ouvrir'} la porte`;
   if (look_)
-    return `${isT ? 'Prendre' : K('E', 'Carré') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
-  if (tm - lootT < 14) return isT ? 'Le sac s’ouvre avec le bouton Sac' : K('Tab', 'Le pavé tactile') + ' pour ouvrir le sac';
+    return `${isT ? 'Prendre' : K('agit') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
+  if (tm - lootT < 14) return isT ? 'Le sac s’ouvre avec le bouton Sac' : K('sac') + ' pour ouvrir le sac';
   const g = aideRoue();
   if (g) return g;
-  if (me.hp < 55 && me.med > 0) return isT ? 'Soin disponible' : K('F', 'L1') + ' pour se soigner';
+  if (me.hp < 55 && me.med > 0) return isT ? 'Soin disponible' : K('soin') + ' pour se soigner';
   return '';
 }
 function hudLoot() {
@@ -518,7 +511,8 @@ function hudLoot() {
   me.inv.forEach((i, k) => {
     const s = document.createElement('span'),
       n = document.createElement('b');
-    n.textContent = k + 1;
+    const t = nomTouche(touche['arme' + (k + 1)]);
+    n.textContent = t.length < 3 ? t : k + 1;
     s.append(n);
     if (i >= 0) {
       const im = document.createElement('img');

@@ -17,8 +17,6 @@ const pad = {
   vu: false,
   der: ''
 };
-const PB = {x: 0, o: 1, c: 2, t: 3, l1: 4, r1: 5, l2: 6, r2: 7, opt: 9, l3: 10, r3: 11, up: 12, dn: 13, lf: 14, rt: 15, sel: 8, tp: 17};
-const BOUTONS = 'Croix,Rond,Carré,Triangle,L1,R1,L2,R2,Create,Options,L3,R3,Haut,Bas,Gauche,Droite,PS,Pavé tactile'.split(',');
 // place d'usine de chaque bouton sur une manette Sony (la croix directionnelle est un axe à part)
 const USINE = [1, 2, 0, 3, 4, 5, 6, 7, 8, 9, 10, 11, -1, -1, -1, -1, 12, 13];
 const connue = g => g.mapping === 'standard' || /054c|sony|dualsense|dualshock/i.test(g.id);
@@ -39,9 +37,6 @@ function enOrdre(g) {
     })
   };
 }
-function K(k, p) {
-  return pad.on ? p : k;
-}
 function rumble(s, w, ms) {
   if (!pad.on || !cfg.vib || !pad.gp) return;
   const v = pad.gp.vibrationActuator;
@@ -59,9 +54,10 @@ function padInfo(g) {
     pad.vu = false;
     pad.der = '';
     pad.b = [];
-    $('pads').hidden = !ok;
+    $('pads').hidden = $('tManette').hidden = $('tMan').hidden = !ok;
     if (!ok) {
       pad.on = false;
+      if (saisie && saisie.m) finSaisie();
       if (state === 'play') pause();
     }
   }
@@ -125,7 +121,7 @@ function assist(dt) {
   if (pad.tg === best.e && (me.ads > 0.3 || inp.fire) && (pad.act || hypot(me.vel.x, me.vel.z) > 0.5)) {
     const a = atan2(sin(best.ty - pad.ty), cos(best.ty - pad.ty)),
       b = best.tp - pad.tp,
-      k = 0.42 * (1 - bs * 0.6) * (cfg.real ? TIR.aide : 1);
+      k = 0.42 * (1 - bs * 0.6) * TIR.aide;
     if (abs(a) < 0.2) {
       me.yaw += a * k;
       me.pitch = clamp(me.pitch + b * k * 0.6, -1.5, 1.5);
@@ -134,7 +130,7 @@ function assist(dt) {
   pad.tg = best.e;
   pad.ty = best.ty;
   pad.tp = best.tp;
-  return lerp(cfg.real ? 1 - 0.55 * TIR.aide : 0.45, 1, bs * bs);
+  return lerp(1 - 0.55 * TIR.aide, 1, bs * bs);
 }
 function pads(dt) {
   let brut = null,
@@ -160,7 +156,10 @@ function pads(dt) {
     now = g.buttons.map((b, i) => (i === PB.l2 || i === PB.r2 ? b.value > (pad.b[i] ? 0.18 : 0.3) : b.pressed)),
     was = pad.b,
     hit = k => now[PB[k]] && !was[PB[k]],
-    off = k => !now[PB[k]] && was[PB[k]];
+    // les mêmes, par action
+    fait = a => hit(bouton[a]),
+    tient = a => now[PB[bouton[a]]],
+    lache = a => !tient(a) && was[PB[bouton[a]]];
   pad.b = now;
   const [mx, my, mm] = stick(g.axes[0], g.axes[1], 0.14),
     [lx, ly, lm] = stick(g.axes[2], g.axes[3], 0.09);
@@ -168,16 +167,24 @@ function pads(dt) {
   if (neuf >= 0 && BOUTONS[neuf]) pad.der = BOUTONS[neuf];
   if (neuf >= 0 || mm > 0.25 || lm > 0.2) pad.on = pad.vu = true;
   if (!pad.on) return;
+  if (saisie) {
+    // le menu attend un bouton (ou une touche : Rond annule)
+    const q = neuf >= 0 && Object.keys(PB).find(k => PB[k] === neuf);
+    if (q && saisie.m) donner(q);
+    else if (q === 'o') finSaisie();
+    return;
+  }
   if (state !== 'play') {
     pad.sp = false;
     menuPad(dt, hit, now, mx * mm, my * mm);
     return;
   }
-  if (hit('opt')) {
+  if (fait('pause')) {
     pause();
     return;
   }
-  if (hit('sel') || hit('tp')) {
+  // Create ouvre aussi le sac : tous les navigateurs ne transmettent pas le pavé tactile
+  if (fait('sac') || (hit('sel') && !Object.values(bouton).includes('sel'))) {
     sacO ? fermer() : ouvrir();
     return;
   }
@@ -185,25 +192,24 @@ function pads(dt) {
     sacPad(dt, hit, now, mx * mm, my * mm);
     return;
   }
-  // roue des grenades : R1 tenu, le stick droit choisit
-  if (off('r1')) grenHaut();
+  // roue des grenades : bouton tenu, le stick droit choisit
+  if (lache('grenade')) grenHaut();
   if (roue.o) {
     inp.jx = mx * mm;
     inp.jy = -my * mm;
     if (lm > 0.45) viserRoue(lx * 62, ly * 62);
-    if (off('r2')) inp.fire = false;
-    if (off('l2')) inp.ads = false;
+    if (lache('tir')) inp.fire = false;
+    if (lache('vise')) inp.ads = false;
     return;
   }
-  if (hit('r3')) change();
   /* déplacement et visée */
   inp.jx = mx * mm;
   inp.jy = -my * mm;
   pad.act = lm > 0;
   const zoomed = me.ads > 0.5 && !w_().melee;
-  if (hit('l3')) pad.sp = !pad.sp;
-  if (-my * mm < 0.45 || now[PB.l2] || me.cr) pad.sp = false;
-  key.ShiftLeft = zoomed ? now[PB.l3] : pad.sp ? 1 : 0;
+  if (fait('sprint')) pad.sp = !pad.sp;
+  if (-my * mm < 0.45 || tient('vise') || me.cr) pad.sp = false;
+  key.sprint = zoomed ? tient('sprint') : pad.sp ? 1 : 0;
   const fr = assist(dt);
   if (lm > 0 && !me.dead) {
     pad.edge = lm > 0.96 && me.ads < 0.3 ? min(1, pad.edge + dt * 3.2) : 0;
@@ -211,41 +217,30 @@ function pads(dt) {
     look(lx * v * (205 + pad.edge * 120) * deg, ly * v * 135 * deg);
   } else pad.edge = 0;
   /* actions */
-  if (hit('r2')) {
-    inp.fire = true;
-    inp.q = 0.14;
-  }
-  if (off('r2')) inp.fire = false;
-  if (hit('l2')) {
-    inp.ads = true;
-    A.click(700, 0.07, 0.04);
-  }
-  if (off('l2')) inp.ads = false;
-  if (hit('x')) press('Space');
-  if (hit('o')) {
+  for (const a of ['tir', 'vise', 'saut', 'soin', 'mode', 'chargeur', 'laser', 'zoom', 'suivante', 'precedente', 'grenade'])
+    if (fait(a)) press(a);
+  if (lache('tir')) inp.fire = false;
+  if (lache('vise')) inp.ads = false;
+  if (fait('agit')) press(jeu.butin && (look_ || porte_) ? 'agit' : 'recharge');
+  // un appui pour s'accroupir, plus long pour s'allonger
+  if (fait('accroupi')) {
     pad.oc = me.co;
     pad.oT = 0;
-    press('KeyC');
+    press('accroupi');
   }
-  if (now[PB.o] && !pad.oc && (pad.oT += dt) > 0.36) {
+  if (tient('accroupi') && !pad.oc && (pad.oT += dt) > 0.36) {
     pad.oc = true;
     poser(2);
   }
-  if (hit('t')) press('swap');
-  if (hit('rt')) bascule();
-  if (hit('lf')) cycle(-1);
-  if (hit('r1')) press('KeyG');
-  if (hit('dn')) press('KeyV');
-  if (hit('c')) jeu.butin && (look_ || porte_) ? interagir() : reload();
-  if (jeu.butin && hit('l1')) heal();
-  if (hit('up')) magCheck();
 }
 /* menu à la manette : croix ou stick pour se déplacer, Croix pour valider */
 function menuPad(dt, hit, now, x, y) {
-  const l = [...document.querySelectorAll('#menu button,#menu input')].filter(e => !e.hidden && !e.disabled && e.offsetParent);
+  const l = [...document.querySelectorAll('#menu button,#menu input,#menu summary')].filter(
+    e => !e.disabled && (e.checkVisibility ? e.checkVisibility() : e.offsetParent)
+  );
   if (!l.length) return;
   let i = l.indexOf(document.activeElement);
-  if (hit('opt') && state === 'pause') {
+  if ((hit('opt') || hit(bouton.pause)) && state === 'pause') {
     $('res').click();
     return;
   }
@@ -276,7 +271,7 @@ const padOff = () => {
   if (!pad.on) return;
   pad.on = false;
   inp.jx = inp.jy = 0;
-  key.ShiftLeft = 0;
+  key.sprint = 0;
 };
 addEventListener('keydown', padOff, true);
 addEventListener('mousedown', padOff, true);

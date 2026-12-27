@@ -21,91 +21,34 @@ const RL = [
   {rk: 1.25, cam: 0.42, w: 1.3, mo: 1.75, z: 20, k: 128, d: 13, lat: 0.45, q: [1, 1.15, 1.3, 1.4], cr: 0.8}, // S-12 : dix cartouches d'affilée, il grimpe
   {rk: 1.95, cam: 0.42, w: 0.62, mo: 0.06, z: 25, k: 130, d: 13, lat: 0.4, q: [1], cr: 0.9} // D-50 : lourd dans la main, il claque
 ];
-// difficulté du tir réaliste, tout se règle ici
+// difficulté du tir, la même pour tout le monde (niveau « exigeant ») : tout se règle ici
 // recul : force ; retour : vitesse de remise en ligne ; derive : part latérale ; camera : part du recul à corriger à la main
 // serie, hasard : perte de contrôle à partir de la 3e balle d'une rafale (les deux premières restent précises)
 // pose : ampleur du flottement au début de la visée ; calme : vitesse à laquelle il se dissipe ; souffle : balancement de base
 // pas : gêne en marchant ; inertie : retard sur le regard ; fatigue : bras qui tremblent après une longue visée
 // paral : décalage entre l'œil et l'arme, donc entre le cran et le guidon
 // zoom : grossissement restant sur les viseurs sans lunette ; esquive : réaction des ennemis visés ; aide : aide à la visée manette
-const TIRS = [
-  {
-    recul: 1.1,
-    retour: 0.8,
-    derive: 1.1,
-    camera: 1.1,
-    serie: 0.1,
-    hasard: 0.2,
-    pose: 9,
-    calme: 0.9,
-    souffle: 0.6,
-    pas: 1.2,
-    inertie: 1,
-    fatigue: 0.4,
-    zoom: 0.9,
-    esquive: 0,
-    aide: 0.5,
-    paral: 0.6
-  },
-  {
-    recul: 1.25,
-    retour: 0.68,
-    derive: 1.2,
-    camera: 1.3,
-    serie: 0.25,
-    hasard: 0.48,
-    pose: 16,
-    calme: 0.72,
-    souffle: 0.65,
-    pas: 1.4,
-    inertie: 1.1,
-    fatigue: 0.8,
-    zoom: 0.65,
-    esquive: 0.5,
-    aide: 0.3,
-    paral: 0.85
-  },
-  {
-    recul: 1.35,
-    retour: 0.68,
-    derive: 1.3,
-    camera: 1.35,
-    serie: 0.45,
-    hasard: 1.05,
-    pose: 26,
-    calme: 0.6,
-    souffle: 0.7,
-    pas: 1.6,
-    inertie: 1.25,
-    fatigue: 1.2,
-    zoom: 0.4,
-    esquive: 1,
-    aide: 0.12,
-    paral: 1
-  },
-  {
-    recul: 1.55,
-    retour: 0.52,
-    derive: 1.45,
-    camera: 1.75,
-    serie: 0.7,
-    hasard: 1.45,
-    pose: 36,
-    calme: 0.48,
-    souffle: 0.95,
-    pas: 2,
-    inertie: 1.45,
-    fatigue: 1.8,
-    zoom: 0.2,
-    esquive: 1.3,
-    aide: 0,
-    paral: 1.3
-  }
-];
-let TIR = TIRS[clamp(cfg.dif | 0, 0, 3)];
+const TIR = {
+  recul: 1.25,
+  retour: 0.68,
+  derive: 1.2,
+  camera: 1.3,
+  serie: 0.25,
+  hasard: 0.48,
+  pose: 16,
+  calme: 0.72,
+  souffle: 0.65,
+  pas: 1.4,
+  inertie: 1.1,
+  fatigue: 0.8,
+  zoom: 0.65,
+  esquive: 0.5,
+  aide: 0.3,
+  paral: 0.85
+};
 // un viseur sans lunette ne grossit presque pas
-const zoomR = w => (cfg.real && !w.scope && !w.fixe ? 1 + (w.zoom - 1) * TIR.zoom : w.zoom);
-// poids de l'arme en main, valable dans les deux modes de tir
+const zoomR = w => (!w.scope && !w.fixe ? 1 + (w.zoom - 1) * TIR.zoom : w.zoom);
+// poids de l'arme en main
 const heft = () => (RL[me.wi] || {w: 0.4}).w;
 const gun = {
   po: 1,
@@ -126,7 +69,8 @@ const gun = {
   sy: 0,
   br: 1
 };
-const real = () => cfg.real && !w_().melee;
+// une arme à feu en main, et non les poings
+const real = () => !w_().melee;
 // ce que l'œil ressent du départ grandit avec le grossissement : ×1 sans lunette, ×1,4 à ×3,6, ×1,75 à ×6
 const loupe = w => 1 + (w.scope || w.fixe ? 0.15 : 0.3) * (w.zoom - 1) * ss(me.ads);
 // appui : un bipied posé, accroupi ou allongé
@@ -183,7 +127,7 @@ function gunTick(dt, w, v, ad, ix, iy) {
     1
   );
   const fa = 1 + TIR.fatigue * 2.4 * (1 - gun.arm) ** 2.2;
-  const hold = ad > 0.6 && key.ShiftLeft && me.breath > 0 && !w.scope;
+  const hold = ad > 0.6 && key.sprint && me.breath > 0 && !w.scope;
   if (!w.scope) me.breath = clamp(me.breath + (hold ? -0.25 : 0.2) * dt, 0, 1);
   gun.br = damp(gun.br, hold ? 0.18 : 1, 5, dt);
   // l'arme flotte après l'épaulé, un pas, un coup de souris ou un tir, puis se pose
@@ -193,7 +137,7 @@ function gunTick(dt, w, v, ad, ix, iy) {
   else
     gun.po = max(
       0,
-      gun.po - (dt * TIR.calme * (me.co ? 2.6 : me.cr ? 1.6 : 1) * (key.ShiftLeft && me.breath > 0 ? 1.5 : 1)) / (0.45 + 0.55 * r.w)
+      gun.po - (dt * TIR.calme * (me.co ? 2.6 : me.cr ? 1.6 : 1) * (key.sprint && me.breath > 0 ? 1.5 : 1)) / (0.45 + 0.55 * r.w)
     );
   // très ample au début, puis de plus en plus fin
   const fl = TIR.pose * gun.po ** 1.6 * lerp(0.15, 1, ad);
@@ -258,11 +202,11 @@ function gunTick(dt, w, v, ad, ix, iy) {
 // parallaxe : l'œil n'est jamais exactement derrière l'arme. Le cran, tout près, se décale plus que le guidon, et le guidon plus que la cible.
 // Ce n'est qu'un glissement : la direction du canon ne change pas, la balle part toujours où il pointe et le point rouge reste juste.
 const oeil = {x: new Sp(95, 11), y: new Sp(95, 11.5)};
-function parallaxe(dt, w, v, ad, ix, iy, rl) {
+function parallaxe(dt, w, v, ad, ix, iy) {
   const r = RL[me.wi] || RL[2],
-    q = TIR.paral * w.mo.par * (rl ? 1 : 0.55) * (w.pis ? 1.5 : 1),
-    po = rl ? gun.po ** 1.4 : 0,
-    br = (rl ? gun.br : 1) * (me.co ? 0.35 : me.cr ? 0.6 : 1) * (w.scope && key.ShiftLeft && me.breath > 0 ? 0.25 : 1),
+    q = TIR.paral * w.mo.par * (w.pis ? 1.5 : 1),
+    po = gun.po ** 1.4,
+    br = gun.br * (me.co ? 0.35 : me.cr ? 0.6 : 1) * (w.scope && key.sprint && me.breath > 0 ? 0.25 : 1),
     a = (0.0011 + 0.0076 * po + me.sup * 0.0015) * br,
     p = min(1, v / 3),
     W_ = 0.75 + 0.25 * r.w;
@@ -288,7 +232,7 @@ function parallaxe(dt, w, v, ad, ix, iy, rl) {
 // le départ du coup chasse l'arme de l'axe de l'œil
 function parKick() {
   const r = RL[me.wi] || RL[2],
-    q = TIR.paral * (cfg.real ? 1 : 0.5) * min(1.6, 0.35 + r.rk * 0.5);
+    q = TIR.paral * min(1.6, 0.35 + r.rk * 0.5);
   oeil.y.v += rnd(0.07, 0.11) * q;
   oeil.x.v += sr() * 0.075 * q;
 }

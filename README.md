@@ -3,7 +3,7 @@
 FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
 
 ## Modes
-- **Dernier debout** (principal) : au village ou en centre-ville, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des immeubles étage par étage, zone qui se referme, 14 bots en chacun pour soi.
+- **Dernier debout** (principal) : au village, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des maisons étage par étage, zone qui se referme, 14 bots en chacun pour soi.
 - **Stand de tir** : munitions illimitées, tous les accessoires à l'essai (touche Tab), cibles de 10 à 160 m.
 
 ## Commandes
@@ -29,7 +29,7 @@ Pour essayer comme en ligne, sur son ordinateur : `npx wrangler dev`.
 | `src/page.html`, `src/style.css` | menu, HUD, commandes tactiles |
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
-| `src/js/46-ville.js` | **centre-ville** du mode Dernier debout : trame des rues, plan des îlots (`PLAN`), immeubles |
+| `src/js/46-cartes.js` | les **cartes** (`MA` : stand de tir, `MC` : village) et `useMap`, qui passe de l'une à l'autre |
 | `src/js/465-village.js` | **village** : relief, rues, murs et toits des maisons, place, église, moulin, ferme, lac, souterrain, blé |
 | `src/js/463-portes.js` | **portes** : gonds, ouverture par le joueur et les bots, balles et explosions |
 | `src/js/4645-plans.js` | **plans des maisons** (tableau `PLANS`) : façades, pièces, cloisons, meubles ; étages (`ETAGES`) et greniers |
@@ -42,7 +42,7 @@ Pour essayer comme en ligne, sur son ordinateur : `npx wrangler dev`.
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
 | `src/js/44-arsenal.js`, `445-arsenal2.js` | modèles des armes ajoutées en v0.4, puis en v0.22 |
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
-| `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`), **difficulté du tir** (tableau `TIRS`, un jeu de valeurs par niveau ; `paral` règle la parallaxe en visée) |
+| `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`), **difficulté du tir** (table `TIR`, la même pour tout le monde : c'est le niveau « exigeant » ; `paral` règle la parallaxe en visée) |
 | `src/js/455-accessoires.js`, `53-laser.js` | **accessoires** : viseurs, poignées, lasers, canon, chargeurs (tableau `PIECES` : effets ; `MONT` : ce qui va sur quelle arme et où) ; point et faisceau du laser |
 | `src/js/74-inventaire.js` | **inventaire** : sac en grille, armes et leurs emplacements, objets à terre, glisser-déposer, manette |
 | `src/js/48-pencher.js` | inclinaison automatique en visant près d'un bord |
@@ -54,6 +54,8 @@ Pour essayer comme en ligne, sur son ordinateur : `npx wrangler dev`.
 | `src/js/62-reactions.js` | impacts sur les ennemis, chutes, confirmations, cibles d'acier |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
 | `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
+| `src/js/06-touches.js` | **touches** : actions et touches d'origine (tables `CLAVIER` et `MANETTE`), menu pour les changer, noms affichés (`K('agit')` donne la touche à montrer) |
+| `src/js/85-commandes.js` | clavier, souris, écran tactile, plein écran ; ce que fait chaque action (tables `APPUI` et `RELACHE`) |
 | `src/js/80-partie.js`, `90-boucle.js` | **modes de jeu** (tableau `MODES`), débuts et fins de partie, boucle principale |
 
 Les fichiers de `src/js` sont mis bout à bout dans l'ordre de leur numéro et partagent la même portée :
@@ -67,6 +69,7 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte. Pour que ça se joue bien : deux sorties par pièce, un passage ouvert plutôt qu'une porte là où l'on court, le pied de l'escalier visible depuis l'entrée.
 - **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque.
+- **Une action de plus** : une ligne dans `CLAVIER` (et dans `MANETTE` si elle a un bouton), son effet dans `APPUI`. Le code demande `key.avance` ou `press('agit')`, jamais une touche ; un texte à l'écran passe par `K('agit')`.
 - **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`).
 - **Ce que voient les ennemis** passe par `los` (murs) et `voile` (fumée) : toute nouvelle façon de repérer quelqu'un doit demander les deux.
 - **Un nouveau meuble** : une fonction dans `MEUBLES` ; `so(…)` pose la boîte qui arrête les balles, le reste n'est que dessin.

@@ -35,15 +35,15 @@ function upMe(dt) {
   me.lastHit += dt;
   if (!jeu.butin && me.lastHit > 5 && me.hp < 100) me.hp = min(100, me.hp + 22 * dt);
   me.sup = max(0, me.sup - dt * 0.55);
-  let fx = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + (inp.jx || 0),
-    fz = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) + (inp.jy || 0);
+  let fx = (key.droite ? 1 : 0) - (key.gauche ? 1 : 0) + (inp.jx || 0),
+    fz = (key.avance ? 1 : 0) - (key.recule ? 1 : 0) + (inp.jy || 0);
   const l = hypot(fx, fz);
   if (l > 1) {
     fx /= l;
     fz /= l;
   }
   const wantF = inp.fire || inp.q > 0,
-    sprint = (key.ShiftLeft || (isT && inp.jy > 0.92)) && fz > 0.5 && !inp.ads && !wantF && !me.cr && me.ads < 0.2;
+    sprint = (key.sprint || (isT && inp.jy > 0.92)) && fz > 0.5 && !inp.ads && !wantF && !me.cr && me.ads < 0.2;
   me.spr = damp(me.spr || 0, sprint && !me.rel ? 1 : 0, sprint ? 9 : 16, dt);
   if (me.sl > 0) me.sl -= dt;
   const mv =
@@ -149,7 +149,6 @@ function upMe(dt) {
     }
   } else if (me.cd < 0) me.cd = max(me.cd, -0.1);
   if (me.since > 0.16) me.n = 0;
-  me.bloom = max(0, me.bloom - dt * 4.5);
   if (me.since > (w.bolt ? 0.12 : 0.085)) {
     const k = exp(-w.ret * dt);
     me.tp *= k;
@@ -240,7 +239,7 @@ function upMe(dt) {
   let sx = 0,
     sy2 = 0;
   if (w.scope && ad > 0.5) {
-    const hb = key.ShiftLeft && me.breath > 0;
+    const hb = key.sprint && me.breath > 0;
     me.breath = clamp(me.breath + (hb ? -0.28 : 0.2) * dt, 0, 1);
     me.br = damp(me.br ?? 1, hb ? 0.08 : 1, 6, dt);
     const q =
@@ -430,7 +429,7 @@ function upMe(dt) {
       rr = [-0.03 * q[0], 0.05 * q[0], 0.04 * q[0], q[0] * 0.6, q[1], q[2]];
     }
   }
-  parallaxe(dt, w, v, ad, ix, iy, rl);
+  parallaxe(dt, w, v, ad, ix, iy);
   if (w.scope && ad > 0.86) {
     const k = innerHeight * 7.4,
       z = clamp(sp.z.x / 0.07, 0, 1),
@@ -549,8 +548,8 @@ function upMe(dt) {
   vsun.position.copy(SUN).applyQuaternion(cam.quaternion.clone().invert()).multiplyScalar(5);
   laser(w, ad);
   /* affichage */
-  const sp2 = (w.spr[0] * (1 + v * 0.16 + (me.ground ? 0 : 1.2)) * (me.co ? 0.55 : me.cr ? 0.75 : 1) + me.bloom) * deg,
-    gap = ((tan(sp2) / tan((cam.fov * deg) / 2)) * innerHeight) / 2 + 3,
+  // réticule : à mains nues seulement ; une arme se vise
+  const gap = 26 + v * 3,
     cr = $('cross'),
     i = cr.children;
   cr.style.opacity = rl ? 0 : (1 - ad * 1.6) * (1 - S1) * (me.rel ? 0 : 1);
@@ -566,7 +565,6 @@ function upMe(dt) {
     const p = posture();
     if (me.pI !== p) $('pos').className.baseVal = 'p' + (me.pI = p);
   }
-  const a = me.am[me.wi];
   $('tip').textContent =
     (jeu.butin ? lootTip() : aideRoue()) ||
     (rl && gun.mc > 0 && gun.mc < 1.7
@@ -577,13 +575,9 @@ function upMe(dt) {
           ? 'Bras fatigués, baissez l’arme un instant'
           : rl && !w.scope
             ? ''
-            : !rl && a.m === 0 && a.r === 0
-              ? 'Chargeur et réserve vides'
-              : !rl && a.m <= w.mag * 0.2 && a.r > 0
-                ? K('R', 'Carré') + ' pour recharger'
-                : w.scope && ad > 0.86
-                  ? me.breath <= 0.02
-                    ? 'À bout de souffle'
-                    : K('Maj', 'L3') + ' pour retenir le souffle'
-                  : '');
+            : w.scope && ad > 0.86
+              ? me.breath <= 0.02
+                ? 'À bout de souffle'
+                : K('sprint') + ' pour retenir le souffle'
+              : '');
 }

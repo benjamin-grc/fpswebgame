@@ -44,22 +44,17 @@ function step(dt) {
   gU.value = tm;
   rappels();
   sky.material.uniforms.t.value = tm;
-  const pr_ = (state === 'menu' || state === 'end') && cur === MC;
+  const fini = state === 'menu' || state === 'end',
+    pr_ = fini && cur === MC;
   if (pr_) parade(dt);
-  else if (state === 'menu' || state === 'end') {
+  else if (fini) {
+    // fin de partie au stand : la caméra tourne autour du centre
     par_ = 0;
     const a = tm * 0.035 + 2.5;
     cam.fov = 58;
-    const cy2 = cur === MB,
-      vl = cur === MC,
-      a2 = tm * 0.03 + 0.35;
-    vl
-      ? cam.position.set(2 + cos(a2) * 62, 19, -4 + sin(a2) * 62)
-      : cam.position.set(4 + cos(a) * (cy2 ? 52 : 34), cy2 ? 27 : 11, -4 + sin(a) * (cy2 ? 52 : 34));
+    cam.position.set(4 + cos(a) * 34, 11, -4 + sin(a) * 34);
     cam.up.set(0, 1, 0);
-    vl
-      ? cam.lookAt(-cos(a2 + 1.57) * 14, 5, -10 - sin(a2 + 1.57) * 14)
-      : cam.lookAt(4 + cos(a + 1.9) * (cy2 ? 12 : 7), cy2 ? 2 : 3, -4 + sin(a + 1.9) * (cy2 ? 12 : 7));
+    cam.lookAt(4 + cos(a + 1.9) * 7, 3, -4 + sin(a + 1.9) * 7);
     cam.updateProjectionMatrix();
     rig.visible = false;
   }
@@ -276,13 +271,7 @@ window.__g = {
   scene,
   pan51,
   zoomR,
-  TIRS,
-  get TIR() {
-    return TIR;
-  },
-  set TIR(v) {
-    TIR = v;
-  },
+  TIR,
   hurt,
   MC,
   quality,
@@ -295,7 +284,6 @@ window.__g = {
   bullet,
   useMap,
   MA,
-  MB,
   get blds() {
     return blds;
   },
@@ -345,6 +333,8 @@ window.__g = {
   cam,
   W,
   press,
+  touche,
+  bouton,
   look,
   step,
   draw,
@@ -369,15 +359,10 @@ document.fonts &&
     () => {},
     () => {}
   );
-useMap(cfg.map ? MB : MC);
+useMap(MC);
 nav();
 quality();
 loadSurv();
-choix('map', () => {
-  if (state === 'pause') return;
-  useMap(cfg.map ? MB : MC);
-  nav();
-});
 choix('out', () => A.init());
 $('essai').onclick = () => {
   A.init();

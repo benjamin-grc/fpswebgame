@@ -327,7 +327,7 @@ const aideRoue = () =>
     ? ''
     : isT
       ? 'Garder le doigt sur « Gren. » pour choisir la grenade'
-      : `Maintenir ${K('G', 'R1')} pour choisir la grenade`;
+      : `Maintenir ${K('grenade')} pour choisir la grenade`;
 
 /* ---------- sons ---------- */
 Object.assign(A, {

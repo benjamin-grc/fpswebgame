@@ -222,15 +222,13 @@ ar.l.forEach((a, i) =>
     : assert.ok(a.prises >= 2 && a.voies === 2 && a.echo && a.loin === 2 && a.rms > 0.2, `arme ${i + 1} sans enregistrement`)
 );
 assert.ok(ar.l[10].rms > ar.l[0].rms && ar.l[0].rms > ar.l[4].rms, 'volumes mal équilibrés');
-// les enregistrements jouent aussi quand « Tir réaliste » est décoché, pour mon arme comme pour celles des ennemis
-for (const real of [1, 0]) {
-  const u = await pg.evaluate(async real => {
+// les enregistrements jouent vraiment, pour mon arme comme pour celles des ennemis
+{
+  const u = await pg.evaluate(async () => {
     const g = __g,
       A = g.A,
-      r0 = g.cfg.real,
       vus = new Set(),
       p0 = A.play;
-    g.cfg.real = real;
     A.play = function (b, ...q) {
       vus.add(b);
       return p0.call(this, b, ...q);
@@ -247,14 +245,10 @@ for (const real of [1, 0]) {
       out.push([moi, A.lo[i] ? A.lo[i].some(b => vus.has(b)) : A.sm[i].some(b => vus.has(b))]);
     });
     A.play = p0;
-    g.cfg.real = r0;
     return out;
-  }, real);
-  assert.ok(
-    u.length === ar.l.length && u.every(q => q[0] && q[1]),
-    `enregistrements non joués, tir réaliste = ${real} : ` + JSON.stringify(u)
-  );
-  console.log('enregistrements joués, tir réaliste =', real, ':', u.length, 'armes');
+  });
+  assert.ok(u.length === ar.l.length && u.every(q => q[0] && q[1]), 'enregistrements non joués : ' + JSON.stringify(u));
+  console.log('enregistrements joués :', u.length, 'armes');
 }
 // 3. lieux : champ, village, maison, souterrain
 const lieu = async (nom, o) => {

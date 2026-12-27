@@ -15,11 +15,9 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     me.trauma = min(1, me.trauma + 0.24);
     sp.cz.v += sr() * 1.6;
     me.tp += sr() * 0.6 * deg;
-    if (cfg.real) {
-      gun.x.v += rnd(0.4, 1.1);
-      gun.y.v += sr() * 1.3;
-      gun.po = 1;
-    }
+    gun.x.v += rnd(0.4, 1.1);
+    gun.y.v += sr() * 1.3;
+    gun.po = 1;
     const i = document.createElement('i');
     i.w = [from.x, from.z];
     i.t = 1.1;
@@ -79,7 +77,7 @@ let hmT = 0,
 function mark(h, k) {
   hmT = k ? 0.5 : 0.17;
   hmS = k ? 1.75 : h ? 1.4 : 1.2;
-  $('hit').style.scale = cfg.real ? (k ? 0.8 : 0.6) : 1;
+  $('hit').style.scale = k ? 0.8 : 0.6;
   $('hit').style.stroke = k ? '#ff4a34' : h ? '#ffd24a' : '#fff';
 }
 function die(by) {
@@ -163,7 +161,7 @@ function feed(h) {
 }
 function points(t, n) {
   me.score += n;
-  if (cfg.real && !cfg.conf && n < 200) return;
+  if (!cfg.conf && n < 200) return;
   const d = document.createElement('div');
   d.textContent = t;
   const b = document.createElement('b');
@@ -187,12 +185,7 @@ function kills() {
   c.add('plus');
 }
 function hud() {
-  const a = me.am[me.wi],
-    w = w_();
-  const nh = w.melee || cfg.real;
-  $('mg').textContent = nh ? '' : a.m;
-  $('mg').className = a.m <= w.mag * 0.2 ? 'low' : '';
-  $('rs').textContent = nh ? '' : jeu.stand ? '/ ∞' : '/ ' + a.r;
+  const w = w_();
   hudLoot();
   kills();
   const mode = w.auto || w.raf ? (me.semi ? ', coup par coup' : w.raf ? ', par ' + w.raf : ', rafale') : '';

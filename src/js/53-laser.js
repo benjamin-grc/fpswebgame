@@ -57,13 +57,11 @@ function ligne(w, ad) {
   _q.set(0, 0, -1).transformDirection(w.g.matrixWorld);
   const kk = tan((cam.fov * deg) / 2) / tan((vc.fov * deg) / 2),
     sc = w.scope && ad > 0.86,
-    ga = cfg.real ? 1 : ad,
-    k = sc ? 0 : ga,
+    k = sc ? 0 : 1,
     d = V((-_q.x / _q.z) * kk * k, (-_q.y / _q.z) * kk * k, -1)
       .normalize()
       .transformDirection(cam.matrixWorld),
     mz = vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));
-  if (!cfg.real) return {o: cam.position.clone(), d, mz};
   const Z = RL[me.wi].z,
     a = (sc ? cam.position : cam.position.clone().lerp(mz, 1 - ad)).clone().addScaledVector(d, Z);
   return {o: mz, d: a.sub(mz).normalize(), mz};

@@ -79,7 +79,9 @@ const PIECES = {
     h: 1,
     n: 'Lunette variable ×2 à ×5',
     t: '×2-5',
-    d: 'La touche B change le grossissement',
+    get d() {
+      return `${K('zoom')} change le grossissement`;
+    },
     zoom: 2.2,
     zooms: [2.2, 5],
     scope: 1,

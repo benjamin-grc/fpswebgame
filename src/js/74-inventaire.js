@@ -78,7 +78,7 @@ function fixer(i, id) {
   A.click(1300, 0.5, 0.05);
   hud();
 }
-// touche E sur un accessoire : monté tout de suite si la place est libre, sinon dans le sac
+// ramasser un accessoire : monté tout de suite si la place est libre, sinon dans le sac
 function prendre(it) {
   const id = it.k === 'x' ? it.id : PARK[it.k] || null;
   if (!id) {
@@ -308,7 +308,7 @@ function fiche(b) {
     return;
   }
   f.append(el('b', '', p.n + (PIECES[q.id] ? ', ' + RAR[p.r].n : '')), el('span', '', p.d));
-  if (GREN[q.id] && !isT) f.append(el('small', '', `${K('G', 'R1')} pour lancer, maintenir pour choisir`));
+  if (GREN[q.id] && !isT) f.append(el('small', '', `${K('grenade')} pour lancer, maintenir pour choisir`));
   if (PIECES[q.id]) {
     const l = mesArmes()
       .filter(i => va(i, q.id))
@@ -447,8 +447,7 @@ function quitter(k) {
 function ouvrir() {
   if (state !== 'play' || me.dead || sacO) return;
   sacO = true;
-  for (const k in key) key[k] = 0;
-  inp.fire = inp.ads = false;
+  toutLacher();
   inp.jx = inp.jy = 0;
   document.body.style.cursor = '';
   if (document.pointerLockElement) document.exitPointerLock();
@@ -638,7 +637,7 @@ function sacPad(dt, hit, now, x, y) {
   if (hit('x')) a.click();
   if (hit('c')) jeter(a);
 }
-// touche B : grossissement de la lunette variable ; touche L : laser
+// grossissement de la lunette variable, puis laser
 function change() {
   const w = w_();
   if (!w.zooms) return;

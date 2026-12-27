@@ -108,9 +108,8 @@ Bot.prototype.flinch = function (z, imp, d) {
     this.tw.v += (random() < 0.5 ? -1 : 1) * rnd(3, 6) * q;
     this.dipv = -0.9 * q;
   }
-  const e_ = cfg.real ? TIR.esquive : 0;
-  this.stg = max(this.stg || 0, (0.22 + 0.2 * q) * (1 - 0.35 * min(1, e_)));
-  this.fc = max(this.fc, (0.28 + 0.22 * q) * (1 - 0.4 * min(1, e_)));
+  this.stg = max(this.stg || 0, (0.22 + 0.2 * q) * (1 - 0.35 * TIR.esquive));
+  this.fc = max(this.fc, (0.28 + 0.22 * q) * (1 - 0.4 * TIR.esquive));
   this.duck_();
   this.bu = 0;
   this.ag = max(0, this.ag - 0.8);
@@ -119,7 +118,7 @@ Bot.prototype.flinch = function (z, imp, d) {
 };
 // sous le feu du joueur : un pas de côté vif, plus d'immobilité
 Bot.prototype.duck_ = function () {
-  if (!cfg.real || !TIR.esquive || this.dummy || this.w === FIST) return;
+  if (this.dummy || this.w === FIST) return;
   if (!(this.ev > 0)) this.evs = random() < 0.5 ? -1 : 1;
   this.ev = max(this.ev || 0, (0.7 + random() * 0.7) * TIR.esquive);
 };
@@ -249,15 +248,10 @@ Bot.prototype.fallStep = function (dt) {
 };
 /* confirmation côté joueur */
 function onHit(e, k, h) {
-  if (!cfg.real) {
+  A.flesh(e.p, h);
+  if (cfg.conf) {
     mark(h, k);
-    A.hit(h, k);
-  } else {
-    A.flesh(e.p, h);
-    if (cfg.conf) {
-      mark(h, k);
-      A.tick(h, k);
-    }
+    A.tick(h, k);
   }
   if (h) A.helm(e.p);
   if (!k) {

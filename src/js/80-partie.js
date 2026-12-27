@@ -2,7 +2,7 @@
 // un mode de jeu = une ligne. butin : on part les mains nues et on fouille ; stand : cibles et munitions sans fin.
 // pour en ajouter un, l'extraction par exemple, on ajoute sa ligne ici et son bouton dans page.html
 const MODES = {
-  loot: {nom: 'Dernier debout', butin: 1, carte: () => (cfg.map ? MB : MC)},
+  loot: {nom: 'Dernier debout', butin: 1, carte: () => MC},
   range: {nom: 'Stand de tir', stand: 1, carte: () => MA}
 };
 function resetWorld() {
@@ -100,6 +100,7 @@ function resume() {
   $('touch').hidden = !isT;
   hud();
   lock();
+  if (plein.veut) pleinEcran(true);
 }
 function menu(t, s, res) {
   $('ttl').textContent = t;
@@ -115,10 +116,10 @@ function pause() {
   fermer(1);
   fermeRoue();
   state = 'pause';
+  plein.p = performance.now();
   document.body.style.cursor = '';
   if (document.pointerLockElement) document.exitPointerLock();
-  inp.fire = inp.ads = false;
-  for (const k in key) key[k] = 0;
+  toutLacher();
   menu(
     'En pause',
     jeu.stand ? `${me.hits} touches sur ${me.shots} tirs.` : `${bots.filter(b => !b.dead).length + 1} survivants, ${me.k} éliminations.`,
@@ -129,8 +130,7 @@ function finish_(t, s) {
   fermer(1);
   fermeRoue();
   state = 'end';
-  inp.fire = inp.ads = false;
-  for (const k in key) key[k] = 0;
+  toutLacher();
   if (document.pointerLockElement) document.exitPointerLock();
   document.body.style.cursor = '';
   $('hud').hidden = true;

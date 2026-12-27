@@ -551,23 +551,6 @@ const A = {
     this.noise(t, 0.4, 0.8, 'lowpass', 1500, 120, 0.7, o);
     this.sub(t, 0.5 / (1 + d * 0.08));
   },
-  hit(h, k) {
-    if (!this.c || (!k && this.c.currentTime - (this.lh || 0) < 0.02)) return;
-    this.lh = this.c.currentTime;
-    const t = this.c.currentTime,
-      o = this.gun;
-    if (h) {
-      this.tone(t, 0.09, 0.34, 2350, 1900, 'triangle', o);
-      this.tone(t, 0.16, 0.16, 3520, 0, 'sine', o);
-    } else {
-      this.noise(t, 0.028, 0.5, 'bandpass', 2700, 1500, 3, o);
-      this.tone(t, 0.035, 0.24, 980, 520, 'triangle', o);
-    }
-    if (k) {
-      this.tone(t + 0.055, 0.15, 0.4, 430, 190, 'triangle', o);
-      this.noise(t + 0.055, 0.05, 0.45, 'bandpass', 1500, 600, 2, o);
-    }
-  },
   mat(p, m) {
     if (!this.c) return;
     const n = this.c.currentTime;
@@ -649,7 +632,6 @@ const A = {
       if (MC.ble(x, z) > 0.5) return 'ble';
       return vroad(x, z) < 0.2 ? 'terre' : 'herbe';
     }
-    if (cur === MB) return 'pierre';
     return roadD(x, z) < 3 ? 'terre' : 'herbe';
   },
   foot(v, p, e) {
