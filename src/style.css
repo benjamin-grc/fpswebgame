@@ -12,6 +12,21 @@ body{background:#8fb0bd;color:var(--ink);font:400 18px/1.34 var(--ti);font-synth
 #vig,#hurt{position:absolute;inset:0}
 #vig{background:radial-gradient(ellipse at center,transparent 58%,rgba(29,20,48,.36))}
 #hurt{background:radial-gradient(ellipse at center,transparent 35%,rgba(214,32,20,.72));opacity:0}
+/* flash : voile plein écran, sous les compteurs */
+#eclat{position:absolute;inset:0;background:#fffdf3}
+/* roue des grenades */
+#roue{position:absolute;left:50%;top:50%;width:min(72vmin,396px);height:min(72vmin,396px);transform:translate(-50%,-50%);animation:pop .12s ease-out;text-align:center}
+@keyframes roue{from{opacity:0}}
+#roue{animation-name:roue}
+#roue svg{position:absolute;inset:0;width:100%;height:100%}
+#roue path,#roue circle{fill:var(--ardoise);stroke:var(--encre);stroke-width:1}
+#roue path.on{fill:#d9a94fe6}#roue path.zero{opacity:.6}
+.rq{position:absolute;transform:translate(-50%,-50%);width:120px;font-size:13.5px;line-height:1.25;text-shadow:var(--ct)}
+.rq img{display:block;width:56px;height:56px;margin:0 auto 2px}.rq b{display:block;font-size:18px;line-height:1.1}.rq b:empty{display:none}
+.rq.zero{opacity:.45}.rq.on{color:var(--encre);text-shadow:none}
+#hud:has(#roue:not([hidden])) :is(#tip,#cross){visibility:hidden}
+#rdes{position:absolute;left:50%;top:50%;width:33%;transform:translate(-50%,-50%);margin:0;font-size:13.5px;line-height:1.25}
+#rpt{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--or);border:1px solid var(--encre);opacity:.9}
 #cross{position:absolute;left:50%;top:50%}
 #cross i{position:absolute;background:#fff;border-radius:2px;box-shadow:0 0 0 1.5px var(--encre)}
 #cross i:nth-child(1),#cross i:nth-child(2){width:3px;height:9px;margin-left:-1.5px}
@@ -121,4 +136,5 @@ dt{color:var(--or)}dd{margin:0}
 .tch #ammo{bottom:auto;top:calc(82px + env(safe-area-inset-top,0px))}.tch #ammo .n{font-size:36px}.tch #hpb,.tch #arb{width:120px}.tch #pos{right:130px}
 .tch #feed{display:none}.tch #inv span{width:74px;height:42px}.tch #inv img{width:66px;height:30px}.tch #inv em{display:none}.tch #inv .vide{width:42px}
 @media(max-width:620px){#menu{background:rgba(23,25,31,.5)}#arb,#hpb{width:130px}#pos{right:140px}#inv span{width:74px;height:42px}#inv img{width:66px;height:30px}#inv em{display:none}#inv .vide{width:42px}h1{font-size:36px}#map{width:112px;height:112px}#ammo .n{font-size:42px}#feed{top:86px;font-size:13.5px}.set label{grid-template-columns:9.4em minmax(0,1fr) 5.6em;gap:8px;font-size:13.5px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:480px),(max-width:480px){#roue{width:78vmin;height:78vmin}#rdes{font-size:9px}.rq{font-size:9px}.rq img{width:38px;height:38px;margin-bottom:0}.rq b{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){#eclat{background:#8f8b80}*{animation:none!important;transition:none!important}}

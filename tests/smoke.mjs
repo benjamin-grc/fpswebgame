@@ -4,6 +4,7 @@ import {readFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {DUEL} from './duel.mjs';
 import {plans} from './plans.mjs';
+import {grenades} from './grenades.mjs';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
 const html = rd('dist/index.html');
@@ -53,7 +54,8 @@ await run(30);
 await snap('01-menu');
 // stand de tir : toutes les armes tirent et rechargent
 await go('range');
-for (let i = 0; i < 11; i++) {
+const NA = await ev('__g.W.length-1');
+for (let i = 0; i < NA; i++) {
   await run(90, `g.swap(${i})`);
   const a = await ev('__g.me.am[__g.me.wi].m');
   await snap(`02-arme${i + 1}`);
@@ -76,7 +78,7 @@ for (let i = 0; i < 11; i++) {
 }
 // signature de chaque arme : montée, dérive, temps de retour, délai de visée
 const sig = [];
-for (let i = 0; i < 11; i++) {
+for (let i = 0; i < NA; i++) {
   await go('range');
   await run(100, `g.swap(${i})`);
   sig.push(
@@ -86,7 +88,7 @@ for (let i = 0; i < 11; i++) {
   );
 }
 console.table(sig);
-assert.equal(new Set(sig.map(s => s['montée °'] + '/' + s['visée ms'])).size, 11, 'deux armes se ressemblent');
+assert.equal(new Set(sig.map(s => s['montée °'] + '/' + s['visée ms'])).size, NA, 'deux armes se ressemblent');
 // tir réaliste : la rafale monte puis revient, le point visé tombe juste à la distance de réglage
 await go('range');
 await run(50);
@@ -582,6 +584,8 @@ console.log('casse', JSON.stringify(casse));
 assert.ok(casse.un > 0 && casse.lies > 0, 'le meuble reste après l’explosion');
 assert.deepEqual(casse.bas, [1, false], 'décor encore là dans une maison écroulée');
 assert.ok(casse.apres === 0 && casse.debout, 'maison mal remise en place');
+await grenades({pg, ev, run, go, snap});
+await go('loot');
 // compteur de kills
 await ev("__g.hurt(__g.bots.find(b=>!b.dead),999,__g.me,__g.me.p,false,'x',new THREE.Vector3(0,0,-4),14)");
 assert.equal(await ev("document.getElementById('kn').textContent+'/'+__g.me.k"), '1/1');

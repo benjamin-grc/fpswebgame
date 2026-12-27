@@ -14,7 +14,6 @@ const me = {
   cd: 0,
   n: 0,
   bloom: 0,
-  gr: 3,
   h: 1.68,
   k: 0,
   d: 0,
@@ -271,58 +270,4 @@ function swap(i) {
   me.rel = 0;
   me.bt = 0;
   A.click(900, 0.2, 0.05);
-}
-function nade() {
-  if (me.gr <= 0 || me.gt > 0 || me.dead) return;
-  me.gr--;
-  me.gt = 0.55;
-  me.rel = 0;
-  apres(0.2, () => {
-    if (me.dead) return;
-    const d = _v.set(0, 0.17, -1).normalize().transformDirection(cam.matrixWorld);
-    throwN(
-      me,
-      cam.position.clone().addScaledVector(d, 0.4),
-      d
-        .clone()
-        .multiplyScalar(17)
-        .add(_p.set(me.vel.x * 0.5, 1.5, me.vel.z * 0.5))
-    );
-    A.foot(0.25);
-  });
-  A.click(3800, 0.25, 0.03);
-  hud();
-}
-const nades = [],
-  nG = new T.IcosahedronGeometry(0.055, 1),
-  nM = S('#4a5236', 0.6, 0.3);
-function throwN(o, p, v) {
-  const m = new T.Mesh(nG, nM);
-  m.position.copy(p);
-  m.castShadow = true;
-  scene.add(m);
-  nades.push({m, v, o, t: 2.6});
-}
-function upNades(dt) {
-  for (let i = nades.length; i--;) {
-    const n = nades[i];
-    n.t -= dt;
-    n.v.y -= 12 * dt;
-    const l = n.v.length() * dt;
-    if (l > 1e-4) {
-      _v.copy(n.v).normalize();
-      if (castWorld(n.m.position, _v, l + 0.06)) {
-        n.m.position.addScaledVector(_v, max(0, hitR.t - 0.07));
-        const d = n.v.dot(hitR.n);
-        n.v.addScaledVector(hitR.n, -1.42 * d).multiplyScalar(0.62);
-        if (abs(d) > 1.5) A.mat(n.m.position, 'dirt');
-      } else n.m.position.addScaledVector(n.v, dt);
-    }
-    n.m.rotation.x += dt * 9;
-    if (n.t <= 0) {
-      scene.remove(n.m);
-      nades.splice(i, 1);
-      explode(n.m.position.clone(), n.o);
-    }
-  }
 }

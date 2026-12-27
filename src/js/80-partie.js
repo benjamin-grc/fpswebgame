@@ -67,8 +67,9 @@ function start(m) {
   me.cb = 0;
   while (props.length) scene.remove(props.pop().g);
   resetWorld();
-  for (const n of nades) scene.remove(n.m);
-  nades.length = bul.length = 0;
+  viderGren();
+  bul.length = 0;
+  roue.aide = jeu.stand ? tm : -99;
   Object.assign(me, {k: 0, d: 0, score: 0, shots: 0, hits: 0, wi: 0});
   $('feed').innerHTML = '';
   $('pts').innerHTML = '';
@@ -112,6 +113,7 @@ function menu(t, s, res) {
 function pause() {
   if (state !== 'play') return;
   fermer(1);
+  fermeRoue();
   state = 'pause';
   document.body.style.cursor = '';
   if (document.pointerLockElement) document.exitPointerLock();
@@ -125,6 +127,7 @@ function pause() {
 }
 function finish_(t, s) {
   fermer(1);
+  fermeRoue();
   state = 'end';
   inp.fire = inp.ads = false;
   for (const k in key) key[k] = 0;

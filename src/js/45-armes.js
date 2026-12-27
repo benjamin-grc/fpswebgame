@@ -503,12 +503,14 @@ function gFists() {
   g.sz = -0.42;
   return g;
 }
-const FIST = 11,
-  RAR = [
-    {n: 'commun', c: '#d5dcdc'},
-    {n: 'rare', c: '#4fb0ff'},
-    {n: 'épique', c: '#ffb02e'}
-  ];
+const RAR = [
+  {n: 'commun', c: '#d5dcdc'},
+  {n: 'rare', c: '#4fb0ff'},
+  {n: 'épique', c: '#ffb02e'}
+];
+// ajouter une arme : une fiche ici, avant les mains nues, puis une ligne à la même place dans TEINTES et MIRE (plus bas), SHOTS (12),
+// MONT (455), RL (47), BW (60), et AMMO, RANK, LOOTW (72)
+// raf : balles par appui ; bolt : culasse à manœuvrer entre deux tirs ; pump : à la pompe ; lev : au levier ; pel : plombs ; gros : démolit les murs
 const W = [
   {
     name: 'Fusil MR-7',
@@ -798,6 +800,160 @@ const W = [
     fs: 0.46
   },
   {
+    name: 'Fusil compact BP-5',
+    make: gBP,
+    raf: 3,
+    rpm: 1050,
+    dmg: 26,
+    hs: 2.1,
+    vel: 660,
+    mag: 25,
+    res: 150,
+    ads: 0.18,
+    zoom: 1.25,
+    hip: [0.12, -0.16, -0.36],
+    spr: [1.6, 0.05],
+    bloom: [0.2, 0.03],
+    kz: 0.03,
+    kr: 0.032,
+    ky: 0.012,
+    rec: n => [[0.62, 0.5, 0.42][n % 3], 0.12 * sr()],
+    rt: [2.2, 2.75],
+    snd: {len: 0.12, body: 1.2, hi: 6400, lo: 440, th: 1.3, f: 178, rev: 0.8},
+    ret: 10,
+    shk: 0.12,
+    fs: 0.22
+  },
+  {
+    name: 'Mini-PM V-10',
+    make: gVX,
+    rpm: 1200,
+    auto: 1,
+    dmg: 16,
+    hs: 1.7,
+    vel: 360,
+    mag: 30,
+    res: 180,
+    ads: 0.12,
+    zoom: 1.15,
+    hip: [0.105, -0.125, -0.42],
+    spr: [1.7, 0.3],
+    bloom: [0.2, 0.1],
+    kz: 0.02,
+    kr: 0.034,
+    ky: 0.02,
+    rec: n => [n < 4 ? 0.42 : 0.34, 0.3 * sin(n * 1.1) + 0.16 * sr()],
+    rt: [1.5, 1.9],
+    snd: {len: 0.08, body: 0.95, hi: 7400, lo: 700, th: 0.9, f: 214, rev: 0.45},
+    ret: 9,
+    shk: 0.1,
+    fs: 0.17
+  },
+  {
+    name: 'Carabine à levier W-94',
+    make: gLev,
+    rpm: 104,
+    bolt: 1,
+    pump: 1,
+    lev: 1,
+    nc: 1,
+    dmg: 62,
+    hs: 2.4,
+    vel: 600,
+    mag: 8,
+    res: 48,
+    ads: 0.17,
+    zoom: 1.25,
+    hip: [0.12, -0.13, -0.42],
+    spr: [2, 0.03],
+    bloom: [0, 0],
+    kz: 0.06,
+    kr: 0.085,
+    ky: 0.02,
+    rec: () => [1.9, rnd(-0.35, 0.35)],
+    rt: [2.4, 2.7],
+    snd: {len: 0.18, body: 1.4, hi: 5400, lo: 240, th: 1.6, f: 136, rev: 1.3},
+    ret: 7,
+    shk: 0.24,
+    fs: 0.28
+  },
+  {
+    name: 'Fusil lourd H-50',
+    make: gH50,
+    gros: 1,
+    rpm: 70,
+    cal: 1,
+    dmg: 135,
+    hs: 2,
+    vel: 860,
+    mag: 5,
+    res: 15,
+    ads: 0.36,
+    zoom: 1.15,
+    hip: [0.145, -0.17, -0.4],
+    spr: [5.5, 0],
+    bloom: [0, 0],
+    kz: 0.15,
+    kr: 0.16,
+    ky: 0.04,
+    rec: () => [4.2, rnd(-0.8, 0.8)],
+    rt: [3.6, 4.3],
+    snd: {len: 0.28, body: 1.9, hi: 4400, lo: 150, th: 2.1, f: 96, rev: 2},
+    ret: 4,
+    shk: 0.6,
+    fs: 0.6
+  },
+  {
+    name: 'Fusil à tambour S-12',
+    make: gS12,
+    pel: 8,
+    rpm: 230,
+    dmg: 12,
+    hs: 1.4,
+    vel: 390,
+    mag: 10,
+    res: 40,
+    ads: 0.24,
+    zoom: 1.2,
+    hip: [0.125, -0.145, -0.41],
+    spr: [3.4, 2.6],
+    bloom: [0.3, 0.2],
+    kz: 0.075,
+    kr: 0.1,
+    ky: 0.035,
+    rec: () => [2, rnd(-0.6, 0.6)],
+    rt: [2.7, 3.3],
+    snd: {len: 0.19, body: 1.5, hi: 4700, lo: 250, th: 1.6, f: 146, rev: 1.1},
+    ret: 7,
+    shk: 0.29,
+    fs: 0.34
+  },
+  {
+    name: 'Pistolet lourd D-50',
+    make: gD50,
+    pis: 1,
+    rpm: 230,
+    dmg: 58,
+    hs: 2.2,
+    vel: 440,
+    mag: 7,
+    res: 35,
+    ads: 0.16,
+    zoom: 1.25,
+    hip: [0.098, -0.12, -0.44],
+    spr: [1.6, 0.07],
+    bloom: [0.7, 0.18],
+    kz: 0.045,
+    kr: 0.2,
+    ky: 0.03,
+    rec: () => [1.9, rnd(-0.5, 0.5)],
+    rt: [1.7, 2.1],
+    snd: {len: 0.18, body: 1.45, hi: 5800, lo: 280, th: 1.6, f: 140, rev: 1.1},
+    ret: 7,
+    shk: 0.26,
+    fs: 0.28
+  },
+  {
     name: 'Mains nues',
     make: gFists,
     melee: 1,
@@ -823,6 +979,8 @@ const W = [
     fs: 0.1
   }
 ];
+// les mains nues ferment la liste
+const FIST = W.length - 1;
 const rig = new T.Group();
 vs.add(rig);
 // arêtes franches et couleurs propres à l'arme n° i, sauf pour les mains
@@ -846,9 +1004,25 @@ const TEINTES = [
   ['#626a73', '#2c2f36', '#40464e', '#8f8871'],
   ['#43484f', '#272a30', '#363b42', '#684330'],
   ['#878e96', '#33373f', '#3a3f46', '#6a4231'],
-  ['#5e6771', '#2b2e35', '#3a3f46', '#6d4530']
+  ['#5e6771', '#2b2e35', '#3a3f46', '#6d4530'],
+  ['#525961', '#292c32', '#59624a', '#6d7558'],
+  ['#474d56', '#292c32', '#383d44', '#85734f'],
+  ['#6a7078', '#2c2f36', '#3f444b', '#734831'],
+  ['#5a5f66', '#2a2d33', '#3a3f46', '#8a7a58'],
+  ['#4d535b', '#292c32', '#3c4148', '#6b4438'],
+  ['#6a7078', '#30343b', '#444a52', '#734831']
 ];
-const ACC = {w: '#734831', s: '#858c94', b: '#465161', o: '#5d6347', g: '#8f8871', mg: '#5e3a2a', fr: '#a34a38'},
+const ACC = {
+    w: '#734831',
+    s: '#858c94',
+    b: '#465161',
+    o: '#5d6347',
+    g: '#8f8871',
+    mg: '#5e3a2a',
+    fr: '#a34a38',
+    nk: '#a7aeb5',
+    sa: '#94835d'
+  },
   TM = new Map();
 function teinte(m, i) {
   const t = TEINTES[i],
@@ -902,7 +1076,13 @@ const MIRE = {
   5: [-0.17, -0.59, 0.0098, 0.0038, 0.004, 0.05],
   6: [0.025, -0.62, 0.0105, 0.004, 0.0046, 0.07],
   9: [0.004, -0.236, 0.0088, 0.0033, 0.003, 0.044],
-  10: [-0.035, -0.42, 0.0098, 0.0036, 0.0042, 0.04]
+  10: [-0.035, -0.42, 0.0098, 0.0036, 0.0042, 0.04],
+  11: [0.045, -0.165, 0.0095, 0.0036, 0.0038, 0.125],
+  12: [0.045, -0.125, 0.0092, 0.0034, 0.0032, 0.055],
+  13: [-0.13, -0.625, 0.0098, 0.0036, 0.0044, 0.048],
+  14: [0.03, -0.49, 0.0098, 0.0038, 0.0044, 0.078],
+  15: [-0.0, -0.62, 0.0105, 0.004, 0.0046, 0.064],
+  16: [0.034, -0.178, 0.0088, 0.0033, 0.0029, 0.06]
 };
 function mire(g, i) {
   const m = MIRE[i];
@@ -966,6 +1146,7 @@ W.forEach((w, i) => {
   w.fl.position.copy(g.mz);
   g.add(w.fl);
   w.L0 = g.L.position.clone();
+  w.R0 = g.R.position.clone();
   w.M0 = g.mag.position.clone();
 });
 class Sp {

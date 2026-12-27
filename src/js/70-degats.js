@@ -127,6 +127,11 @@ function spawnMe() {
     sw: 0,
     gt: 0,
     gr: 3,
+    fum: 3,
+    fla: 3,
+    gs: 'gren',
+    av: 0,
+    raf: 0,
     ads: 0,
     lastHit: 9,
     sup: 0,
@@ -190,7 +195,10 @@ function hud() {
   $('rs').textContent = nh ? '' : jeu.stand ? '/ ∞' : '/ ' + a.r;
   hudLoot();
   kills();
-  $('wn').textContent = `${w.name}${w.auto ? (me.semi ? ', coup par coup' : ', rafale') : ''} · ${me.gr} grenade${me.gr > 1 ? 's' : ''}`;
+  const mode = w.auto || w.raf ? (me.semi ? ', coup par coup' : w.raf ? ', par ' + w.raf : ', rafale') : '';
+  $('wn').textContent = [w.name + mode, jeu.butin && me.med ? `${me.med} soin${me.med > 1 ? 's' : ''}` : '', texteGren()]
+    .filter(Boolean)
+    .join(' · ');
 }
 $('mil').setAttribute('d', [5, 10, 15, 20, 25, 30, 35].map(i => `M-1.6 ${i}h3.2M${i} -1.6v3.2M${-i} -1.6v3.2`).join(''));
 /* carte */
@@ -236,6 +244,12 @@ function drawMap() {
   g.rotate(me.yaw);
   g.scale(z, z);
   g.drawImage(mapS, -me.p.x - 120, -me.p.z - 120, 240, 240);
+  g.fillStyle = 'rgba(240,238,230,.8)';
+  for (const c of nuees) {
+    g.beginPath();
+    g.arc(c.p.x - me.p.x, c.p.z - me.p.z, 3.8 * min(1, c.d), 0, 7);
+    g.fill();
+  }
   if (jeu.butin) mapLoot(g);
   g.fillStyle = '#ff5b46';
   for (const b of bots) {

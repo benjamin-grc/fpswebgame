@@ -251,7 +251,10 @@ for (const real of [1, 0]) {
     g.cfg.real = r0;
     return out;
   }, real);
-  assert.ok(u.length === 11 && u.every(q => q[0] && q[1]), `enregistrements non joués, tir réaliste = ${real} : ` + JSON.stringify(u));
+  assert.ok(
+    u.length === ar.l.length && u.every(q => q[0] && q[1]),
+    `enregistrements non joués, tir réaliste = ${real} : ` + JSON.stringify(u)
+  );
   console.log('enregistrements joués, tir réaliste =', real, ':', u.length, 'armes');
 }
 // 3. lieux : champ, village, maison, souterrain
@@ -334,6 +337,20 @@ const aigu = r => r.hf / (r.T * Math.sqrt(2 * 44100));
 console.log('  part d’aigu, porte ouverte puis claquée :', aigu(po).toFixed(2), aigu(pf).toFixed(2));
 assert.ok(aigu(po) < 0.12, 'la porte grince dans l’aigu');
 assert.ok(po.T > 0.002 && pf.T > pl.T * 1.8 && pf.part[D] + pf.part[AD] > 0.6 && Math.max(...pf.pk) < 0.95, 'son des portes');
+// 8. grenades : le fumigène souffle sans siffler, le flash claque et bouche les oreilles
+const fu = await scene('fumigène à droite, 8 m', 'A.fumi(at(8,0,0))', champ),
+  fl = await scene('flash devant, 10 m', 'A.flash(at(0,-10,0),.9)', {...champ, dur: 4}),
+  fa = await scene('tir ennemi une seconde après un flash', '', {
+    ...champ,
+    dur: 3,
+    // sans le sifflement d'oreille, qui fausserait la mesure
+    suite: [[0.05, 1], 'i?A.farReal(at(0,-18),0):A.flash.call(Object.assign(Object.create(A),{tone(){}}),at(0,-10,0),.9)'],
+    apres: 1
+  }),
+  fb = await scene('le même tir sans flash', '', {...champ, dur: 3, suite: [[1], tir(0, -18)], apres: 1});
+console.log('  part d’aigu, fumigène :', aigu(fu).toFixed(2), '; aigus restants après le flash :', Math.round((fa.hf / fb.hf) * 100), '%');
+assert.ok(fu.T > 0.002 && aigu(fu) < 0.35 && fu.part[D] + fu.part[AD] > 0.55 && Math.max(...fu.pk) < 0.95, 'son du fumigène');
+assert.ok(fl.T > fu.T && Math.max(...fl.pk) < 0.99 && fa.hf < fb.hf * 0.6, 'son du flash');
 assert.deepEqual(errs, []);
 console.log('OK son');
 await b.close();

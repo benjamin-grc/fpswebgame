@@ -116,6 +116,12 @@ const BW = [
   {b: [3, 6], c: 0.09, p: [0.5, 1], d: 25, e: 1, r: 60, pr: 18, z: 0.9},
   {b: [1, 3], c: 0.42, p: [0.8, 1.3], d: 50, e: 1.1, r: 50, pr: 15, z: 0.45},
   {b: [2, 3], c: 0.22, p: [1.5, 2.2], d: 14, n: 9, e: 3.6, r: 20, pr: 5, z: 0.55},
+  {b: [3, 3.9], c: 0.06, p: [0.55, 1.15], d: 24, e: 1, r: 95, pr: 30, z: 0.9},
+  {b: [6, 13], c: 0.055, p: [0.5, 1], d: 15, e: 2, r: 42, pr: 10, z: 0.45},
+  {b: [1, 3], c: 0.62, p: [0.8, 1.4], d: 56, e: 0.85, r: 85, pr: 32, z: 1},
+  {b: [1, 2], c: 0.1, p: [2.6, 3.8], d: 105, e: 0.6, r: 95, pr: 60, z: 1.4},
+  {b: [2, 4], c: 0.27, p: [0.9, 1.5], d: 11, n: 7, e: 2.7, r: 30, pr: 8, z: 1},
+  {b: [1, 3], c: 0.36, p: [0.7, 1.2], d: 44, e: 1.2, r: 50, pr: 15, z: 0.45},
   {b: [1, 2], c: 0.1, p: [0.5, 0.8], d: 22, r: 8, pr: 0}
 ];
 // au loot, les bots s'ignorent souvent entre eux au début : la partie dure et le joueur a le temps de s'équiper
@@ -184,7 +190,7 @@ class Bot {
     this.ar = 0;
     this.rar = 0;
     this.hel.visible = true;
-    this.limp = this.stg = this.ev = 0;
+    this.limp = this.stg = this.ev = this.av = 0;
     this.up.rotation.set(0, 0, 0);
     this.fx.x = this.fx.v = this.fz.x = this.fz.v = 0;
     this.ff = null;
@@ -217,6 +223,7 @@ class Bot {
         fz = -cos(this.yaw),
         dt = ((e.p.x - this.p.x) * fx + (e.p.z - this.p.z) * fz) / d;
       if (dt < 0.1 && d > 14 && e !== this.tg && this.alert <= 0) continue;
+      if (voile(eye, _q.set(e.p.x, e.p.y + (e === me && me.co ? 0.38 : 1.35), e.p.z)) > CACHE) continue;
       if (
         los(eye, _q.set(e.p.x, e.p.y + (e === me && me.co ? 0.38 : 1.35 * (e.cr ? 0.75 : 1)), e.p.z).clone()) ||
         (e === me && leaning() && los(eye, cam.position.clone()))
@@ -245,6 +252,7 @@ class Bot {
     this.spot -= dt;
     this.stg = max(0, (this.stg || 0) - dt);
     this.limp = max(0, (this.limp || 0) - dt);
+    if (this.av > 0) this.etoiles(dt);
     if (this.dummy) {
       if (this.mv) {
         this.ph += dt * 8;
@@ -260,7 +268,7 @@ class Bot {
     }
     if ((this.th -= dt) < 0) {
       this.th = rnd(0.22, 0.42);
-      this.think();
+      if (!(this.av > 0)) this.think();
     }
     const t = this.tg,
       B = BW[this.w];
@@ -312,8 +320,8 @@ class Bot {
     } else {
       this.cr = 0;
       this.pt = 0;
-      sp_ = this.roam(dt);
-      if (sp_) {
+      sp_ = this.av > 0 ? this.tituber(dt) : this.roam(dt);
+      if (sp_ && !(this.av > 0)) {
         let a = atan2(-this.dir.x, -this.dir.z) - this.yaw;
         a = atan2(sin(a), cos(a));
         this.yaw += a * (1 - exp(-7 * dt));

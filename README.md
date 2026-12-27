@@ -34,7 +34,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/466-arbres.js`, `64-corps.js` | feuillages du village ; tenue et chapeau des soldats, cousus en un seul maillage |
 | `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes et soldats qui posent dans le menu |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
-| `src/js/44-arsenal.js` | modèles des six armes ajoutées en v0.4 |
+| `src/js/44-arsenal.js`, `445-arsenal2.js` | modèles des armes ajoutées en v0.4, puis en v0.22 |
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
 | `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`), **difficulté du tir** (tableau `TIRS`, un jeu de valeurs par niveau ; `paral` règle la parallaxe en visée) |
 | `src/js/455-accessoires.js`, `53-laser.js` | **accessoires** : viseurs, poignées, lasers, canon, chargeurs (tableau `PIECES` : effets ; `MONT` : ce qui va sur quelle arme et où) ; point et faisceau du laser |
@@ -42,6 +42,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/48-pencher.js` | inclinaison automatique en visant près d'un bord |
 | `src/js/52-allonge.js` | s'allonger, ramper, plonger ; place au-dessus de la tête ; discrétion face aux ennemis |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |
+| `src/js/51-grenades.js` | **grenades** (tableau `GREN`) : explosive, fumigène, flash, et la roue pour les choisir. La fumée est une liste de boules, dessinée dans `16-image.js` et lue par les ennemis avec `voile(a, b)` |
 | `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
 | `src/js/62-reactions.js` | impacts sur les ennemis, chutes, confirmations, cibles d'acier |
@@ -59,6 +60,9 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Ennemis ou amis** : une seule fonction en décide, `foe(a, b)` dans `50-joueur.js`.
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte.
+- **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque.
+- **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`).
+- **Ce que voient les ennemis** passe par `los` (murs) et `voile` (fumée) : toute nouvelle façon de repérer quelqu'un doit demander les deux.
 - **Un nouveau meuble** : une fonction dans `MEUBLES` ; `so(…)` pose la boîte qui arrête les balles, le reste n'est que dessin.
 - **Budget d'une image** : moins de 700 objets et 1,5 million de triangles, vérifié par `npm test`. Ce qui se répète plus de cent fois passe par `26-lots.js`.
 

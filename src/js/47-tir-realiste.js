@@ -13,8 +13,14 @@ const RL = [
   {rk: 1.15, cam: 0.8, w: 1.25, mo: 0.018, z: 100, k: 175, d: 18, lat: 0.25, q: [1, 1.1, 1.2, 1.25, 1.3], cr: 0.7}, // DM-4 : tirs posés
   {rk: 0.2, cam: 0.18, w: 0.85, mo: 0.05, z: 40, k: 210, d: 21, lat: 0.2, q: [1.1, 1, 0.95, 0.9, 0.85], cr: 0.8, sp: 0.6}, // VS-9 : douce, feutrée
   {rk: 2.7, cam: 0.5, w: 0.6, mo: 0.05, z: 25, k: 88, d: 11, lat: 0.3, q: [1], cr: 0.9}, // R-44 : se cabre, revient lentement
-  {rk: 3, cam: 0.75, w: 0.7, mo: 2.5, z: 15, k: 92, d: 11, lat: 0.5, q: [1], cr: 0.85}
-]; // C-2 : tout ou rien
+  {rk: 3, cam: 0.75, w: 0.7, mo: 2.5, z: 15, k: 92, d: 11, lat: 0.5, q: [1], cr: 0.85}, // C-2 : tout ou rien
+  {rk: 0.4, cam: 0.32, w: 0.92, mo: 0.032, z: 60, k: 190, d: 17, lat: 0.24, q: [1, 0.9, 0.8], cr: 0.78, sp: 0.55}, // BP-5 : trois balles groupées, puis une pause
+  {rk: 0.27, cam: 0.28, w: 0.48, mo: 0.2, z: 20, k: 225, d: 13, lat: 0.85, q: [1, 1.1, 1.15, 1.15, 1.1], cr: 0.9, sp: 1.15}, // V-10 : un jet de balles, intenable de loin
+  {rk: 1.3, cam: 0.62, w: 0.95, mo: 0.03, z: 60, k: 135, d: 15, lat: 0.2, q: [1], cr: 0.78}, // W-94 : sec et précis, un coup à la fois
+  {rk: 2.4, cam: 1.4, w: 2.4, mo: 0.008, z: 100, k: 80, d: 12, lat: 0.35, q: [1], cr: 0.5}, // H-50 : un coup de canon, à tirer couché
+  {rk: 1.25, cam: 0.42, w: 1.3, mo: 1.75, z: 20, k: 128, d: 13, lat: 0.45, q: [1, 1.15, 1.3, 1.4], cr: 0.8}, // S-12 : dix cartouches d'affilée, il grimpe
+  {rk: 1.95, cam: 0.42, w: 0.62, mo: 0.06, z: 25, k: 130, d: 13, lat: 0.4, q: [1], cr: 0.9} // D-50 : lourd dans la main, il claque
+];
 // difficulté du tir réaliste, tout se règle ici
 // recul : force ; retour : vitesse de remise en ligne ; derive : part latérale ; camera : part du recul à corriger à la main
 // serie, hasard : perte de contrôle à partir de la 3e balle d'une rafale (les deux premières restent précises)

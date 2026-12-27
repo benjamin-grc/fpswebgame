@@ -87,7 +87,7 @@ const stick = (x, y, dz) => {
 };
 /* aide à la visée : ralentit près d'une cible visible et suit une partie de son mouvement */
 function assist(dt) {
-  if (!cfg.aide || me.dead || w_().melee) {
+  if (!cfg.aide || me.dead || me.av > 1 || w_().melee) {
     pad.tg = null;
     return 1;
   }
@@ -115,7 +115,8 @@ function assist(dt) {
   }
   if (best && (best.e !== pad.tg || (pad.chk -= dt) < 0)) {
     pad.chk = 0.12;
-    if (!los(o.clone(), V(best.e.p.x, best.e.p.y + 1.25 * (best.e.cr ? 0.75 : 1), best.e.p.z))) best = null;
+    const h = V(best.e.p.x, best.e.p.y + 1.25 * (best.e.cr ? 0.75 : 1), best.e.p.z);
+    if (voile(o, h) > CACHE || !los(o.clone(), h)) best = null;
   }
   if (!best) {
     pad.tg = null;
@@ -182,6 +183,16 @@ function pads(dt) {
   }
   if (sacO) {
     sacPad(dt, hit, now, mx * mm, my * mm);
+    return;
+  }
+  // roue des grenades : R1 tenu, le stick droit choisit
+  if (off('r1')) grenHaut();
+  if (roue.o) {
+    inp.jx = mx * mm;
+    inp.jy = -my * mm;
+    if (lm > 0.45) viserRoue(lx * 62, ly * 62);
+    if (off('r2')) inp.fire = false;
+    if (off('l2')) inp.ads = false;
     return;
   }
   if (hit('r3')) change();

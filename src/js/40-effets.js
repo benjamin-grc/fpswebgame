@@ -323,6 +323,7 @@ function collapse(b) {
 }
 function explode(p, own) {
   A.boom(p);
+  boomL.color.copy(C('#ff9a4a'));
   boomL.position.copy(p).y += 1;
   boomL.intensity = 60;
   const d = p.distanceTo(cam.position);

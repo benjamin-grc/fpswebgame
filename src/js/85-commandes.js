@@ -31,11 +31,18 @@ addEventListener('blur', () => {
 });
 document.addEventListener('mousemove', e => {
   if (state === 'play' && !isT && !sacO && (document.pointerLockElement === cv || soft))
-    if (abs(e.movementX) < 400 && abs(e.movementY) < 400 && !me.dead) look(e.movementX, e.movementY);
+    if (abs(e.movementX) < 400 && abs(e.movementY) < 400 && !me.dead)
+      roue.o ? bougeRoue(e.movementX, e.movementY) : look(e.movementX, e.movementY);
 });
 cv.addEventListener('mousedown', e => {
   if (state !== 'play' || isT) return;
   if (document.pointerLockElement !== cv) lock();
+  // un clic valide le choix de la roue, sans tirer
+  if (roue.o) {
+    fermeRoue();
+    e.preventDefault();
+    return;
+  }
   if (e.button === 0) {
     inp.fire = true;
     inp.q = 0.14;
@@ -54,11 +61,17 @@ addEventListener('contextmenu', e => e.preventDefault());
 addEventListener(
   'wheel',
   e => {
-    if (state === 'play' && !sacO) cycle(e.deltaY > 0 ? 1 : -1);
+    if (state !== 'play' || sacO) return;
+    const d = e.deltaY > 0 ? 1 : -1;
+    roue.o ? choisir(SORTES[(SORTES.indexOf(me.gs) + d + 3) % 3]) : cycle(d);
   },
   {passive: true}
 );
 function press(c) {
+  if (roue.o && /^Digit[123]$/.test(c)) {
+    choisir(SORTES[c[5] - 1]);
+    return;
+  }
   if (c === 'Tab' || c === 'KeyI') {
     ouvrir();
     return;
@@ -67,7 +80,7 @@ function press(c) {
   if (c === 'KeyL') bascule();
   if (c === 'KeyR') reload();
   if (c === 'KeyT') magCheck();
-  if (c === 'KeyG') nade();
+  if (c === 'KeyG') grenBas();
   if (c === 'Space') {
     if (me.co) poser(0);
     else key.jump = 1;
@@ -82,7 +95,7 @@ function press(c) {
       A.foot(0.5);
     } else me.cr = !me.cr;
   }
-  if (c === 'KeyV' && w_().auto) {
+  if (c === 'KeyV' && (w_().auto || w_().raf)) {
     me.semi = !me.semi;
     A.click(2600, 0.3, 0.02);
     hud();
@@ -116,6 +129,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   key[e.code] = 0;
+  if (e.code === 'KeyG') grenHaut();
 });
 {
   let id = null,
@@ -180,6 +194,7 @@ addEventListener('keyup', e => {
       }
     };
     b.onpointermove = e => {
+      if (k === 'KeyG' && roue.o) viserRoue(e.clientX - x, e.clientY - y);
       if (k === 'fire' && b.hasPointerCapture(e.pointerId)) {
         look((e.clientX - x) * 2.6, (e.clientY - y) * 2.6);
         x = e.clientX;
@@ -189,6 +204,7 @@ addEventListener('keyup', e => {
     b.onpointerup = b.onpointercancel = () => {
       clearTimeout(b.tenu);
       if (k === 'fire') inp.fire = false;
+      if (k === 'KeyG') grenHaut();
     };
   }
 }

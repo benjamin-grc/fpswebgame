@@ -271,7 +271,44 @@ const MONT = [
     ok: {vis: ['rouge', 'holo', 'x2', 'x3'], poi: ['vert', 'incl', 'courte'], las: TL, cha: TC}
   },
   {vis: [0.0475, -0.05], las: [0, -0.014, -0.19], ok: {vis: ['rouge', 'x2'], las: TL}},
-  {vis: [0.0415, -0.03], las: [0, -0.03, -0.16], ok: {vis: ['rouge'], las: TL}}
+  {vis: [0.0415, -0.03], las: [0, -0.03, -0.16], ok: {vis: ['rouge'], las: TL}},
+  {
+    vis: [0.125, -0.07],
+    poi: [-0.014, -0.225],
+    las: [0.03, 0.014, -0.24],
+    bou: [0.026, -0.515],
+    ok: {vis: TV, poi: TP, las: TL, bou: TB, cha: TC}
+  },
+  {
+    vis: [0.056, -0.05],
+    las: [0.028, 0.012, -0.08],
+    bou: [0.03, -0.18],
+    ok: {vis: ['rouge', 'holo'], las: TL, bou: TB, cha: TC}
+  },
+  {
+    vis: [0.057, -0.06],
+    las: [0.026, 0.02, -0.3],
+    bou: [0.036, -0.64],
+    ok: {vis: ['rouge', 'holo', 'x2', 'x3'], las: TL, bou: ['sil']}
+  },
+  {
+    vis: [0.081, -0.08],
+    poi: [-0.008, -0.38],
+    las: [0.034, 0.03, -0.4],
+    ok: {vis: TV, poi: ['bipied', 'incl'], las: TL, cha: TC}
+  },
+  {
+    vis: [0.064, -0.06],
+    poi: [-0.016, -0.3],
+    las: [0.031, 0.018, -0.3],
+    bou: [0.03, -0.72],
+    ok: {vis: ['rouge', 'holo', 'x2'], poi: ['vert', 'courte', 'incl'], las: TL, bou: TB, cha: TC}
+  },
+  {
+    vis: [0.063, -0.125],
+    las: [0, -0.024, -0.13],
+    ok: {vis: ['rouge', 'x2'], las: TL, cha: TC}
+  }
 ];
 const va = (i, id) => {
   const m = MONT[i],
@@ -279,9 +316,11 @@ const va = (i, id) => {
   return !!(m && p && m.ok[p.s] && m.ok[p.s].includes(id));
 };
 // hors du butin, les armes gardent une optique d'origine
-const ORIG = W.map((w, i) => ({0: {vis: 'holo'}, 1: {vis: 'x6'}, 7: {vis: 'x3'}, 8: {vis: 'rouge'}})[i] || {});
+const ORIG = W.map(
+  (w, i) => ({0: {vis: 'holo'}, 1: {vis: 'x6'}, 7: {vis: 'x3'}, 8: {vis: 'rouge'}, 11: {vis: 'rouge'}, 14: {vis: 'x6'}})[i] || {}
+);
 /* modèles, l'origine au point de fixation */
-TEINTES[11] = ['#5f6670', '#2f333b', '#3c424a', '#676a4e'];
+TEINTES[FIST] = ['#5f6670', '#2f333b', '#3c424a', '#676a4e'];
 const reti = (dess, t) =>
   new T.MeshBasicMaterial({
     transparent: true,
@@ -443,7 +482,7 @@ function proto(id) {
     pieds.userData.bip = 1;
     g.add(pieds);
   }
-  finir(g, 11);
+  finir(g, FIST);
   encrer(g);
   if (p.s === 'vis' && !p.scope) {
     const lr = id === 'holo' ? new T.PlaneGeometry(0.046, 0.044) : new T.CircleGeometry(id === 'x2' ? 0.0218 : 0.0208, 26),
@@ -470,6 +509,8 @@ function piece(id, verre) {
   for (const o of x) o.parent.remove(o);
   return g;
 }
+// sur les armes de poing, les viseurs sont un peu plus petits
+const reduit = i => (i === 2 ? 0.8 : W[i].pis ? 0.85 : 1);
 // pose les accessoires d'une arme sur un modèle (arme en main, au sol ou en vignette)
 function garnir(g, i, at, verre, fab = piece) {
   const m = MONT[i],
@@ -481,8 +522,7 @@ function garnir(g, i, at, verre, fab = piece) {
       v = m[s],
       par = verre && m.po && m.po[s] ? g[m.po[s]] : g;
     p.position.set(v.length > 2 ? v[0] : 0, v.length > 2 ? v[1] : v[0], v[v.length - 1]);
-    if (i === 2 && s === 'vis') p.scale.setScalar(0.8);
-    if (i === 9 && s === 'vis') p.scale.setScalar(0.85);
+    if (s === 'vis') p.scale.setScalar(reduit(i));
     par.add(p);
     l.push(p);
   }
@@ -543,7 +583,7 @@ function monter(i, at) {
         w.zooms = p.zooms;
         w.zoom = p.zooms[w.zi || 0];
       }
-      const q = i === 2 ? 0.8 : i === 9 ? 0.85 : 1,
+      const q = reduit(i),
         z = m.vis[1];
       g.sy = m.vis[0] + p.cy * q;
       g.sz = p.scope ? -0.0625 - (z + p.lz) : w.pis ? B.sz : -0.36 - (z + p.lz);

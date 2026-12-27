@@ -26,10 +26,16 @@ const post = {
       sv: {value: new T.Vector3()},
       hv: {value: new T.Vector3(0, 1, 0)},
       cy: {value: 0},
-      tt: {value: 0}
+      tt: {value: 0},
+      // fumigènes : nombre de nuages, boule qui entoure chacun, ses dix-huit bouffées, son épaisseur ; mw : œil vers monde
+      nn: {value: 0},
+      nb: {value: Array.from({length: 4}, () => new T.Vector4())},
+      np: {value: Array.from({length: 72}, () => new T.Vector4())},
+      nd: {value: [0, 0, 0, 0]},
+      mw: {value: new T.Matrix3()}
     },
     vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt;
+    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt;uniform int nn;uniform vec4 nb[4],np[72];uniform float nd[4];uniform mat3 mw;
  float z(vec2 p){float q=texture2D(d,p).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-q*(nf.y-nf.x));}
  void main(){vec4 c=texture2D(a,u);float z0=z(u);vec2 e=px*w;
  // rupture de profondeur : silhouette et angles, pas les surfaces fuyantes
@@ -44,6 +50,21 @@ const post = {
  {vec3 ry=normalize(vec3((u*2.-1.)*tf,-1.));float so=max(dot(ry,sv),0.),di=z0/max(-ry.z,.05),al=cy+dot(hv,ry)*di;vec3 hc=mix(vec3(.70,.745,.775),vec3(.83,.80,.745),smoothstep(-.5,.6,dot(ry,sv)));hc=mix(hc,vec3(1.,.87,.66),pow(so,5.)*.7);
   if(z0<800.){float a=1.-exp(-di*.0021),b=(1.-exp(-di*.009))*exp(-max(al,0.)*.3)*.26;g=mix(g,hc,1.-(1.-a)*(1.-b));}
   g+=vec3(1.,.80,.50)*kk.g*.5;}}
+ // fumigènes : on traverse les bouffées une à une, l'épaisseur traversée avant le décor donne l'opacité ;
+ // deux tons, clair côté soleil, gris dessous, avec de petits creux pour que ça bouillonne
+ float nu=0.;
+ if(nn>0){vec3 ry=normalize(vec3((u*2.-1.)*tf,-1.));float di=z0/max(-ry.z,.05);
+  for(int i=0;i<nn;i++){float b=dot(nb[i].xyz,ry),q=dot(nb[i].xyz,nb[i].xyz)-nb[i].w*nb[i].w;if(b*b<q||(b<0.&&q>0.))continue;
+   float ta=max(0.,b-sqrt(max(0.,b*b-q))),e=0.,p=0.;if(ta>di)continue;vec3 k=vec3(0.);
+   for(int j=0;j<18;j++){vec4 m=np[i*18+j];float B=dot(m.xyz,ry),D=B*B-dot(m.xyz,m.xyz)+m.w*m.w;if(D<=0.)continue;D=sqrt(D);
+    float t0=max(0.,B-D),t1=min(di,B+D),J=float(j);if(t1<=t0)continue;vec3 n=(ry*t0-m.xyz)/m.w,x=mw*n;
+    float f=sin(x.x*7.+J*2.1+tt*.3)*sin(x.y*6.-tt*.45+J)*sin(x.z*7.4+J*1.3),h=max(0.,t1-max(t0,1.))*nd[i]*(1.+.5*f)+1e-5,y=h*exp(-(t0-ta)*4.5);
+    float fa=t0>0.?smoothstep(.05,.5,-dot(n,ry)):1.;
+    k+=mix(vec3(.60,.62,.665),vec3(.97,.96,.93),smoothstep(-.25,.42,dot(n,sv)*.7+x.y*.62+f*.16))*mix(.84,1.,fa)*y;p+=y;e+=h;}
+   if(p<=0.)continue;k/=p;
+   // dedans, on voit à un mètre ou deux, et la fumée bouge lentement
+   if(q<0.){vec3 x=mw*ry;k*=1.+.07*sin(x.x*5.+tt*.6)*sin(x.y*6.-tt*.4+x.z*3.)+.05*sin(x.z*9.-tt*.8+x.y*4.);}
+   float a_=smoothstep(.1,.88,1.-exp(-e));g=mix(g,k,a_);nu=1.-(1.-nu)*(1.-a_);}}
  float l=dot(g,vec3(.3,.59,.11));
  {
  // chaque famille de couleurs est assourdie à part : jaunes vers la paille, verts vers l'olive, rouges vers la brique, bleus vers l'ardoise
@@ -53,7 +74,7 @@ const post = {
  // ombres vers le violet chaud, lumières vers le miel
  g=mix(g*vec3(.95,.99,1.08)+vec3(.012,.016,.034),g*vec3(1.035,1.,.93)+vec3(.012,.007,0.),smoothstep(.08,.62,l));
  g=mix(g,1.-exp(-g*1.65),smoothstep(.62,1.,max(g.r,max(g.g,g.b)))*.55);g+=(fract(52.98*fract(dot(gl_FragCoord.xy+fract(tt)*61.,vec2(.0671,.00584))))-.5)*.014;}
- g=mix(g,g*vec3(.5,.42,.5),o*.5*(1.-s*smoothstep(.03,.2,r)));g*=1.-r*.12;
+ g=mix(g,g*vec3(.5,.42,.5),o*.5*(1.-nu)*(1.-s*smoothstep(.03,.2,r)));g*=1.-r*.12;
  // et perdent leur couleur, la cible reste vive
  float m=dot(g,vec3(.3,.59,.11));g=mix(g,vec3(m)*vec3(1.1,.95,.82),s*smoothstep(.02,.24,r)*.62);g*=1.-s*r*1.1;g=mix(g,g*g*(3.-2.*g),s*.3);gl_FragColor=vec4(g,1.);}`
   })
@@ -123,6 +144,7 @@ function atmos() {
   U.hv.value.set(0, 1, 0).applyQuaternion(qI_);
   U.cy.value = cam.position.y;
   U.tt.value = tm;
+  imageNuees(U);
   const v = U.sv.value,
     o = occ_.m.uniforms.su.value;
   if (v.z < -0.05) o.set(0.5 - (v.x / v.z / U.tf.value.x) * 0.5, 0.5 - (v.y / v.z / t) * 0.5, smooth(0.05, 0.35, -v.z));

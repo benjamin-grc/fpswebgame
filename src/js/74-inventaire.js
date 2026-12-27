@@ -3,7 +3,8 @@ const SW = 6,
   SH = 5,
   OBJ = {
     soin: {n: 'Trousse de soin', d: 'Rend 50 points de vie', w: 1, h: 1, r: 0},
-    gren: {n: 'Grenade', d: 'Se lance avec G, ou R1 à la manette', w: 1, h: 1, r: 0}
+    // les grenades : même nom et même description que sur la roue
+    ...Object.fromEntries(SORTES.map(id => [id, {n: GREN[id].n, d: GREN[id].d, w: 1, h: 1, r: 0}]))
   };
 const inf = id => PIECES[id] || OBJ[id];
 me.sac = [];
@@ -26,10 +27,7 @@ function ranger(id) {
   return false;
 }
 // soins et grenades sont de vrais objets du sac ; le reste du jeu continue de les compter
-for (const [k, id] of [
-  ['med', 'soin'],
-  ['gr', 'gren']
-])
+for (const [k, id] of [['med', 'soin'], ...SORTES.map(id => [GREN[id].c, id])])
   Object.defineProperty(me, k, {
     configurable: true,
     enumerable: true,
@@ -46,6 +44,12 @@ for (const [k, id] of [
       }
     }
   });
+// première grenade d'une sorte : si celle qu'on avait choisie est épuisée, on prend celle-là
+function premiere(id) {
+  if (!GREN[id]) return;
+  if (stock(me.gs) <= 0) me.gs = id;
+  if (roue.aide < 0) roue.aide = tm;
+}
 const mesArmes = () => (jeu.butin ? me.inv.filter(i => i >= 0) : w_().melee ? [] : [me.wi]);
 // l'arme qui prend l'accessoire : celle en main d'abord, avec l'emplacement libre si possible
 function pourArme(id, vide) {
@@ -53,12 +57,13 @@ function pourArme(id, vide) {
     s = PIECES[id] && PIECES[id].s;
   return l.find(i => !me.att[i][s]) ?? (vide ? undefined : l[0]);
 }
+const sorteDe = id => Object.keys(PARK).find(k => PARK[k] === id);
 function auSol(id) {
   if (!jeu.butin) return;
   const x = me.p.x - sin(me.yaw) * 0.9 + sr() * 0.4,
     z = me.p.z - cos(me.yaw) * 0.9 + sr() * 0.4,
     o = {y: me.p.y, vu: 1};
-  PIECES[id] ? addX(id, x, z, o) : addI(id === 'soin' ? 'm' : 'g', x, z, {...o, pose: tm});
+  PIECES[id] ? addX(id, x, z, o) : addI(sorteDe(id), x, z, {...o, pose: tm});
 }
 function fixer(i, id) {
   const s = PIECES[id].s,
@@ -75,7 +80,7 @@ function fixer(i, id) {
 }
 // touche E sur un accessoire : monté tout de suite si la place est libre, sinon dans le sac
 function prendre(it) {
-  const id = it.k === 'x' ? it.id : it.k === 'm' ? 'soin' : it.k === 'g' ? 'gren' : null;
+  const id = it.k === 'x' ? it.id : PARK[it.k] || null;
   if (!id) {
     if (it.k === 'a') {
       me.am[it.i].r += AMMO[it.i];
@@ -100,6 +105,7 @@ function prendre(it) {
   } else if (ranger(id)) {
     drip(it);
     look_ = null;
+    premiere(id);
     A.click(1500, 0.4, 0.05);
     gain(`${inf(id).n} dans le sac`);
     hud();
@@ -121,8 +127,7 @@ const el = (t, c, x) => {
   if (x != null) e.textContent = x;
   return e;
 };
-const icone = id =>
-  PIECES[id] ? vigPiece(id) : vig_['o' + id] || (vig_['o' + id] = photo((id === 'soin' ? LM.m : LM.g).clone(), 160, 160, 0));
+const icone = id => (PIECES[id] ? vigPiece(id) : vig_['o' + id] || (vig_['o' + id] = photo(LM[sorteDe(id)].clone(), 160, 160, 0)));
 function objet(id, src) {
   const p = inf(id),
     b = el('button', 'obj r' + p.r),
@@ -249,7 +254,7 @@ function sol() {
     let b;
     if (!jeu.butin) b = objet(it, {t: 'sol'});
     else if (it.k === 'x') b = objet(it.id, {t: 'sol', it});
-    else if (it.k === 'm' || it.k === 'g') b = objet(it.k === 'm' ? 'soin' : 'gren', {t: 'sol', it});
+    else if (PARK[it.k]) b = objet(PARK[it.k], {t: 'sol', it});
     else {
       b = el('button', 'obj ' + (it.k === 'w' ? 'ar r' + it.rar : 'tx'));
       b.type = 'button';
@@ -303,6 +308,7 @@ function fiche(b) {
     return;
   }
   f.append(el('b', '', p.n + (PIECES[q.id] ? ', ' + RAR[p.r].n : '')), el('span', '', p.d));
+  if (GREN[q.id] && !isT) f.append(el('small', '', `${K('G', 'R1')} pour lancer, maintenir pour choisir`));
   if (PIECES[q.id]) {
     const l = mesArmes()
       .filter(i => va(i, q.id))
@@ -388,8 +394,9 @@ function agir(b) {
     } else dire('Vie déjà pleine');
     return;
   }
-  if (q.id === 'gren' && q.t === 'sac') {
-    dire('Referme le sac, puis lance-la');
+  if (GREN[q.id] && q.t === 'sac') {
+    choisir(q.id);
+    dire(`${GREN[q.id].n} : c’est elle qui partira au prochain lancer`);
     return;
   }
   if (q.t === 'em') {

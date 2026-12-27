@@ -2,9 +2,11 @@
 const items = [],
   lootG = new T.Group();
 scene.add(lootG);
-const AMMO = [45, 8, 24, 10, 48, 45, 100, 14, 40, 12, 8],
-  RANK = [4, 3, 1, 3, 3, 4, 5, 4, 3, 2, 2, 0],
-  LOOTW = [13, 6, 11, 10, 12, 12, 6, 8, 8, 8, 6];
+// par arme : balles dans une boîte, intérêt pour un bot, chances d'être trouvée
+const AMMO = [45, 8, 24, 10, 48, 45, 100, 14, 40, 12, 8, 50, 60, 12, 5, 14, 14],
+  RANK = [4, 3, 1, 3, 3, 4, 5, 4, 3, 2, 2, 4, 3, 3, 5, 4, 2, 0],
+  LOOTW = [12, 5, 9, 8, 10, 10, 5, 7, 7, 6, 5, 9, 9, 8, 3, 7, 7],
+  LOOTT = LOOTW.reduce((a, b) => a + b, 0);
 const zone = {x: 0, z: 0, r: 150, nx: 0, nz: 0, nr: 80, fx: 0, fz: 0, fr: 150, ph: 0, t: 0, mv: false, on: false};
 // attente, durée de fermeture, rayon final, dégâts par seconde
 const PH = [
@@ -65,8 +67,28 @@ const LM = {
     .add(new T.SphereGeometry(0.09, 14, 10), S('#4a5236', 0.6, 0.3), 0, 0.1, 0)
     .add(cy(0.022, 0.06), gm, 0, 0.2, 0, PI / 2)
     .add(rb(0.02, 0.1, 0.03, 0.004), gm, 0.04, 0.17, 0, 0, 0, 0.35)
+    .out(),
+  // fumigène : longue boîte grise à bande claire
+  f: new Mk()
+    .add(cy(0.055, 0.17), S('#6f7a82', 0.6, 0.2), 0, 0.09, 0, PI / 2)
+    .add(cy(0.0565, 0.045), S('#ece6d6', 0.7, 0), 0, 0.105, 0, PI / 2)
+    .add(cy(0.0565, 0.014), S('#d9a94f', 0.7, 0), 0, 0.06, 0, PI / 2)
+    .add(cy(0.032, 0.03), gm, 0, 0.19, 0, PI / 2)
+    .add(rb(0.016, 0.13, 0.03, 0.004), gm, 0.062, 0.15, 0, 0, 0, 0.12)
+    .out(),
+  // flash : tube sombre percé, deux bagues claires
+  l: new Mk()
+    .add(cy(0.04, 0.17), S('#30353d', 0.6, 0.2), 0, 0.1, 0, PI / 2)
+    .add(cy(0.052, 0.026, 0.052, 6), S('#b9c2c9', 0.5, 0.2), 0, 0.022, 0, PI / 2)
+    .add(cy(0.052, 0.026, 0.052, 6), S('#b9c2c9', 0.5, 0.2), 0, 0.178, 0, PI / 2)
+    .add(cy(0.0415, 0.03), S('#7fb0d0', 0.6, 0), 0, 0.1, 0, PI / 2)
+    .add(cy(0.022, 0.03), gm, 0, 0.205, 0, PI / 2)
+    .add(rb(0.016, 0.12, 0.028, 0.004), gm, 0.058, 0.16, 0, 0, 0, 0.1)
     .out()
 };
+// objets du sac d'après leur sorte au sol
+const PARK = {m: 'soin', g: 'gren', f: 'fumi', l: 'flash'},
+  sorteG = () => ['g', 'g', 'f', 'f', 'l', 'l'][floor(rnd(6))];
 for (const k in LM) LM[k] = fondre(LM[k], bm);
 // halo au sol et trait de lumière des objets rares : six objets à dessiner en tout, quel que soit le butin
 const halos = rarM.map(([a, b]) =>
@@ -147,7 +169,7 @@ function near(x, z, r, out) {
   return false;
 }
 const pickW = () => {
-    let r = random() * 100;
+    let r = random() * LOOTT;
     for (let i = 0; i < LOOTW.length; i++) if ((r -= LOOTW[i]) < 0) return i;
     return 0;
   },
@@ -208,9 +230,9 @@ function scatter() {
           if (s) pair(s[0], s[1], f ? (random() < 0.45 ? 1 : random() < 0.25 ? 2 : 0) : undefined, o);
         }
       for (const k of ['m', 'p', 'g', 'a'])
-        if (random() < (k === 'm' ? 0.5 : 0.3)) {
+        if (random() < (k === 'm' ? 0.5 : k === 'g' ? 0.45 : 0.3)) {
           const s = spot();
-          if (s) addI(k, s[0], s[1], {i: floor(rnd(FIST)), ...o});
+          if (s) addI(k === 'g' ? sorteG() : k, s[0], s[1], {i: floor(rnd(FIST)), ...o});
         }
       for (let k = 0; k < (big ? 3 : 2); k++)
         if (random() < 0.62) {
@@ -219,7 +241,7 @@ function scatter() {
         }
     }
     if (!b.vil && b.nx * b.nz > 14 && random() < 0.3)
-      addW([1, 6, 7][floor(rnd(3))], b.x + 1, b.z, 2, {y: 0.3 + (b.open ? 2 : b.F) * 3, roof: b});
+      addW([1, 6, 7, 14][floor(rnd(4))], b.x + 1, b.z, 2, {y: 0.3 + (b.open ? 2 : b.F) * 3, roof: b});
   }
   for (const t of cur.tours || []) pair(t.x + 0.4, t.z, random() < 0.5 ? 2 : 1, {y: t.top + 0.02, roof: {}});
   if (cur === MC)
@@ -396,6 +418,7 @@ function dropBot(e) {
   }
   if (random() < 0.5) addI('m', e.p.x - 0.7, e.p.z + 0.3);
   if (random() < 0.3) addI('p', e.p.x - 0.2, e.p.z - 0.8);
+  if (random() < 0.35) addI(sorteG(), e.p.x - 0.8, e.p.z - 0.5);
 }
 /* joueur : ramasser et se soigner */
 let look_ = null;
@@ -480,6 +503,8 @@ function lootTip() {
   if (look_)
     return `${isT ? 'Prendre' : K('E', 'Carré') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
   if (tm - lootT < 14) return isT ? 'Le sac s’ouvre avec le bouton Sac' : K('Tab', 'Le pavé tactile') + ' pour ouvrir le sac';
+  const g = aideRoue();
+  if (g) return g;
   if (me.hp < 55 && me.med > 0) return isT ? 'Soin disponible' : K('F', 'L1') + ' pour se soigner';
   return '';
 }
@@ -507,7 +532,6 @@ function hudLoot() {
     } else s.className = 'vide';
     v.append(s);
   });
-  $('wn').textContent = `${w_().name} · ${me.med} soin${me.med > 1 ? 's' : ''} · ${me.gr} grenade${me.gr > 1 ? 's' : ''}`;
 }
 function mapLoot(g) {
   g.lineWidth = 1.6;
@@ -561,7 +585,7 @@ function startLoot() {
   me.p.set(s.x, H(s.x, s.z), s.z);
   me.yaw = atan2(s.x, s.z);
   me.wi = FIST;
-  me.gr = 0;
+  me.sac = [];
   me.am = W.map(w => ({m: w.melee ? 1 : 0, r: 0}));
   bots.forEach((b, i) => {
     b.off = 0;
@@ -638,13 +662,15 @@ function upLoot(dt) {
         A.boom(V(drop.x, h, drop.z));
         for (let i = 0; i < 14; i++)
           smoke.add(V(drop.x, h + 0.2, drop.z), sr() * 5, rnd(1.5), sr() * 5, rnd(1, 2.2), 0.8, 3, COL.dirt, 0.6, 0, 2);
-        addW([1, 6, 7][floor(rnd(3))], drop.x + 1.4, drop.z, 2);
-        addW([0, 5, 8, 10][floor(rnd(4))], drop.x - 1.4, drop.z, 2);
+        addW([1, 6, 7, 14, 14][floor(rnd(5))], drop.x + 1.4, drop.z, 2);
+        addW([0, 5, 8, 11, 15][floor(rnd(5))], drop.x - 1.4, drop.z, 2);
         addX(['x6', 'sil', 'vari'][floor(rnd(3))], drop.x + 1.1, drop.z + 1.1);
         addX(['lvert', 'bipied', 'comp', 'x3'][floor(rnd(4))], drop.x - 1.1, drop.z - 1.1);
         addI('p', drop.x, drop.z + 1.4);
         addI('m', drop.x, drop.z - 1.4);
-        for (const it of items.slice(-6)) if (it.k === 'w') addI('a', it.x * 0.6 + drop.x * 0.4, it.z + 1.2, {i: it.i});
+        addI('f', drop.x + 0.6, drop.z + 1.6);
+        addI('l', drop.x - 0.6, drop.z + 1.6);
+        for (const it of items.slice(-8)) if (it.k === 'w') addI('a', it.x * 0.6 + drop.x * 0.4, it.z + 1.2, {i: it.i});
       }
     }
     drop.g.position.set(drop.x, drop.y, drop.z);
@@ -698,9 +724,10 @@ function upLoot(dt) {
     if (it.k === 'a') {
       me.am[it.i].r += AMMO[it.i];
       t = `+${AMMO[it.i]} munitions, ${W[it.i].name}`;
-    } else if (it.k === 'm' && ranger('soin')) t = 'Trousse de soin, dans le sac';
-    else if (it.k === 'g' && ranger('gren')) t = 'Grenade, dans le sac';
-    else if (it.k === 'p' && me.ar < 100) {
+    } else if (PARK[it.k] && ranger(PARK[it.k])) {
+      t = `${inf(PARK[it.k]).n}, dans le sac`;
+      premiere(PARK[it.k]);
+    } else if (it.k === 'p' && me.ar < 100) {
       me.ar = min(100, me.ar + 50);
       t = 'Plaque de blindage';
     }

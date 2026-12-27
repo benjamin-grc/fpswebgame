@@ -158,7 +158,7 @@ function upBullets(dt) {
       impact(b.p, wn, wm, wb, b.w && b.w.cal ? 1.7 : 1);
       if (wm === 'metal' && random() < 0.3) A.ric(b.p);
       if (wb && wb.wall && b.o === me) {
-        wb.hpb = (wb.hpb || 0) + (b.w && b.w.cal ? 4 : b.w && b.w.pel ? 0.7 : 1);
+        wb.hpb = (wb.hpb || 0) + (b.w && b.w.gros ? 7 : b.w && b.w.cal ? 4 : b.w && b.w.pel ? 0.7 : 1);
         if (wb.hpb > 12) {
           kill1(wb, b.o0);
           A.mat(b.p, 'stone');
@@ -170,7 +170,7 @@ function upBullets(dt) {
         if (wb.hpb >= 2) pop(wb, b.o, 0.05);
       }
       if (wb && wb.m === 'wood' && wb.br) {
-        wb.hpb = (wb.hpb || 0) + (b.w && b.w.cal ? 3 : 1);
+        wb.hpb = (wb.hpb || 0) + (b.w && b.w.gros ? 8 : b.w && b.w.cal ? 3 : 1);
         if (wb.hpb > 7) kill1(wb, b.o0);
       }
     }

@@ -111,9 +111,11 @@ function upMe(dt) {
   me.since += dt;
   inp.q -= dt;
   me.gt = max(0, (me.gt || 0) - dt);
-  const au = w.auto && !me.semi;
+  const au = w.auto && !me.semi,
+    raf = w.raf && !me.semi ? w.raf : 0;
+  if (me.rel || me.sw) me.raf = 0;
   if (
-    (au ? inp.fire : inp.q > 0) &&
+    (au ? inp.fire : inp.q > 0 || me.raf > 0) &&
     !me.rel &&
     !me.sw &&
     !me.gt &&
@@ -129,10 +131,15 @@ function upMe(dt) {
       inp.q = 0;
       if (me.am[me.wi].m <= 0) {
         if (me.cd <= 0) shoot();
+        me.raf = 0;
         break;
       }
       shoot();
-      if (!au) break;
+      // rafale limitée : les balles suivantes partent toutes seules, puis l'arme marque une pause
+      if (raf) {
+        me.raf = (me.raf > 0 ? me.raf : raf) - 1;
+        if (!me.raf) me.cd += 0.19;
+      } else if (!au) break;
     }
   } else if (me.cd < 0) me.cd = max(me.cd, -0.1);
   if (me.since > 0.16) me.n = 0;
@@ -147,7 +154,7 @@ function upMe(dt) {
   /* culasse manuelle */
   if (w.bolt && me.cd > 0 && me.since < 1.25) {
     const o = me.bc || 0;
-    me.bc = clamp(w.pump ? (me.since - 0.14) / 0.52 : (me.since - 0.28) / 0.8, 0, 1);
+    me.bc = clamp(w.lev ? (me.since - 0.09) / 0.43 : w.pump ? (me.since - 0.14) / 0.52 : (me.since - 0.28) / 0.8, 0, 1);
     if (o < 0.2 && me.bc >= 0.2) {
       A.click(1700, 0.5, 0.05);
       eject(w);
@@ -404,7 +411,7 @@ function upMe(dt) {
     bo = 0;
   }
   if (rP) {
-  } else if (!w.rev && me.am[me.wi].m === 0 && (w.pis || (rl && w.auto && !w.nh))) bo = w.pis ? 0.034 : 0.05;
+  } else if (!w.rev && !w.lev && me.am[me.wi].m === 0 && (w.pis || (rl && w.auto && !w.nh))) bo = w.pis ? 0.034 : 0.05;
   if (rl) {
     gunTick(dt, w, v, ad, ix, iy);
     if (gun.mc > 0.8) {
@@ -428,7 +435,8 @@ function upMe(dt) {
   }
   me.bt = max(0, me.bt - dt * (w.auto ? 22 : 15));
   bo = max(bo, sin(min(1, me.bt) * PI * 0.5 + 0) * (w.pis ? 0.038 : 0.05));
-  let br_ = 0;
+  let br_ = 0,
+    lv = 0;
   if (w.bolt && me.bc > 0) {
     const b = me.bc;
     br_ = w.pump
@@ -455,6 +463,23 @@ function upMe(dt) {
       rr = rr.map(v => v * 0.45);
       lh = [0, 0, bo];
     }
+    // le levier bascule vers l'avant, la main droite avec
+    if (w.lev) {
+      lv = tr(b, [
+        [0.05, 0],
+        [0.4, 1],
+        [0.55, 1],
+        [0.9, 0]
+      ])[0];
+      rr = [0, 0.012 * lv, 0.02 * lv, 0.16 * lv, 0.05 * lv, 0.1 * lv];
+      lh = [0, 0, 0];
+      bo = 0;
+    }
+  }
+  if (w.lev) {
+    g.lev.rotation.x = lv * 1.05;
+    g.R.position.set(w.R0.x, w.R0.y - lv * 0.05, w.R0.z - lv * 0.06);
+    g.R.rotation.x = lv * 0.5;
   }
   if (w.rev) bo *= 0.22;
   g.bolt.position.z = bo;
@@ -537,7 +562,7 @@ function upMe(dt) {
   }
   const a = me.am[me.wi];
   $('tip').textContent =
-    (jeu.butin && lootTip()) ||
+    (jeu.butin ? lootTip() : aideRoue()) ||
     (rl && gun.mc > 0 && gun.mc < 1.7
       ? magText()
       : me.rel || w.melee

@@ -68,6 +68,8 @@ function step(dt) {
     if (state !== 'play') return;
     upBullets(dt);
     upNades(dt);
+    upEclat(dt);
+    roueTick();
   }
   sacTick(dt);
   if (!pr_) for (const b of bots) if (!b.off) b.up_(dt);
@@ -317,6 +319,16 @@ window.__g = {
   zone,
   grab,
   interagir,
+  roue,
+  choisir,
+  viserRoue,
+  grenBas,
+  grenHaut,
+  nades,
+  nuees,
+  voile,
+  throwN,
+  stock,
   portes,
   actionner,
   viserPorte,
@@ -325,6 +337,7 @@ window.__g = {
   },
   heal,
   addW,
+  addI,
   me,
   bots,
   inp,

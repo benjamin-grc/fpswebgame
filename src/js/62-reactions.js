@@ -123,6 +123,47 @@ Bot.prototype.duck_ = function () {
   if (!(this.ev > 0)) this.evs = random() < 0.5 ? -1 : 1;
   this.ev = max(this.ev || 0, (0.7 + random() * 0.7) * TIR.esquive);
 };
+// aveuglé : des étoiles tournent autour de la tête
+Bot.prototype.etoiles = function (dt) {
+  this.av = max(0, this.av - dt);
+  this.tg = null;
+  if ((this.et = (this.et || 0) - dt) > 0) return;
+  this.et = 0.05;
+  for (const k of [0, PI]) {
+    const a = tm * 6 + k;
+    fire.add(
+      _p.set(this.p.x + cos(a) * 0.3, this.p.y + (this.cr ? 1.5 : 2.02) + 0.05 * sin(a * 2), this.p.z + sin(a) * 0.3),
+      0,
+      0.05,
+      0,
+      0.3,
+      0.2,
+      0.03,
+      [1, 0.8, 0.25],
+      1.6
+    );
+  }
+};
+// il titube au hasard, et tire parfois devant lui sans rien voir
+Bot.prototype.tituber = function (dt) {
+  if ((this.ti = (this.ti || 0) - dt) < 0) {
+    this.ti = rnd(0.35, 0.9);
+    this.ta = this.yaw + sr() * 2.4;
+    this.cr = random() < 0.3 ? 1 : 0;
+    this.bu = this.w !== FIST && !BW[this.w].n && random() < 0.4 ? floor(rnd(2, 5)) : 0;
+  }
+  let a = this.ta - this.yaw;
+  a = atan2(sin(a), cos(a));
+  this.yaw += a * (1 - exp(-4 * dt));
+  this.pt = -0.3;
+  if (this.bu > 0 && (this.fc -= dt) < 0) {
+    this.bu--;
+    this.fc = max(0.12, BW[this.w].c);
+    this.fire({p: V(this.p.x - sin(this.yaw) * 12, this.p.y + rnd(-1, 2), this.p.z - cos(this.yaw) * 12), v: V()}, 12);
+  }
+  this.dir.set(-sin(this.yaw), 0, -cos(this.yaw));
+  return this.cr ? 0 : 1.3;
+};
 // mort : bascule physique autour des pieds, plus ou moins projetée
 Bot.prototype.drop = function (z, imp) {
   const f = imp.x * -sin(this.yaw) + imp.z * -cos(this.yaw),
