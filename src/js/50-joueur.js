@@ -6,7 +6,6 @@ const me = {
   yaw: 0,
   pitch: 0,
   hp: 100,
-  team: 0,
   dead: false,
   name: 'Vous',
   wi: 0,
@@ -48,7 +47,7 @@ const me = {
 const key = {},
   inp = {fire: false, ads: false, q: 0, mx: 0, my: 0};
 let state = 'menu',
-  mode = 'conquest',
+  jeu = null,
   tm = 0;
 const shake = a => {
   me.trauma = min(1, me.trauma + a);
@@ -60,8 +59,8 @@ function vm2w(v) {
   v.y *= k;
   return v.applyMatrix4(cam.matrixWorld);
 }
-// deux joueurs sont-ils ennemis ? au loot, c'est chacun pour soi
-const foe = (a, b) => (mode === 'loot' ? a !== b : a.team !== b.team);
+// deux joueurs sont-ils ennemis ? pour l'instant, c'est chacun pour soi ; les équipes d'amis se régleront ici
+const foe = (a, b) => a !== b;
 function punch(w) {
   me.cd += 60 / w.rpm;
   me.since = 0;
@@ -74,8 +73,7 @@ function punch(w) {
   let b = null;
   const wh = castWorld(cam.position, d, 2.1),
     end = wh ? hitR.t : 2.1,
-    m = hitR.m,
-    n = hitR.n.clone();
+    m = hitR.m;
   for (const e of bots) {
     if (e.dead || !foe(e, me)) continue;
     const h = hitBot(e, cam.position, d, b ? b.t : end);
@@ -110,7 +108,7 @@ function shoot() {
     else inp.fire = false;
     return;
   }
-  if (mode !== 'range' || true) a.m--;
+  a.m--;
   me.shots++;
   me.since = 0;
   const mv = hypot(me.vel.x, me.vel.z),
@@ -158,7 +156,7 @@ function shoot() {
     }
     bullet(me, from, dir.clone(), w.vel, w.dmg * (1 + 0.09 * rar) * (rl ? 1.55 : 1), mz, w);
   }
-  parKick(w);
+  parKick();
   if (rl) {
     kick(w);
     me.n++;
@@ -244,14 +242,14 @@ function reload() {
 }
 // touche 1 à 5 : une arme, ou un emplacement d'inventaire au loot
 function sel(n) {
-  if (mode !== 'loot') swap(n);
+  if (!jeu.butin) swap(n);
   else {
     const i = n < 2 ? me.inv[n] : FIST;
     if (i >= 0) swap(i);
   }
 }
 function cycle(d) {
-  if (mode !== 'loot') {
+  if (!jeu.butin) {
     swap((me.wi + d + FIST) % FIST);
     return;
   }

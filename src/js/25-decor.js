@@ -1,16 +1,16 @@
 /* ---------- boîtes : décor, collisions, destruction ---------- */
 const BM = {
-  wall: mat({biseau: 1}, 'wall'),
-  stone: mat({biseau: 1}, 'stone'),
-  metal: mat({biseau: 1, roughness: 0.55, metalness: 0.35}, 'rib'),
-  steel: mat({biseau: 1, roughness: 0.6, metalness: 0.5}, 'stone'),
-  wood: mat({biseau: 1}, 'wood'),
+  wall: mat({}, 'wall'),
+  stone: mat({}, 'stone'),
+  metal: mat({roughness: 0.55, metalness: 0.35}, 'rib'),
+  steel: mat({roughness: 0.6, metalness: 0.5}, 'stone'),
+  wood: mat({}, 'wood'),
   bag: mat({}, 'bag'),
-  fac: mat({biseau: 1, roughness: 0.75}, 'fac'),
-  mur: mat({biseau: 1}, 'mur'),
-  pierre: mat({biseau: 1}, 'pierre'),
-  tuile: mat({biseau: 1, roughness: 0.85}, 'tuile'),
-  paille: mat({biseau: 1}, 'paille')
+  fac: mat({roughness: 0.75}, 'fac'),
+  mur: mat({}, 'mur'),
+  pierre: mat({}, 'pierre'),
+  tuile: mat({roughness: 0.85}, 'tuile'),
+  paille: mat({}, 'paille')
 };
 const SND = {
   wall: 'stone',
@@ -219,7 +219,9 @@ function bags(x, z, yaw, n, h = 3) {
       const u = (i - (n - 1 - (r % 2)) / 2) * 0.72,
         px = x + cos(yaw) * u,
         pz = z - sin(yaw) * u;
-      box('bag', px, H(px, pz) + 0.15 + r * 0.27, pz, 0.78, 0.32, 0.46, '#b7a47c', {yaw: yaw + sr() * 0.05});
+      // de travers, mais toujours pareil : la carte doit être identique chez tous les joueurs
+      const v = sin(px * 12.9898 + pz * 78.233 + r * 37.7) * 43758.5453;
+      box('bag', px, H(px, pz) + 0.15 + r * 0.27, pz, 0.78, 0.32, 0.46, '#b7a47c', {yaw: yaw + (v - floor(v) - 0.5) * 0.1});
     }
 }
 function cont(x, z, yaw, col, lv = 0) {
@@ -363,8 +365,8 @@ FARMS.forEach((f, i) => {
   crate(f.x - 6, f.z - 5, 1);
   bags(f.x + (i % 2 ? 7 : -7), f.z - 6, 0.4 * i, 4);
 });
-/* bases, routes, stand */
-for (const b of BASE) {
+/* camps, routes, stand de tir */
+for (const b of CAMPS) {
   const d = Math.sign(b.z);
   bags(b.x - 7, b.z - d * 8, 0, 6);
   bags(b.x + 7, b.z - d * 8, 0, 6);
@@ -398,7 +400,6 @@ wall(24, 18, 3, 1, '#cbbd9f');
     for (let z = -80; z < 80; z += 8) box('wood', LX + s * 8.6, H(LX + s * 8.6, z) + 0.5, z, 0.14, 1.1, 0.14, '#7d6644');
 }
 /* arbres et rochers */
-const ARB = []; // [troncs, feuillages, groupe], repris par les autres styles
 const trees = [];
 for (let i = 0; i < 700 && trees.length < 120; i++) {
   const x = (R() - 0.5) * 250,
@@ -406,7 +407,7 @@ for (let i = 0; i < 700 && trees.length < 120; i++) {
   if (
     roadD(x, z) < 5 ||
     abs(x - LX) < 12 ||
-    [...SITES, ...BASE].some(s => hypot(x - s.x, z - s.z) < 25) ||
+    [...SITES, ...CAMPS].some(s => hypot(x - s.x, z - s.z) < 25) ||
     FARMS.some(s => hypot(x - s.x, z - s.z) < 13) ||
     trees.some(t => hypot(t[0] - x, t[1] - z) < 4)
   )
@@ -454,7 +455,6 @@ for (let i = 0; i < 700 && trees.length < 120; i++) {
     m.frustumCulled = false;
     WG.add(m);
   }
-  ARB.push([tm, lm, WG]);
   const rk = [];
   for (let i = 0; i < 70; i++) {
     const x = (R() - 0.5) * 215,
@@ -573,5 +573,4 @@ const gU = {value: 0};
   im.frustumCulled = false;
   im.receiveShadow = true;
   WG.add(im);
-  STV.push([im, [1, 0, 0]]);
 }

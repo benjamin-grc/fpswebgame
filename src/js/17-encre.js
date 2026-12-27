@@ -1,4 +1,4 @@
-/* ---------- style cartoon : arêtes franches et trait d'encre ---------- */
+/* ---------- arêtes franches et trait d'encre ---------- */
 // normales pliées : lisses en dessous de l'angle donné, à facettes au-dessus ; les bandes de lumière restent nettes
 function plis(g, deg = 38) {
   g = g.index ? g.toNonIndexed() : g;

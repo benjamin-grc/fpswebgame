@@ -2,8 +2,8 @@
 function hurt(e, d, by, from, head, wn, imp, dist) {
   if (e.dead) return;
   if (e === me) {
-    if (mode === 'range' && by !== me) return;
-    if (mode === 'range') d *= 0.2;
+    if (jeu.stand && by !== me) return;
+    if (jeu.stand) d *= 0.2;
     if (me.ar > 0) {
       const u = min(me.ar, d * 0.65);
       me.ar -= u;
@@ -51,19 +51,17 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
       me.lhs = me.shots;
     }
     e.spot = 3;
-    onHit(e, k, head, dist);
+    onHit(e, k, head);
   }
   if (!k) e.flinch(z, imp, d);
   if (k) {
     e.dead = true;
     e.fall = 0;
     e.rt = e.dummy ? 3 : 7;
-    e.drop(z, imp, d, dist);
+    e.drop(z, imp);
     if (!e.dummy) {
-      if (mode === 'loot') dropBot(e);
-      else tk[e.team]--;
+      dropBot(e);
       feed(`<span class="${cls(by)}">${by ? by.name : 'La zone'}</span> ${head ? 'tête' : '›'} <span class="${cls(e)}">${e.name}</span>`);
-      tickets();
     }
     if (by === me) {
       me.k++;
@@ -74,7 +72,7 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     }
   }
 }
-const cls = e => (e === me ? 'a' : !e || mode === 'loot' || e.team ? 'f' : 'a');
+const cls = e => (e === me ? 'a' : 'f');
 let hmT = 0,
   hmS = 1;
 function mark(h, k) {
@@ -90,12 +88,8 @@ function die(by) {
   me.hp = 0;
   inp.fire = inp.ads = false;
   me.dy = 0;
-  if (mode === 'conquest') {
-    tk[0]--;
-    tickets();
-  }
   $('dead').hidden = false;
-  me.rank = mode === 'loot' ? bots.filter(b => !b.dead).length + 1 : 0;
+  me.rank = bots.filter(b => !b.dead).length + 1;
   me.by = !by
     ? 'La zone vous a rattrapé'
     : by !== me
@@ -105,21 +99,13 @@ function die(by) {
   hud();
 }
 function spawnMe() {
-  const own = flags.filter(f => f.own === 1 && !f.con),
-    s = mode === 'range' ? {x: LX, z: 83, r: 0} : own.length ? own.sort((a, b) => a.z - b.z)[floor(rnd(own.length))] : BASE[0];
-  let x = s.x,
-    z = s.z + (s.r === 0 ? 0 : 5);
-  if (mode !== 'range')
-    for (let i = 0; i < 20; i++) {
-      const a = rnd(6.28),
-        r = rnd(5, 12);
-      x = s.x + cos(a) * r;
-      z = s.z + sin(a) * r;
-      if (!blk[floor(z - N0) * NN + floor(x - N0)]) break;
-    }
-  if (mode === 'loot' || me.monte !== mode) {
-    me.att = W.map((w, i) => (mode === 'loot' ? {} : {...ORIG[i]}));
-    me.monte = mode;
+  // au butin, startLoot place ensuite tout le monde loin les uns des autres
+  const x = jeu.stand ? LX : 0,
+    z = jeu.stand ? 83 : 0;
+  // au stand, on garde ce qu'on avait monté d'une vie à l'autre
+  if (jeu.butin || me.monte !== jeu) {
+    me.att = W.map((w, i) => (jeu.butin ? {} : {...ORIG[i]}));
+    me.monte = jeu;
   }
   W.forEach((w, i) => {
     w.zi = 0;
@@ -130,7 +116,7 @@ function spawnMe() {
     dead: false,
     hp: 100,
     vy: 0,
-    yaw: mode === 'range' ? 0 : atan2(x - 4, z + 4),
+    yaw: 0,
     pitch: 0,
     rp: 0,
     ry: 0,
@@ -156,7 +142,7 @@ function spawnMe() {
   });
   me.p.set(x, H(x, z), z);
   me.vel.set(0, 0, 0);
-  me.am = W.map(w => ({m: w.mag, r: mode === 'range' ? 999 : w.res}));
+  me.am = W.map(w => ({m: w.mag, r: jeu.stand ? 999 : w.res}));
   me.rar.fill(0);
   Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1]});
   $('dead').hidden = true;
@@ -187,7 +173,7 @@ function hud() {
   const nh = w.melee || cfg.real;
   $('mg').textContent = nh ? '' : a.m;
   $('mg').className = a.m <= w.mag * 0.2 ? 'low' : '';
-  $('rs').textContent = nh ? '' : mode === 'range' ? '/ ∞' : '/ ' + a.r;
+  $('rs').textContent = nh ? '' : jeu.stand ? '/ ∞' : '/ ' + a.r;
   hudLoot();
   $('wn').textContent = `${w.name}${w.auto ? (me.semi ? ', coup par coup' : ', rafale') : ''} · ${me.gr} grenade${me.gr > 1 ? 's' : ''}`;
 }
@@ -227,44 +213,18 @@ const mc = $('map').getContext('2d');
 let mT = 0;
 function drawMap() {
   const g = mc,
-    z = (2.75 * 336) / 336,
-    k = 512 / 240;
+    z = 2.75;
   g.save();
   g.fillStyle = cur === MC ? '#8fa870' : '#3d463a';
   g.fillRect(0, 0, 336, 336);
   g.translate(168, 168);
   g.rotate(me.yaw);
   g.scale(z, z);
-  g.drawImage(mapS, -(me.p.x + 120) * 1.0, -(me.p.z + 120) * 1.0, 240, 240);
-  if (mode === 'loot') mapLoot(g);
-  else
-    for (const f of flags) {
-      let x = f.x - me.p.x,
-        y = f.z - me.p.z;
-      const d = hypot(x, y),
-        m = 57;
-      if (d > m) {
-        x *= m / d;
-        y *= m / d;
-      }
-      g.save();
-      g.translate(x, y);
-      g.rotate(-me.yaw);
-      g.fillStyle = f.own > 0 ? '#5cc0ff' : f.own < 0 ? '#ff5b46' : '#fff';
-      g.beginPath();
-      g.arc(0, 0, 6.5, 0, 7);
-      g.fill();
-      g.fillStyle = '#10181c';
-      g.font = '9px "Ligne Pixel",monospace';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(f.n, 0, 0.6);
-      g.restore();
-    }
+  g.drawImage(mapS, -me.p.x - 120, -me.p.z - 120, 240, 240);
+  if (jeu.butin) mapLoot(g);
+  g.fillStyle = '#ff5b46';
   for (const b of bots) {
-    const F = b.team || mode === 'loot';
-    if (b.dead || !b.g.visible || (F && b.spot <= 0 && !b.dummy && !(b.bu > 0))) continue;
-    g.fillStyle = F ? '#ff5b46' : '#5cc0ff';
+    if (b.dead || !b.g.visible || (b.spot <= 0 && !b.dummy && !(b.bu > 0))) continue;
     g.beginPath();
     g.arc(b.p.x - me.p.x, b.p.z - me.p.z, 2.1, 0, 7);
     g.fill();

@@ -45,7 +45,7 @@ function hitBot(e, o, d, mx) {
     const t = rayBox(B, o.x, o.y, o.z, d.x, d.y, d.z, mx);
     if (t >= 0 && (!r || t < r.t)) r = {t, z};
   };
-  STY === 1 ? f(1.5, 2.02, 0.23, 0.23, 'head', 0.02) : f(1.47, 1.9, 0.2, 0.2, 'head', 0.02);
+  f(1.47, 1.9, 0.2, 0.2, 'head', 0.02);
   f(0.86, 1.49, 0.27, 0.2, 'body');
   f(0, 0.86, 0.21, 0.17, 'leg');
   return r;
@@ -128,7 +128,7 @@ function upBullets(dt) {
       }
     }
     let pl = null;
-    if (mode === 'range' && !ent && (pl = hitPlate(b.p, d, end))) {
+    if (jeu.stand && !ent && (pl = hitPlate(b.p, d, end))) {
       end = pl.t;
       dead = true;
     }
@@ -186,7 +186,7 @@ function upBullets(dt) {
       _o.scale.set(th, th, L);
       _o.updateMatrix();
       trm.setMatrixAt(n, _o.matrix);
-      trm.setColorAt(n, tC[b.o.team]);
+      trm.setColorAt(n, tC[b.o === me ? 0 : 1]);
       n++;
     }
     if (dead || b.t > 2.2 || b.p.y < -30) bul.splice(i, 1);

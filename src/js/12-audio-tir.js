@@ -254,7 +254,6 @@ function synthShot(sr, c) {
   }
   // rebond du son sur le sol, puis culasse
   const d = floor(sr * rnd(0.0048, 0.0062));
-  let r = 0;
   for (let i = n - 1; i >= d; i--) o[i] += o[i - d] * 0.34;
   if (c.mech)
     for (const [dt, g] of [

@@ -14,21 +14,17 @@ Bot.prototype.arm = function (i) {
     this.mR = null;
     return;
   }
-  // hors du butin, ils ont eux aussi une optique d'origine
-  const k_ = mode === 'loot' ? i : 'c' + i;
+  // au butin, les armes trouvées sont nues ; ailleurs (menu, stand) elles ont leur optique d'origine
+  const nue = jeu && jeu.butin,
+    k_ = nue ? i : 'o' + i;
   let m = this.arsen[k_];
   if (!m) {
     m = this.arsen[k_] = gM[i].clone();
-    if (mode !== 'loot') garnir(m, i, ORIG[i], 0, enBloc);
+    if (!nue) garnir(m, i, ORIG[i], 0, enBloc);
     m.scale.setScalar(1.22);
     m.position.set(0.09, 0.36, -0.1);
     this.gun.add(m);
   }
-  // la copie suit le style en cours
-  m.traverse(o => {
-    const q = SG[o.userData.sg];
-    if (q) o.geometry = q.g[STY];
-  });
   m.visible = true;
   this.gun.geometry = vide_;
   this.gun.scale.z = 1;

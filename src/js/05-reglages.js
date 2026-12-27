@@ -14,19 +14,10 @@ const cfg = {
   fps: 0,
   dif: 2,
   out: 0,
-  ral: 1,
-  sty: 0
+  ral: 1
 };
 try {
   Object.assign(cfg, JSON.parse(localStorage.getItem('ldr') || '{}'));
-} catch (e) {}
-// une seule fois : tout le monde repart sur le style cartoon, refait à neuf
-try {
-  if (!localStorage.getItem('ldr-cartoon')) {
-    cfg.sty = 0;
-    localStorage.setItem('ldr-cartoon', '1');
-    localStorage.setItem('ldr', JSON.stringify(cfg));
-  }
 } catch (e) {}
 for (const [id, k, f] of [
   ['sSens', 'sens', v => v.toFixed(2)],

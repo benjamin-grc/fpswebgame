@@ -1,18 +1,14 @@
 /* ---------- vignettes des armes et parade du menu ---------- */
-// photo de profil de chaque arme, prise une fois par style avec l'éclairage du jeu
+// photo de profil de chaque arme, prise une fois avec l'éclairage du jeu
 const vig_ = {},
   vigR = {};
 function vignette(i, at) {
-  const k = STY + '_' + i + signe(at);
+  const k = i + signe(at);
   if (vig_[k]) return vig_[k];
   if (!W[i].mod) return (vig_[k] = poing());
   const g = W[i].mod.clone();
   g.traverse(o => {
-    const q = SG[o.userData.sg];
-    if (q) {
-      o.geometry = q.g[STY];
-      o.material = q.m[STY];
-    } else if (o.userData.mire) o.visible = !(at && at.vis) && voitMire(o, STY);
+    if (o.userData.mire) o.visible = !(at && at.vis);
     o.castShadow = false;
   });
   if (at) {
@@ -24,7 +20,7 @@ function vignette(i, at) {
   return (vig_[k] = photo(g, 448, 208, 1));
 }
 function vigPiece(id) {
-  const k = STY + 'x' + id;
+  const k = 'x' + id;
   if (vig_[k]) return vig_[k];
   const p = PIECES[id],
     g = piece(id);
@@ -43,7 +39,7 @@ function photo(g, L_, H_, profil) {
       r.texture.encoding = T.sRGBEncoding;
       return r;
     })());
-  if (STY === 0) encrer(g, 1);
+  encrer(g);
   const vis = vs.children.map(o => [o, o.visible]);
   rig.visible = false;
   vs.add(g);

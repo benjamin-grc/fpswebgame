@@ -1,15 +1,13 @@
 /* ---------- soldats ---------- */
-const bm = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.88, envMapIntensity: 0.6}), 26),
+const bm = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.88, envMapIntensity: 0.6})),
   SK = C('#c49a78');
-const TG = [
-  ['#5f7385', '#38485a', '#4c5c6b', '#4fb4ff'],
-  ['#8b7a56', '#4d3f30', '#6a5a40', '#ff4d38']
-].map(([u, v, h, a]) => {
-  u = C(u);
-  v = C(v);
-  h = C(h);
-  a = C(a);
-  const K = C('#1c1e1f'),
+// silhouette de secours, visible seulement tant que le vrai modèle n'est pas chargé : [buste, jambe, arme, casque]
+const TG = (() => {
+  const u = C('#8b7a56'),
+    v = C('#4d3f30'),
+    h = C('#6a5a40'),
+    a = C('#ff4d38'),
+    K = C('#1c1e1f'),
     X = 'x';
   const up = new Mk();
   up.add(rb(0.4, 0.5, 0.23, 0.07), X, 0, 0.27, 0, 0, 0, 0, u)
@@ -62,33 +60,45 @@ const TG = [
     .add(cp(0.066, 0.27), X, 0, -0.62, 0.01, 0, 0, 0, u)
     .add(rb(0.115, 0.12, 0.27, 0.035), X, 0, -0.84, -0.045, 0, 0, 0, K);
   return [up.geo(up.m.get(X)), lg.geo(lg.m.get(X)), gn.geo(gn.m.get(X)), he.geo(he.m.get(X))];
-});
-const NM = [
-  ['Morel', 'Fabre', 'Lenoir', 'Garnier', 'Roussel', 'Blanc'],
-  ['Volk', 'Dragan', 'Kessler', 'Orlov', 'Varga', 'Steiner', 'Novak', 'Reiss']
+})();
+const NOMS_BOTS = [
+  'Morel',
+  'Fabre',
+  'Lenoir',
+  'Garnier',
+  'Roussel',
+  'Blanc',
+  'Volk',
+  'Dragan',
+  'Kessler',
+  'Orlov',
+  'Varga',
+  'Steiner',
+  'Novak',
+  'Reiss'
 ];
-const mk = c => {
-  const s = new T.Sprite(
-    new T.SpriteMaterial({
-      depthTest: false,
-      sizeAttenuation: false,
-      toneMapped: false,
-      fog: false,
-      map: tex(32, g => {
-        g.clearRect(0, 0, 32, 32);
-        g.fillStyle = c;
-        g.strokeStyle = 'rgba(0,0,0,.6)';
-        g.lineWidth = 2;
-        g.beginPath();
-        g.moveTo(5, 9);
-        g.lineTo(27, 9);
-        g.lineTo(16, 24);
-        g.closePath();
-        g.fill();
-        g.stroke();
-      })
-    })
-  );
+// repère rouge au-dessus d'un ennemi qu'on vient de toucher
+const mkM = new T.SpriteMaterial({
+  depthTest: false,
+  sizeAttenuation: false,
+  toneMapped: false,
+  fog: false,
+  map: tex(32, g => {
+    g.clearRect(0, 0, 32, 32);
+    g.fillStyle = '#ff5b46';
+    g.strokeStyle = 'rgba(0,0,0,.6)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(5, 9);
+    g.lineTo(27, 9);
+    g.lineTo(16, 24);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  })
+});
+const mk = () => {
+  const s = new T.Sprite(mkM);
   s.scale.setScalar(0.017);
   s.renderOrder = 20;
   return s;
@@ -110,8 +120,7 @@ const BW = [
 ];
 // au loot, les bots s'ignorent souvent entre eux au début : la partie dure et le joueur a le temps de s'équiper
 class Bot {
-  constructor(t, n) {
-    this.team = t;
+  constructor(n) {
     this.name = n;
     this.p = V();
     this.v = V();
@@ -121,7 +130,7 @@ class Bot {
     this.g.rotation.order = 'YXZ';
     this.b = new T.Group();
     this.g.add(this.b);
-    const [u, l, gn, he] = TG[t];
+    const [u, l, gn, he] = TG;
     this.up = new T.Mesh(u, bm);
     this.gun = new T.Mesh(gn, bm);
     this.gun.castShadow = true;
@@ -142,7 +151,7 @@ class Bot {
     });
     this.up.castShadow = true;
     this.b.add(this.up);
-    this.mk = mk(t ? '#ff5b46' : '#5cc0ff');
+    this.mk = mk();
     this.mk.position.y = 2.15;
     this.g.add(this.mk);
     scene.add(this.g);
@@ -160,7 +169,6 @@ class Bot {
     this.hp = 100;
     this.dead = false;
     this.tg = null;
-    this.goal = floor(rnd(3));
     this.th = rnd(0.4);
     this.st = 0;
     this.bu = 0;
@@ -171,9 +179,8 @@ class Bot {
     this.vy = 0;
     this.cr = 0;
     this.ag = 0;
-    this.wp = null;
     this.spot = 0;
-    this.yaw = this.team ? PI : 0;
+    this.yaw = rnd(2 * PI);
     this.ar = 0;
     this.rar = 0;
     this.hel.visible = true;
@@ -182,7 +189,7 @@ class Bot {
     this.fx.x = this.fx.v = this.fz.x = this.fz.v = 0;
     this.ff = null;
     this.gl = null;
-    this.arm(mode === 'loot' ? FIST : mode === 'conquest' ? [0, 5, 4, 0, 6, 8, 7, 5, 0, 3][floor(rnd(10))] : 0);
+    this.arm(jeu && jeu.butin ? FIST : 0);
   }
   arm(i) {
     this.w = i;
@@ -191,7 +198,7 @@ class Bot {
   }
   think() {
     // cible la plus proche visible
-    let bd = BW[this.w].r * (mode !== 'loot' || this.w === FIST ? 1 : tm - lootT < 30 ? 0.22 : 0.6),
+    let bd = BW[this.w].r * (this.w === FIST ? 1 : tm - lootT < 30 ? 0.22 : 0.6),
       bt = null;
     const eye = V(this.p.x, this.p.y + 1.55, this.p.z);
     for (const e of [...bots, me]) {
@@ -200,7 +207,6 @@ class Bot {
       if ((d > 5 && cache(e)) || (e === me && d > discret(this))) continue;
       if (d > (e === me && !bt ? bd * lueur() : bd)) continue;
       if (
-        mode === 'loot' &&
         e !== me &&
         e !== this.tg &&
         !(this.alert > 0 && e === this.by) &&
@@ -224,11 +230,6 @@ class Bot {
       this.ag = 0;
       this.fc = bt ? rnd(0.35, 0.85) : 0;
     }
-    if (mode === 'loot') return;
-    const g = flags
-      .map((f, i) => ({i, s: hypot(this.p.x - f.x, this.p.z - f.z) * (f.own === (this.team ? -1 : 1) ? 2.4 : 1) + rnd(25)}))
-      .sort((a, b) => a.s - b.s)[0].i;
-    if (random() < 0.05 || (flags[this.goal].own === (this.team ? -1 : 1) && random() < 0.12)) this.goal = g;
   }
   up_(dt) {
     if (this.dead) {
@@ -263,7 +264,7 @@ class Bot {
     }
     const t = this.tg,
       B = BW[this.w];
-    let sp_ = 0;
+    let sp_;
     this.blocked = 0;
     if (t && !t.dead) {
       const dx = t.p.x - this.p.x,
@@ -308,37 +309,10 @@ class Bot {
         this.bu--;
         this.fc = this.bu > 0 ? B.c : rnd(...B.p) + d * 0.006;
       }
-    } else if (mode === 'loot') {
-      this.cr = 0;
-      this.pt = 0;
-      sp_ = this.roam(dt);
-      if (sp_) {
-        let a = atan2(-this.dir.x, -this.dir.z) - this.yaw;
-        a = atan2(sin(a), cos(a));
-        this.yaw += a * (1 - exp(-7 * dt));
-      }
     } else {
       this.cr = 0;
       this.pt = 0;
-      const f = flags[this.goal],
-        d = hypot(f.x - this.p.x, f.z - this.p.z);
-      sp_ = 4.7;
-      if (d > 9 || (!this.wp && d > 7)) {
-        this.wp = null;
-        if (!flowDir(this.goal, this.p.x, this.p.z, this.dir)) this.dir.set(f.x - this.p.x, 0, f.z - this.p.z);
-      } else {
-        if (!this.wp || hypot(this.wp.x - this.p.x, this.wp.z - this.p.z) < 1 || (this.wt -= dt) < 0) {
-          this.wp = V(f.x + sr() * 7, 0, f.z + sr() * 7);
-          this.wt = rnd(2, 5);
-          this.ho = rnd(3);
-        }
-        this.ho -= dt;
-        this.dir.set(this.wp.x - this.p.x, 0, this.wp.z - this.p.z);
-        if (this.ho > 0) {
-          sp_ = 0;
-          this.yaw += sin(tm * 0.7 + this.ph) * dt * 0.6;
-        } else sp_ = 2.4;
-      }
+      sp_ = this.roam(dt);
       if (sp_) {
         let a = atan2(-this.dir.x, -this.dir.z) - this.yaw;
         a = atan2(sin(a), cos(a));
@@ -403,7 +377,7 @@ class Bot {
     }
     this.g.position.copy(this.p);
     this.g.rotation.y = this.yaw;
-    this.mk.visible = (mode !== 'loot' && this.team === 0) || this.spot > 0;
+    this.mk.visible = this.spot > 0;
   }
   fire(t, d) {
     const o = V(
@@ -427,45 +401,19 @@ class Bot {
       u.x += sr() * e;
       u.y += sr() * e;
       u.z += sr() * e;
-      bullet(
-        this,
-        o.clone(),
-        u.normalize(),
-        560,
-        B.d * (t === me ? (cfg.real ? 0.72 : 0.46) : mode === 'loot' ? 0.46 : 1) * (1 + 0.09 * this.rar),
-        o,
-        null
-      );
+      bullet(this, o.clone(), u.normalize(), 560, B.d * (t === me && cfg.real ? 0.72 : 0.46) * (1 + 0.09 * this.rar), o, null);
     }
     fire.add(o, 0, 0, 0, 0.05, rnd(0.5, 0.9), 0.3, [1, 0.7, 0.35], 1.3);
     A.far(o, 0, this.w);
   }
 }
-const bots = [];
-for (let i = 0; i < 6; i++) bots.push(new Bot(0, NM[0][i]));
-for (let i = 0; i < 8; i++) bots.push(new Bot(1, NM[1][i]));
+const bots = NOMS_BOTS.map(n => new Bot(n));
 function respawnBot(b) {
-  if (mode === 'loot') {
-    b.off = 1;
-    b.g.visible = false;
-    return;
-  }
   if (b.dummy) {
     b.spawn(b.hx, b.hz);
     b.dummy = 1;
-    return;
+  } else {
+    b.off = 1;
+    b.g.visible = false;
   }
-  const o = b.team ? -1 : 1,
-    own = flags.filter(f => f.own === o && !f.con);
-  const s = own.length && random() < 0.45 ? own[floor(rnd(own.length))] : BASE[b.team];
-  let x = 0,
-    z = 0;
-  for (let i = 0; i < 12; i++) {
-    const a = rnd(6.28),
-      r = rnd(3, 11);
-    x = s.x + cos(a) * r;
-    z = s.z + sin(a) * r;
-    if (!blk[floor(z - N0) * NN + floor(x - N0)]) break;
-  }
-  b.spawn(x, z);
 }

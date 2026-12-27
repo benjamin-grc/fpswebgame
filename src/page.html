@@ -1,5 +1,5 @@
 <title>Ligne de rupture</title>
-<meta name="claude:search" content="Jeu de tir à la première personne en 3D jouable dans le navigateur. Mode principal de type battle royale contre des bots : on arrive sans arme, on fouille les bâtiments, la zone se referme. Aussi : conquête de drapeaux avec murs destructibles et stand de tir. Style cartoon au trait d'encre et aux couleurs sourdes, village de campagne, soldats en tenue de terrain, avec deux autres styles graphiques au choix dans le menu, rond et blocs de pixels.">
+<meta name="claude:search" content="Jeu de tir à la première personne en 3D jouable dans le navigateur. Mode principal de type battle royale contre des bots : on arrive sans arme, on fouille les bâtiments, la zone se referme. Les accessoires d'arme se ramassent et se montent dans un inventaire en grille. Aussi : stand de tir. Style cartoon au trait d'encre et aux couleurs sourdes, village de campagne, soldats en tenue de terrain.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- STYLE -->
 <canvas id="gl"></canvas>
@@ -9,9 +9,7 @@
   <div id="dirs"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><i></i></div>
   <svg id="hit" viewBox="-22 -22 44 44"><path d="M-17 -17L-7 -7M17 -17L7 -7M-17 17L-7 7M17 17L7 7"/></svg>
-  <div id="top"><div class="tk" id="tA"><span></span><small>Alliés</small></div><div id="fls" style="display:flex;gap:6px"></div><div class="tk" id="tB"><span></span><small>Ennemis</small></div></div>
   <div id="lt" hidden><b id="alv"></b><span id="zn"></span></div>
-  <div id="cap" hidden><p></p><div><i></i></div></div>
   <div id="feed"></div><div id="pts"></div><div id="tip"></div>
   <canvas id="map" width="336" height="336"></canvas>
   <div id="ammo"><div class="n"><span id="mg"></span> <small id="rs"></small></div><div id="wn"></div><div id="inv" hidden></div><div id="arb" hidden><i></i></div><div id="hpb"><i></i></div><svg id="pos" class="p0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 0h3v3H7zM6 4h5v5H6zM6 9h2v7H6zM9 9h2v7H9z"/><path d="M8 3h3v3H8zM5 7h5v4H5zM9 10h4v2H9zM11 12h2v4h-2zM3 11h4v2H3zM3 13h2v3H3z"/><path d="M0 9h3v3H0zM4 10h6v3H4zM10 11h6v2h-6z"/></svg></div>
@@ -39,10 +37,9 @@
 <div id="menu"><div class="in">
   <h1 id="ttl">Ligne de rupture</h1>
   <p id="sub">Vous arrivez les mains vides, et la zone se referme. Fouillez les maisons, armez-vous et survivez aux quatorze autres.</p>
-  <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="play" disabled>Chargement…</button><button id="conq">Conquête</button><button id="range">Stand de tir</button></div>
+  <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="play" disabled>Chargement…</button><button id="range">Stand de tir</button></div>
   <div class="car">
     <div class="ck seg" id="maps"><span>Carte</span><label><input type="radio" name="map" value="0"><b>Village</b></label><label><input type="radio" name="map" value="1"><b>Centre-ville</b></label></div>
-    <div class="ck seg" id="stys"><span>Style</span><label><input type="radio" name="sty" value="0"><b>Cartoon</b></label><label><input type="radio" name="sty" value="1"><b>Rond</b></label><label><input type="radio" name="sty" value="2"><b>Blocs</b></label></div>
   </div>
   <div id="pads" class="car" hidden>
     <p id="padn"></p>

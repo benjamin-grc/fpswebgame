@@ -280,7 +280,7 @@ function parallaxe(dt, w, v, ad, ix, iy, rl) {
   if (ad < 0.05) oeil.x.x = oeil.y.x = oeil.x.v = oeil.y.v = 0;
 }
 // le départ du coup chasse l'arme de l'axe de l'œil
-function parKick(w) {
+function parKick() {
   const r = RL[me.wi] || RL[2],
     q = TIR.paral * (cfg.real ? 1 : 0.5) * min(1.6, 0.35 + r.rk * 0.5);
   oeil.y.v += rnd(0.07, 0.11) * q;
@@ -295,6 +295,6 @@ function magText() {
   const w = w_(),
     a = me.am[me.wi],
     q = a.m / w.mag,
-    m = mode === 'range' ? '' : a.r ? `, ${Math.ceil(a.r / w.mag)} en réserve` : ', plus de réserve';
+    m = jeu.stand ? '' : a.r ? `, ${Math.ceil(a.r / w.mag)} en réserve` : ', plus de réserve';
   return `Chargeur ${q >= 0.97 ? 'plein' : q > 0.7 ? 'presque plein' : q > 0.5 ? 'à plus de la moitié' : q > 0.25 ? 'à moins de la moitié' : a.m ? 'presque vide' : 'vide'}${m}`;
 }

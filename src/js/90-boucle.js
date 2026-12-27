@@ -12,6 +12,13 @@ function size() {
 addEventListener('resize', size);
 size();
 // trois niveaux : résolution, ombres, densité de la végétation
+// densité du blé, de l'herbe (touffes au m²) et des fleurs selon la qualité
+function herbe() {
+  const q = cfg.q;
+  MC.pb.densite = [3.5, 8, 8][q];
+  MC.pg.densite = [1.5, 3.5, 5.6][q];
+  for (const f of MC.fl) f.count = [54, 126, 189][q];
+}
 function quality() {
   const q = cfg.q;
   ren.setPixelRatio(min(devicePixelRatio || 1, [0.8, 1.25, 2][q]));
@@ -64,17 +71,7 @@ function step(dt) {
   }
   sacTick(dt);
   if (!pr_) for (const b of bots) if (!b.off) b.up_(dt);
-  if (state === 'play' && mode === 'loot') upLoot(dt);
-  else if (state === 'play') upFlags(dt);
-  else
-    for (const f of flags) {
-      const p = f.cl.geometry.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const x = f.b0[i * 3] + 1.2;
-        p.setXYZ(i, x + 0.05, f.b0[i * 3 + 1] - x * x * 0.03, sin(x * 2.6 - tm * 5.5) * 0.13 * x);
-      }
-      p.needsUpdate = true;
-    }
+  if (state === 'play' && jeu.butin) upLoot(dt);
   if ((smT -= dt) < 0) {
     smT = 0.16;
     for (const s of smokes)
@@ -133,6 +130,7 @@ function draw() {
   else sun.target.position.set(x, 0, z);
   sun.position.copy(sun.target.position).addScaledVector(SUN, 130);
   sky.position.copy(c);
+  trierDecor();
   drawWorld();
   if (state === 'play' || state === 'pause') {
     ren.clearDepth();
@@ -175,11 +173,9 @@ function loop(t) {
   }
 }
 bots.forEach((b, i) => {
-  const s = SITES[1];
-  b.spawn(s.x + cos(i * 1.7) * (5 + (i % 3) * 3), s.z + sin(i * 1.7) * (5 + (i % 3) * 3));
+  b.spawn(cos(i * 1.7) * (5 + (i % 3) * 3), sin(i * 1.7) * (5 + (i % 3) * 3));
   b.think = () => {};
 });
-for (const b of bots) b.mk0 = b.mk.material;
 $('play').disabled = false;
 $('play').textContent = 'Dernier debout';
 const go = m => {
@@ -187,14 +183,12 @@ const go = m => {
   start(m);
 };
 $('play').onclick = () => go('loot');
-$('conq').onclick = () => go('conquest');
 $('range').onclick = () => go('range');
 $('res').onclick = () => {
   A.init();
   resume();
 };
 window.__g = {
-  setStyle,
   vignette,
   oeil,
   PIECES,
@@ -223,9 +217,6 @@ window.__g = {
   discret,
   get bx() {
     return bx;
-  },
-  get STY() {
-    return STY;
   },
   ren,
   scene,
@@ -277,7 +268,6 @@ window.__g = {
   addW,
   me,
   bots,
-  flags,
   inp,
   key,
   cam,
@@ -289,7 +279,6 @@ window.__g = {
   go,
   explode,
   bul,
-  tk,
   get state() {
     return state;
   },
@@ -308,8 +297,6 @@ document.fonts &&
     () => {},
     () => {}
   );
-montre();
-$('vig').style.opacity = [1, 0.45, 0.2][STY];
 useMap(cfg.map ? MB : MC);
 nav();
 quality();
@@ -325,16 +312,6 @@ for (const e of document.querySelectorAll('input[name=map]')) {
       useMap(cfg.map ? MB : MC);
       nav();
     }
-  };
-}
-for (const e of document.querySelectorAll('input[name=sty]')) {
-  e.checked = +e.value === STY;
-  e.onchange = () => {
-    cfg.sty = +e.value;
-    try {
-      localStorage.setItem('ldr', JSON.stringify(cfg));
-    } catch (_) {}
-    setStyle(cfg.sty);
   };
 }
 for (const e of document.querySelectorAll('input[name=out]')) {
@@ -354,5 +331,4 @@ $('essai').onclick = () => {
 document.addEventListener('visibilitychange', () => {
   if (A.c && A.c.state !== 'closed') document.hidden ? A.c.suspend() : A.c.resume();
 });
-flags.forEach(f => (f.g.visible = false));
 requestAnimationFrame(loop);

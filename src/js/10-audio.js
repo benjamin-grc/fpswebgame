@@ -112,8 +112,8 @@ const A = {
         const f = c.createConvolver(),
           b = c.createConvolver();
         f.normalize = b.normalize = false;
-        f.buffer = this.ir(n, 1);
-        b.buffer = this.ir(n, 2);
+        f.buffer = this.ir(n);
+        b.buffer = this.ir(n);
         const g = G(n === 'dehors' ? 1 : 0),
           h = G(0.85);
         this.rev.connect(g);
@@ -132,7 +132,7 @@ const A = {
     }
   },
   /* réponse d'un lieu */
-  ir(n, seed) {
+  ir(n) {
     const c = this.c,
       r = c.sampleRate,
       L = {piece: 0.55, tunnel: 2.6, dehors: 2.4}[n],

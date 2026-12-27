@@ -7,15 +7,7 @@ const _qa = new T.Quaternion(),
   _vc = V(),
   _vd = V(),
   _ve = V();
-const VT = [
-  ['#f2b53a', '#4a6fa5'],
-  ['#3f8ff0', '#38404f'],
-  ['#f07a34', '#5a4a3c'],
-  ['#46b866', '#6b5a44'],
-  ['#e84f45', '#3d4660'],
-  ['#9a63e0', '#4a4458']
-];
-// tenues du style cartoon, plus sourdes
+// chemise et pantalon de chaque soldat, puis couleur de peau
 const VTC = [
     ['#8d7a4e', '#4c5868'],
     ['#566b7e', '#3f4754'],
@@ -35,15 +27,14 @@ const VTC = [
 // peau et cheveux gardent leur teinte ; chemise et pantalon prennent celles de la variante
 const GV = [];
 function habit(g, i) {
-  i %= VT.length;
+  i %= VTC.length;
   if (GV[i]) return GV[i];
   const q = g.clone(),
     c = g.attributes.color,
     o = new Float32Array(c.count * 3),
     A_ = C(VTC[i][0]),
     B_ = C(VTC[i][1]),
-    k = new T.Color(),
-    d = (c.array instanceof Uint8Array && c.getX(0) > 1) || c.getX(1) > 1 ? 255 : 1;
+    k = new T.Color();
   for (let j = 0; j < c.count; j++) {
     let r_ = c.array[j * c.itemSize],
       g_ = c.array[j * c.itemSize + 1],
@@ -126,7 +117,7 @@ Bot.prototype.dress = function (i) {
     if (o.isBone) B[o.name] = o;
     if (o.isSkinnedMesh) {
       o.geometry = habit(o.geometry, i);
-      o.material = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.85, envMapIntensity: 0.5}), 16);
+      o.material = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.85, envMapIntensity: 0.5}));
       o.castShadow = o.receiveShadow = true;
       o.frustumCulled = false;
     }
@@ -281,7 +272,6 @@ Bot.prototype.anim = function (dt, s, pt) {
   rotW(B.Head, _ve.set(-sin(this.yaw), 0, -cos(this.yaw)).clone(), -wb * 0.26 + sin(tm * 1.7 + this.hz0) * 0.05);
   if (abs(this.fz.x) > 0.01) rotW(B.Torso, _ve.set(-sin(this.yaw), 0, -cos(this.yaw)).clone(), -this.fz.x * 0.5);
   if (abs(this.tw.x) > 0.01) rotW(B.Torso, _ve.set(0, 1, 0).clone(), this.tw.x * 0.7);
-  this.mollesse(dt);
   const ar = this.gun.visible;
   if (!ar) return;
   const aim = this.tg || this.dummy ? 1 : 0,

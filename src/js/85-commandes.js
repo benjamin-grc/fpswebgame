@@ -87,9 +87,9 @@ function press(c) {
     A.click(2600, 0.3, 0.02);
     hud();
   }
-  if (/^Digit\d$/.test(c) && (mode !== 'loot' || (+c[5] < 4 && +c[5] > 0))) sel((+c[5] + 9) % 10);
+  if (/^Digit\d$/.test(c) && (!jeu.butin || (+c[5] < 4 && +c[5] > 0))) sel((+c[5] + 9) % 10);
   if (c === 'swap') cycle(1);
-  if (mode === 'loot') {
+  if (jeu.butin) {
     if (c === 'KeyE') grab();
     if (c === 'KeyF') heal();
   }

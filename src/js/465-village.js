@@ -71,23 +71,36 @@ const VR = [
   [[63, -5], [68, 27], [66.7, 110], 1.7],
   [[-50, -6.7], [-75, -9], [-112, 2], 1.7]
 ];
-const vroad = (x, z) => {
+// segments préparés d'avance : départ, direction, inverse du carré de la longueur, demi-largeur
+const VSEG = new Float64Array(
+  VR.flatMap(r =>
+    r.slice(0, -2).flatMap(([a, b], i) => {
+      const dx = r[i + 1][0] - a,
+        dz = r[i + 1][1] - b;
+      return [a, b, dx, dz, 1 / (dx * dx + dz * dz), r[r.length - 1]];
+    })
+  )
+);
+// distance au bord de la route la plus proche, négative sur la route
+function vroad(x, z) {
   let d = 99;
-  for (const r of VR) {
-    const w = r[r.length - 1];
-    for (let i = 0; i < r.length - 2; i++) {
-      const [a, b] = r[i],
-        [c, e] = r[i + 1],
-        dx = c - a,
-        dz = e - b,
-        t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz), 0, 1);
-      d = min(d, hypot(x - a - dx * t, z - b - dz * t) - w);
-    }
+  for (let i = 0; i < VSEG.length; i += 6) {
+    const px = x - VSEG[i],
+      pz = z - VSEG[i + 1],
+      dx = VSEG[i + 2],
+      dz = VSEG[i + 3];
+    let t = (px * dx + pz * dz) * VSEG[i + 4];
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const u = px - dx * t,
+      w = pz - dz * t,
+      q = sqrt(u * u + w * w) - VSEG[i + 5];
+    if (q < d) d = q;
   }
   return d;
-};
+}
 useMap(MC);
 WG = MC.g;
+graine(1506930636);
 {
   const G = MC.g,
     vis = {},
@@ -630,8 +643,7 @@ WG = MC.g;
         cz = z + (d[1] + along[1]) * (I - 0.55);
       box('wood', cx, yb + 2.4 - 0.1, cz, 1.12, 0.2, 1.12, '#86643f', {hard: 1});
     }
-    const e = nf % 4,
-      yt = y0 + nf * 2.4;
+    const yt = y0 + nf * 2.4;
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++) {
         const w = (I * 2) / 3,
@@ -643,15 +655,8 @@ WG = MC.g;
             [1, 0],
             [0, 1],
             [-1, 0]
-          ][sd],
-          al = [
-            [1, 0],
-            [0, 1],
-            [-1, 0],
-            [0, -1]
           ][sd];
-        const pos = px * dd[0] + pz * dd[1],
-          q = px * al[0] + pz * al[1];
+        const pos = px * dd[0] + pz * dd[1];
         if (pos > 0.5) continue;
         box('wood', x + px, yt - 0.1, z + pz, w, 0.2, w, '#86643f', {hard: 1});
       }
@@ -670,8 +675,8 @@ WG = MC.g;
   maison(44.7, 9.3, 6, 4, 2, {front: 2, ph: 1, m: 'mur', col: '#ffdf8c'});
   maison(28, 19.5, 5, 4, 1, {front: 2});
   maison(-12.5, -45.6, 5, 4, 1, {front: 1, m: 'mur', col: '#c3dcf2'});
-  const gd = maison(24.5, -14.5, 5, 6, 2, {front: 0, m: 'mur', sobre: 1, col: '#fdf3dd', vol: '#2f6fc4', roof: '#5d7fa8', tile: '#8f8a80'});
-  const ds = maison(15.5, 8.2, 6, 4, 1, {front: 2, m: 'mur', sobre: 1, col: '#f4fbf2', vol: '#35b07a', tile: '#b9b4a6', ph: 1});
+  maison(24.5, -14.5, 5, 6, 2, {front: 0, m: 'mur', sobre: 1, col: '#fdf3dd', vol: '#2f6fc4', roof: '#5d7fa8', tile: '#8f8a80'});
+  maison(15.5, 8.2, 6, 4, 1, {front: 2, m: 'mur', sobre: 1, col: '#f4fbf2', vol: '#35b07a', tile: '#b9b4a6', ph: 1});
   function panneau(t, bg, x, y, z, w, yaw, croix) {
     const m = new T.Mesh(
       new T.PlaneGeometry(w, w / 6),
@@ -741,7 +746,7 @@ WG = MC.g;
       for (let k = 0; k < (s < 0 ? 3 : 4); k++) {
         box('pierre', -10 + s * 4.35, 1.6, -26.4 + k * 4.2, 0.7, 3.2, 0.8, '#bfae8c');
       }
-    const t = tour(-10, -32, 12.2);
+    tour(-10, -32, 12.2);
     const W = [
       [0, -1],
       [1, 0],
@@ -803,7 +808,7 @@ WG = MC.g;
     const mx = -70,
       mz = -65,
       y = 5.35;
-    const t = tour(mx, mz, 7.2, {y});
+    tour(mx, mz, 7.2, {y});
     const n = 10,
       r = 3.75;
     for (let i = 0; i < n; i++) {
@@ -931,7 +936,7 @@ WG = MC.g;
   }
   /* garage */
   {
-    const b = maison(76, -17, 8, 5, 1, {
+    maison(76, -17, 8, 5, 1, {
       front: 0,
       m: 'mur',
       col: '#e9f1f4',
@@ -1032,9 +1037,7 @@ WG = MC.g;
           const w = (c - a + 3) / nx,
             l = (e - b + 3) / nz,
             x = a - 1.5 + w * (i + 0.5),
-            z = b - 1.5 + l * (j + 0.5),
-            cx = clamp(x, a + 0.1, c - 0.1),
-            cz = clamp(z, b + 0.1, e - 0.1);
+            z = b - 1.5 + l * (j + 0.5);
           if (
             min(
               ...[
@@ -1161,11 +1164,11 @@ WG = MC.g;
     deco('stone', 4.6, 3.4, -24, 0.6, 1.4, 0.6, '#cfc6b2');
     FP.push([3, -26, 6, -22]);
   }
-  for (const [x, z, n] of [
-    [-29, 14.8, 0],
-    [20, -27, 1],
-    [36.5, 26.5, 2],
-    [-6, 28, 3]
+  for (const [x, z] of [
+    [-29, 14.8],
+    [20, -27],
+    [36.5, 26.5],
+    [-6, 28]
   ]) {
     for (let i = 0; i < 4; i++) {
       deco('paille', x, 0.05, z + i * 1.05, 5, 0.2, 0.55, '#5b4028');
@@ -1239,13 +1242,13 @@ WG = MC.g;
       cG2 = C('#9cc455'),
       cD = C('#e0b478'),
       cS = C('#d9a540'),
-      cM = C('#c9a468'),
-      cP = C('#dcc9a4');
+      cM = C('#c9a468');
+    MC.B = new Float32Array(p.count); // où pousse le blé, au mètre ; sert aussi au champ
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i),
         z = p.getZ(i);
       p.setY(i, MC.G[i]);
-      const w = ble(x, z);
+      const w = (MC.B[i] = ble(x, z));
       k.copy(cG).lerp(cG2, smooth(0.3, 0.7, vn(x * 0.07, z * 0.07)));
       k.lerp(cS, w);
       if (MC.lac(x, z) < 1.02) k.copy(cM);
@@ -1265,7 +1268,8 @@ WG = MC.g;
       }
       if (!h) o.push(ix[i], ix[i + 1], ix[i + 2]);
     }
-    g.setIndex(o); // carte de distances : route, place, lac, blé
+    g.setIndex(o);
+    // carte de distances : route, place, lac, blé
     const n2 = 480,
       d = new Uint8Array(n2 * n2 * 4),
       e8 = (v, a, b) => Math.round(clamp((v - a) / (b - a), 0, 1) * 255);
@@ -1283,9 +1287,12 @@ WG = MC.g;
     st_.magFilter = st_.minFilter = T.LinearFilter;
     st_.needsUpdate = true;
     MC.sm = {value: st_};
-    const m = new T.Mesh(g, mat({vertexColors: true, sol: MC.sm}, 'sol'));
-    m.receiveShadow = true;
-    G.add(m);
+    const ms = mat({vertexColors: true, sol: MC.sm}, 'sol');
+    for (const c of decoupe(g, 42)) {
+      const m = new T.Mesh(c, ms);
+      m.receiveShadow = true;
+      G.add(m);
+    }
     // galets au bord des chemins
     for (let i = 0; i < 2600; i++) {
       const x = hz_(i, 1) * 200 - 100,
@@ -1307,110 +1314,21 @@ WG = MC.g;
     // 1 dans le champ, 0 ailleurs
     let m = smooth(1, 1.07, hypot((x - 8) / 61, (z + 2) / 45) + (vn(x * 0.06 + 2, z * 0.06) - 0.5) * 0.14);
     if (!m) return 0;
-    m *= smooth(0.9, 2.2, vroad(x, z));
     m *= smooth(0, 2, max(30 - x, x - 93, -89 - z, z + 41));
     m *= smooth(0, 2, max(59 - x, x - 94, -31 - z, z - 13));
     m *= smooth(19, 22, hypot(x + 70, z + 65));
     m *= smooth(1.16, 1.24, MC.lac(x, z));
     m *= smooth(0, 3, max(43 - x, 52 - z) + (vn(x * 0.1, z * 0.1) - 0.5) * 8);
     m *= smooth(0, 1.5, max(-47 - x, x + 27, 38 - z, z - 65));
+    if (!m) return 0;
     for (const [a, b, c, d] of FP) if (x > a - 1 && x < c + 1 && z > b - 1 && z < d + 1) return 0;
     const e = max(abs(x), abs(z));
     if (e > 106) m *= smooth(0.44, 0.47, lerp(0.6, vn(x * 0.031 + 7, z * 0.031 + 2), smooth(106, 114, e)));
-    return m;
+    return m && m * smooth(0.9, 2.2, vroad(x, z));
   }
-  /* arbres à feuillage découpé */
+  /* arbres : leur place et leur tronc ; le feuillage est dans 466-arbres.js */
+  graine(1669514186);
   {
-    const lt = tex(256, (g, n) => {
-      g.clearRect(0, 0, n, n);
-      for (let i = 0; i < 150; i++) {
-        const a = R() * 6.28,
-          r = sqrt(R()) * 104,
-          x = 128 + cos(a) * r,
-          y = 128 + sin(a) * r,
-          s = 8 + R() * 11,
-          t = R() * 6.28;
-        g.save();
-        g.translate(x, y);
-        g.rotate(t);
-        const v = 185 + R() * 60;
-        g.fillStyle = `rgb(${(v * 0.93) | 0},${v | 0},${(v * 0.72) | 0})`;
-        g.beginPath();
-        g.moveTo(-s, 0);
-        g.quadraticCurveTo(0, -s * 0.62, s, 0);
-        g.quadraticCurveTo(0, s * 0.62, -s, 0);
-        g.fill();
-        g.restore();
-      }
-    });
-    const card = (n, f) => {
-      const P = [],
-        N = [],
-        U = [];
-      for (let i = 0; i < n; i++) {
-        const [c, s] = f(i),
-          d = c
-            .clone()
-            .sub(V(0, f.cy, 0))
-            .normalize(),
-          q = new T.Quaternion().setFromEuler(new T.Euler(R() * 6, R() * 6, R() * 6)),
-          a = V(s, 0, 0).applyQuaternion(q),
-          b = V(0, s, 0).applyQuaternion(q);
-        const v = [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, -1],
-          [1, 1],
-          [-1, 1]
-        ];
-        for (const [u, w] of v) {
-          const p = c.clone().addScaledVector(a, u).addScaledVector(b, w);
-          P.push(p.x, p.y, p.z);
-          const nn = d
-            .clone()
-            .multiplyScalar(1.2)
-            .add(V(0, 0.45, 0))
-            .normalize();
-          N.push(nn.x, nn.y, nn.z);
-          U.push((u + 1) / 2, (w + 1) / 2);
-        }
-      }
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-      g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
-      g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
-      return g;
-    };
-    const lm = new T.MeshLambertMaterial({map: lt, alphaTest: 0.42, side: T.DoubleSide});
-    lm.onBeforeCompile = s => {
-      s.uniforms.tt = gU;
-      s.vertexShader =
-        'uniform float tt;\n' +
-        s.vertexShader.replace(
-          '#include <begin_vertex>',
-          'vec3 transformed=position;float w_=sin(tt*1.3+position.x*1.7+position.y+instanceMatrix[3].x)*.045*max(position.y-1.,0.)*.5;transformed.x+=w_;transformed.z+=w_*.6;'
-        );
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <normal_fragment_begin>', 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;')
-        .replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;');
-    };
-    const fo = i => {
-      const a = R() * 6.28,
-        t = R(),
-        r = sqrt(R()) * 2.15 * sin(PI * clamp(t * 0.9 + 0.08, 0, 1)) + 0.2;
-      return [V(cos(a) * r, 2.5 + t * 4.1, sin(a) * r), rr(0.55, 0.95)];
-    };
-    fo.cy = 3.9;
-    const fp = i => {
-      const a = R() * 6.28,
-        t = R(),
-        r = R() * 0.85 * sin(PI * (t * 0.86 + 0.1)) + 0.06;
-      return [V(cos(a) * r, 1.1 + t * 8.2, sin(a) * r), rr(0.4, 0.68)];
-    };
-    fp.cy = 5;
-    const fh = i => [V(rr(-0.7, 0.7), rr(0.15, 0.95), rr(-0.42, 0.42)), rr(0.34, 0.55)];
-    fh.cy = 0.3;
     const tk = (h, a, b) => {
       const g = new Mk().add(new T.CylinderGeometry(a, b, h, 9), 'x', 0, h / 2, 0);
       if (h < 5)
@@ -1429,6 +1347,7 @@ WG = MC.g;
         }
       return g.geo(g.m.get('x'));
     };
+    // deux listes : chênes et arbres ronds, puis peupliers
     const L = [[], []],
       put = (k, x, z, s) => {
         if (
@@ -1476,47 +1395,25 @@ WG = MC.g;
     }
     for (let i = 0; i < 9; i++) put(0, -84 + rr(-8, 34), -82 + rr(-6, 10), rr(0.8, 1.1));
     const bark = mat({color: C('#6b5743')}, 'wood');
-    [
-      [fo, 95, tk(4.4, 0.13, 0.27), ['#6fce48', '#93d64a', '#4fb84e', '#f7b83a']],
-      [fp, 64, tk(7, 0.05, 0.2), ['#4fb050', '#6cc24c', '#3f9f52']]
-    ].forEach(([f, n, tg, cs], k) => {
+    [tk(4.4, 0.13, 0.27), tk(7, 0.05, 0.2)].forEach((g, k) => {
       const l = L[k],
-        a = new T.InstancedMesh(tg, bark, l.length),
-        b = new T.InstancedMesh(card(n, f), lm, l.length);
+        a = new T.InstancedMesh(g, bark, l.length);
       l.forEach(([x, z, s], i) => {
         _o.position.set(x, H(x, z) - 0.1, z);
         _o.rotation.set(0, R() * 6.28, 0);
         _o.scale.set(s, s * rr(0.9, 1.12), s);
         _o.updateMatrix();
         a.setMatrixAt(i, _o.matrix);
-        b.setMatrixAt(i, _o.matrix);
-        b.setColorAt(i, C(pick(cs)).multiplyScalar(rr(0.95, 1.35)));
       });
-      for (const m of [a, b]) {
-        m.castShadow = m.receiveShadow = true;
-        m.frustumCulled = false;
-        if (m === a) {
-          G.add(m);
-          STV.push([m, [1, 0, 0]]);
-        }
-      }
+      a.castShadow = a.receiveShadow = true;
+      a.frustumCulled = false;
+      G.add(a);
     });
-    const hb = new T.InstancedMesh(card(20, fh), lm, haies.length);
-    haies.forEach(([x, z, h], i) => {
-      const y = H(x, z);
-      _o.position.set(x, y - 0.08, z);
-      _o.rotation.set(0, R() * 6.28, 0);
-      _o.scale.set(1, h / 1.15, 1.25);
-      _o.updateMatrix();
-      hb.setMatrixAt(i, _o.matrix);
-      hb.setColorAt(i, C(pick(['#58b84a', '#78c84e', '#48a84c'])).multiplyScalar(rr(1, 1.3)));
-      box('bag', x, y + h * 0.42, z, 1.05, h * 0.84, 1.05, '#000', {ghost: 1, feuille: 1});
-    });
-    hb.castShadow = hb.receiveShadow = true;
-    hb.frustumCulled = false;
+    for (const [x, z, h] of haies) box('bag', x, H(x, z) + h * 0.42, z, 1.05, h * 0.84, 1.05, '#000', {ghost: 1});
     MC.haies = haies;
     MC.tr = L;
   }
+  graine(361009558);
   finish();
   finishBarrels();
   for (const b of blds)
@@ -1540,23 +1437,31 @@ WG = MC.g;
     G.add(im);
   }
   {
+    // galets, fleurs, pots : par paquets de 30 m, avec une ombre seulement s'ils sont assez gros
     const g = new T.SphereGeometry(1, 8, 5),
-      im = new T.InstancedMesh(g, mat({}, 'uni'), BO.length);
-    BO.forEach((a, i) => {
-      a.im = im;
-      a.i = i;
-      poseDeco(a, 1);
-      im.setColorAt(i, a[6]);
-    });
-    im.castShadow = im.receiveShadow = true;
-    im.frustumCulled = false;
-    G.add(im);
-    STG.push([im, [g, g, new T.BoxGeometry(1.7, 1.7, 1.7)]]);
+      m = mat({}, 'uni'),
+      poser = (im, a, i) => {
+        a.im = im;
+        a.i = i;
+        poseDeco(a, 1);
+        im.setColorAt(i, a[6]);
+      };
+    for (const gros of [true, false])
+      for (const im of paquets(
+        BO.filter(a => max(a[3], a[4]) > 0.13 === gros),
+        30,
+        g,
+        m,
+        poser
+      )) {
+        im.castShadow = gros;
+        G.add(im);
+      }
   }
   {
     const im = new T.InstancedMesh(
       carGeo,
-      brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8}), 8),
+      brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8})),
       cars.length
     );
     cars.forEach(([x, y, z, yaw, c], i) => {
@@ -1615,40 +1520,8 @@ WG = MC.g;
       if (l < 0.93 || l > 1.07 || (abs(z - 60) < 2 && x > -58)) continue;
       rs.push([x, z]);
     }
-    const g = new T.BufferGeometry(),
-      P = [],
-      Cc = [];
-    for (let i = 0; i < 5; i++) {
-      const a = i * 1.3,
-        x = cos(a) * 0.16,
-        z = sin(a) * 0.16,
-        h = 1.1 + (i % 3) * 0.3,
-        b = 0.022;
-      P.push(x - b, 0, z, x + b, 0, z, x + cos(a) * 0.16, h, z + sin(a) * 0.12);
-      Cc.push(0.35, 0.42, 0.2, 0.35, 0.42, 0.2, 0.62, 0.66, 0.32);
-    }
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-    g.setAttribute('color', new T.Float32BufferAttribute(Cc, 3));
-    g.computeVertexNormals();
-    const im = new T.InstancedMesh(
-      g,
-      (() => {
-        const m = new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide});
-        m.onBeforeCompile = s => {
-          s.vertexShader = s.vertexShader.replace(
-            '#include <begin_vertex>',
-            'vec3 transformed=position;float dc_=distance(instanceMatrix[3].xz,cm.xz);transformed.y*=mix(.35,1.,smoothstep(.8,2.4,dc_));transformed.xz*=smoothstep(.5,2.,dc_);'
-          );
-          s.vertexShader = 'uniform vec3 cm;\n' + s.vertexShader;
-          s.uniforms.cm = MC.U.cm;
-          s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;');
-        };
-        m.customProgramCacheKey = () => 'roseau' + STY;
-        return m;
-      })(),
-      rs.length
-    );
-    {
+    // une touffe : quatre tiges, trois épis bruns, des feuilles ; de loin, des tiges et des épis à trois pans
+    const touffe = loin => {
       const k = new Mk(),
         v = C('#5fae4a'),
         v2 = C('#8fce5a'),
@@ -1659,20 +1532,22 @@ WG = MC.g;
           z = sin(a) * 0.17,
           h = 1.05 + (i % 3) * 0.27,
           t = 0.07 * (i % 2 ? 1 : -1);
-        k.add(new T.CylinderGeometry(0.009, 0.016, h, 4, 1, true), 'x', x, h / 2, z, t, 0, t, v);
+        k.add(new T.CylinderGeometry(0.009, 0.016, h, loin ? 3 : 4, 1, true), 'x', x, h / 2, z, t, 0, t, v);
         if (i < 3)
           k.add(
-            new T.LatheGeometry(
-              [
-                [0, -0.108],
-                [0.026, -0.094],
-                [0.034, -0.06],
-                [0.034, 0.06],
-                [0.026, 0.094],
-                [0, 0.108]
-              ].map(q => new T.Vector2(...q)),
-              7
-            ),
+            loin
+              ? new T.CylinderGeometry(0.03, 0.03, 0.2, 3, 1, true)
+              : new T.LatheGeometry(
+                  [
+                    [0, -0.108],
+                    [0.026, -0.094],
+                    [0.034, -0.06],
+                    [0.034, 0.06],
+                    [0.026, 0.094],
+                    [0, 0.108]
+                  ].map(q => new T.Vector2(...q)),
+                  7
+                ),
             'x',
             x - sin(t) * h * 0.5,
             h + 0.04,
@@ -1686,20 +1561,37 @@ WG = MC.g;
         lf.scale(1, 1, 0.25);
         k.add(lf, 'x', x + cos(a) * 0.14, 0.42, z + sin(a) * 0.14, sin(a) * 0.3, a, -cos(a) * 0.3, v2);
       }
-      const g2 = k.geo(k.m.get('x'));
-      STG.push([im, [g2, g2, g]]);
-    }
-    rs.forEach(([x, z], i) => {
-      _o.position.set(x, H(x, z), z);
-      _o.rotation.set(0, R() * 6, 0);
-      _o.scale.setScalar(rr(0.8, 1.4));
-      _o.updateMatrix();
-      im.setMatrixAt(i, _o.matrix);
-    });
-    im.frustumCulled = false;
-    G.add(im);
+      return k.geo(k.m.get('x'));
+    };
+    const mr = (() => {
+      const m = new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide});
+      m.onBeforeCompile = s => {
+        s.vertexShader = s.vertexShader.replace(
+          '#include <begin_vertex>',
+          'vec3 transformed=position;float dc_=distance(instanceMatrix[3].xz,cm.xz);transformed.y*=mix(.35,1.,smoothstep(.8,2.4,dc_));transformed.xz*=smoothstep(.5,2.,dc_);'
+        );
+        s.vertexShader = 'uniform vec3 cm;\n' + s.vertexShader;
+        s.uniforms.cm = MC.U.cm;
+        s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;');
+      };
+      m.customProgramCacheKey = () => 'roseau';
+      return m;
+    })();
+    new Lot(
+      MC,
+      mr,
+      [
+        {geo: touffe(false), max: 32, ombre: false},
+        {geo: touffe(true), ombre: false}
+      ],
+      rs.map(([x, z]) => {
+        const s = rr(0.8, 1.4);
+        return [x, H(x, z), z, s, s, s, R() * 6];
+      })
+    );
   }
   /* champ : tiges autour de la caméra, nappe au loin */
+  graine(8612250);
   {
     const N = MC.N,
       D = new Float32Array(N * N * 4);
@@ -1708,7 +1600,7 @@ WG = MC.g;
         const x = i + MC.O,
           z = j + MC.O,
           o = (j * N + i) * 4,
-          w = ble(x, z);
+          w = MC.B[j * N + i];
         D[o] = w;
         D[o + 1] = MC.G[j * N + i];
         let g = w > 0 || vroad(x, z) < 0.5 || MC.lac(x, z) < 1.03 || MC.dep(x, z) > 0 ? 0 : smooth(0.25, 0.55, vn(x * 0.13 + 5, z * 0.13));
@@ -1737,20 +1629,12 @@ WG = MC.g;
         let s = 77;
         return () => (s = (s * 16807) % 2147483647) / 2147483647;
       },
-      patch = (R_, n, geo, ch, m, amp, R = R0) => {
-        const rr = (a, b) => a + R() * (b - a);
-        const im = new T.InstancedMesh(geo, m, n);
-        for (let i = 0; i < n; i++) {
-          _o.position.set((R() - 0.5) * 2 * R_, 0, (R() - 0.5) * 2 * R_);
-          _o.rotation.set(0, R() * 6.28, 0);
-          const s = rr(0.86, 1.14);
-          _o.scale.set(1, s, 1);
-          _o.updateMatrix();
-          im.setMatrixAt(i, _o.matrix);
-        }
-        im.frustumCulled = false;
-        im.receiveShadow = true;
-        m.customProgramCacheKey = () => 'champ' + ch + STY;
+      // normales verticales : l'herbe prend la lumière du sol
+      debout = P => P.map((_, i) => (i % 3 === 1 ? 1 : 0)),
+      // R_ : portée ; ch : 0 blé, 1 herbe et fleurs ; amp : souplesse au vent ; ou : où se trouve la touffe
+      vegetal = (R_, ch, amp, ou) => {
+        const m = new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide});
+        m.customProgramCacheKey = () => 'champ' + ch + amp;
         m.onBeforeCompile = s => {
           Object.assign(s.uniforms, U);
           s.vertexShader =
@@ -1760,7 +1644,7 @@ WG = MC.g;
               .replace('#include <begin_vertex>', 'vec3 transformed=position;hh_=position.y;')
               .replace(
                 '#include <project_vertex>',
-                `vec4 ip=instanceMatrix*vec4(transformed,1.);vec2 c_=instanceMatrix[3].xz;vec2 ce=c_+floor((cm.xz-c_)/${(R_ * 2).toFixed(1)}+.5)*${(R_ * 2).toFixed(1)};vec4 q_=bl_(ce);float k_=${ch === 0 ? 'step(.5,q_.r)' : 'q_.b*step(q_.r,.02)'};float d_=distance(ce,cm.xz);k_*=1.-smoothstep(${(R_ * 0.8).toFixed(1)},${(R_ * 0.98).toFixed(1)},d_)${ch === 0 ? '*.35' : ''};
+                `vec4 ip=instanceMatrix*vec4(transformed,1.);vec2 c_=instanceMatrix[3].xz;vec2 ce=${ou};vec4 q_=bl_(ce);float k_=${ch === 0 ? 'step(.5,q_.r)' : 'q_.b*step(q_.r,.02)'};float d_=distance(ce,cm.xz);k_*=1.-smoothstep(${(R_ * 0.8).toFixed(1)},${(R_ * 0.98).toFixed(1)},d_)${ch === 0 ? '*.35' : ''};
    ip.xz=c_+(ip.xz-c_)*smoothstep(.15,1.5,d_);k_*=smoothstep(.1,.8,d_)*.5+.5;vec3 wp=vec3(ip.xyz);wp.xz+=ce-c_;wp.y=q_.g+ip.y*k_;float b_=wi_(ce)*${amp}+sin(tt*2.3+ce.x*1.3+ce.y*.7)*${(amp * 0.18).toFixed(3)};wp.xz+=vec2(.85,.5)*b_*pow(max(ip.y,0.),1.6);for(int i=0;i<8;i++){vec2 e=wp.xz-ps[i].xz;float l=length(e);if(abs(ps[i].y-q_.g)<1.5&&l<.8)wp.xz+=e/max(l,.05)*(.8-l)*min(ip.y,1.)*.9;}if(k_<.02)wp=vec3(0.,-999.,0.);
    vec4 mvPosition=viewMatrix*vec4(wp,1.);gl_Position=projectionMatrix*mvPosition;`
               )
@@ -1776,152 +1660,77 @@ WG = MC.g;
               .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.5+.6*smoothstep(0.,.9,hh_);')
               .replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;');
         };
-        G.add(im);
-        return im;
-      };
+        return m;
+      },
+      // y a-t-il du blé (0) ou de l'herbe (2) dans ce carré ? si oui, à quelle hauteur
+      pousse = c => (X, Z, cote) => {
+        let y = 0,
+          n = 0;
+        for (let j = floor(Z) - 1; j <= Z + cote + 1; j++)
+          for (let i = floor(X) - 1; i <= X + cote + 1; i++) {
+            const u = i - MC.O,
+              w = j - MC.O;
+            if (u < 0 || w < 0 || u >= N || w >= N || !D[(w * N + u) * 4 + c]) continue;
+            y += D[(w * N + u) * 4 + 1];
+            n++;
+          }
+        return n ? y / n : null;
+      },
+      TUILE = 'c_+modelMatrix[3].xz';
+    // blé : quatre tiges en croix, un épi dodu au bout de chacune
     const P = [],
       K = [],
-      q = (a, b, c, d, k) => {
-        P.push(...a, ...b, ...c, ...a, ...c, ...d);
-        for (let i = 0; i < 6; i++) K.push(...k);
-      };
+      paille = [0.8, 0.55, 0.13],
+      epi = [1, 0.7, 0.16];
     for (let s = 0; s < 4; s++) {
-      const a = s * 1.9 + 0.4,
-        x = cos(a) * 0.11,
-        z = sin(a) * 0.11,
-        h = 0.92 + 0.14 * (s % 3),
-        t = a * 1.7,
-        w = 0.0055,
-        ux = cos(t),
-        uz = sin(t),
-        lx = x + cos(a) * 0.06,
-        lz = z + sin(a) * 0.06;
-      q(
-        [x - ux * w, 0, z - uz * w],
-        [x + ux * w, 0, z + uz * w],
-        [lx + ux * w, h, lz + uz * w],
-        [lx - ux * w, h, lz - uz * w],
-        [0.78, 0.55, 0.1]
-      );
-      const e = 0.021;
-      for (const r of [0, 1.57]) {
-        const vx = cos(t + r) * e,
-          vz = sin(t + r) * e,
+      const a = s * 1.75 + 0.4,
+        x = cos(a) * 0.13,
+        z = sin(a) * 0.13,
+        h = 0.86 + 0.13 * (s % 3);
+      for (const r of [0, PI / 2]) {
+        const ux = cos(a * 1.7 + r),
+          uz = sin(a * 1.7 + r),
           m = h + 0.09,
-          o = [lx + cos(a) * 0.015, lz + sin(a) * 0.015];
-        q(
-          [lx, h - 0.03, lz],
-          [o[0] + vx, m - 0.02, o[1] + vz],
-          [o[0] + cos(a) * 0.03, h + 0.23, o[1] + sin(a) * 0.03],
-          [o[0] - vx, m - 0.02, o[1] - vz],
-          [1, 0.68, 0.12]
-        );
-      }
-      q(
-        [x, 0.28, z],
-        [x + ux * 0.1, 0.5, z + uz * 0.1],
-        [x + ux * 0.2, 0.36, z + uz * 0.2],
-        [x + ux * 0.1, 0.46, z + uz * 0.1],
-        [0.38, 0.33, 0.11]
-      );
-    }
-    const bg = new T.BufferGeometry();
-    bg.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-    bg.setAttribute(
-      'normal',
-      new T.Float32BufferAttribute(
-        P.map((_, i) => (i % 3 === 1 ? 1 : 0)),
-        3
-      )
-    );
-    bg.setAttribute('color', new T.Float32BufferAttribute(K, 3));
-    MC.pb = patch(23, 17000, bg, 0, new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide}), 0.22);
-    // le même blé en épis dodus, puis en plaquettes carrées
-    {
-      const autre = (w, e, eh, sq, c1, c2) => {
-        const P = [],
-          K = [],
-          q = (x, z, ux, uz, y0, y1, a, b, k) => {
-            const v = [
-              [x - ux * a, y0, z - uz * a],
-              [x + ux * a, y0, z + uz * a],
-              [x + ux * b, y1, z + uz * b],
-              [x - ux * b, y1, z - uz * b]
-            ];
+          quad = (v, k) => {
             for (const i of [0, 1, 2, 0, 2, 3]) {
               P.push(...v[i]);
               K.push(...k);
             }
           };
-        for (let s = 0; s < 4; s++) {
-          const a = s * 1.75 + 0.4,
-            x = cos(a) * 0.13,
-            z = sin(a) * 0.13,
-            h = 0.86 + 0.13 * (s % 3),
-            t = sq ? 0 : a * 1.7;
-          for (const r of [0, PI / 2]) {
-            const ux = cos(t + r),
-              uz = sin(t + r);
-            if (!r || sq) q(x, z, ux, uz, 0, h, w, w, c1);
-            if (sq) q(x, z, ux, uz, h - 0.02, h + eh, e, e, c2);
-            else {
-              const m = h + eh * 0.36,
-                v = [
-                  [x, h - 0.05, z],
-                  [x + ux * e, m, z + uz * e],
-                  [x, h + eh, z],
-                  [x - ux * e, m, z - uz * e]
-                ];
-              for (const i of [0, 1, 2, 0, 2, 3]) {
-                P.push(...v[i]);
-                K.push(...c2);
-              }
-            }
-          }
-        }
-        const g = new T.BufferGeometry();
-        g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-        g.setAttribute(
-          'normal',
-          new T.Float32BufferAttribute(
-            P.map((_, i) => (i % 3 === 1 ? 1 : 0)),
-            3
-          )
+        if (!r)
+          quad(
+            [
+              [x - ux * 0.009, 0, z - uz * 0.009],
+              [x + ux * 0.009, 0, z + uz * 0.009],
+              [x + ux * 0.009, h, z + uz * 0.009],
+              [x - ux * 0.009, h, z - uz * 0.009]
+            ],
+            paille
+          );
+        quad(
+          [
+            [x, h - 0.05, z],
+            [x + ux * 0.031, m, z + uz * 0.031],
+            [x, h + 0.25, z],
+            [x - ux * 0.031, m, z - uz * 0.031]
+          ],
+          epi
         );
-        g.setAttribute('color', new T.Float32BufferAttribute(K, 3));
-        return g;
-      };
-      STG.push([
-        MC.pb,
-        [
-          autre(0.009, 0.031, 0.25, 0, [0.8, 0.55, 0.13], [1, 0.7, 0.16]),
-          autre(0.008, 0.029, 0.24, 0, [0.84, 0.6, 0.17], [1, 0.73, 0.22]),
-          autre(0.012, 0.027, 0.2, 1, [0.72, 0.52, 0.12], [1, 0.69, 0.14])
-        ]
-      ]);
+      }
     }
-    const P2 = [],
-      K2 = [];
-    for (let i = 0; i < 7; i++) {
-      const a = i * 0.9,
-        x = cos(a) * 0.12,
-        z = sin(a) * 0.12,
-        h = 0.16 + 0.1 * (i % 3);
-      P2.push(x - sin(a) * 0.012, 0, z + cos(a) * 0.012, x + sin(a) * 0.012, 0, z - cos(a) * 0.012, x + cos(a) * 0.1, h, z + sin(a) * 0.1);
-      const c = i === 6 ? [1, 0.85, 0.35] : [0.34, 0.72, 0.2];
-      K2.push(...c, ...c, ...c.map(v => v * 1.35));
-    }
-    const gg = new T.BufferGeometry();
-    gg.setAttribute('position', new T.Float32BufferAttribute(P2, 3));
-    gg.setAttribute(
-      'normal',
-      new T.Float32BufferAttribute(
-        P2.map((_, i) => (i % 3 === 1 ? 1 : 0)),
-        3
-      )
-    );
-    gg.setAttribute('color', new T.Float32BufferAttribute(K2, 3));
-    MC.pg = patch(20, 13000, gg, 1, new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide}), 0.3);
+    const mBle = vegetal(23, 0, 0.22, TUILE);
+    mBle.color.set('#d8c6a0');
+    MC.pb = new Tapis(MC, {
+      rayon: 23,
+      cote: 11.5,
+      max: 1062,
+      geo: geom(P, debout(P), K),
+      matiere: mBle,
+      alea: R,
+      pousse: pousse(0),
+      haut: 1.2
+    });
+    // herbe : sept brins pliés, plus clairs vers la pointe
     {
       const P = [],
         K = [],
@@ -1930,10 +1739,6 @@ WG = MC.g;
             P.push(...v[i]);
             K.push(...v[i + 4]);
           }
-        },
-        tri = (a, b, c, k) => {
-          P.push(...a, ...b, ...c);
-          K.push(...k, ...k, ...k);
         };
       for (let i = 0; i < 7; i++) {
         const a = i * 0.94,
@@ -1961,23 +1766,18 @@ WG = MC.g;
         P.push(...D, ...Cc, ...E);
         K.push(...k1, ...k1, ...k2);
       }
-      const g = (P, K) => {
-        const g = new T.BufferGeometry();
-        g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-        g.setAttribute(
-          'normal',
-          new T.Float32BufferAttribute(
-            P.map((_, i) => (i % 3 === 1 ? 1 : 0)),
-            3
-          )
-        );
-        g.setAttribute('color', new T.Float32BufferAttribute(K, 3));
-        return g;
-      };
-      {
-        const t = g(P, K);
-        STG.push([MC.pg, [t, t, gg]]);
-      }
+      const mHerbe = vegetal(20, 1, 0.3, TUILE);
+      mHerbe.color.set('#c3b994');
+      MC.pg = new Tapis(MC, {
+        rayon: 20,
+        cote: 10,
+        max: 563,
+        geo: geom(P, debout(P), K),
+        matiere: mHerbe,
+        alea: R,
+        pousse: pousse(2),
+        haut: 0.4
+      });
       // fleurs des champs : tige, cinq pétales, cœur
       const fleur = (c, h, r) => {
         const P = [],
@@ -2009,17 +1809,29 @@ WG = MC.g;
             [1, 0.72, 0.08]
           );
         }
-        return g(P, K);
+        return geom(P, debout(P), K);
       };
       const r0 = R_seed();
+      // quelques fleurs seulement : elles suivent la caméra une par une
+      const mFleur = vegetal(20, 1, 0.25, 'c_+floor((cm.xz-c_)/40.+.5)*40.');
       MC.fl = [
         [[1, 1, 1], 0.2, 0.062],
         [[1, 0.22, 0.25], 0.26, 0.066],
         [[0.62, 0.35, 1], 0.17, 0.05]
-      ].map(([c, h, r]) =>
-        patch(20, 420, fleur(c, h, r), 1, new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide}), 0.25, r0)
-      );
-      for (const f of MC.fl) STV.push([f, [1, 1, 0]]);
+      ].map(([c, h, r]) => {
+        const im = new T.InstancedMesh(fleur(c, h, r), mFleur, 189);
+        for (let i = 0; i < 189; i++) {
+          _o.position.set((r0() - 0.5) * 40, 0, (r0() - 0.5) * 40);
+          _o.rotation.set(0, r0() * 6.28, 0);
+          _o.scale.set(1, 0.86 + r0() * 0.28, 1);
+          _o.updateMatrix();
+          im.setMatrixAt(i, _o.matrix);
+        }
+        im.frustumCulled = false;
+        im.receiveShadow = true;
+        G.add(im);
+        return im;
+      });
     }
     const cg = new T.PlaneGeometry(N - 1, N - 1, 226, 226);
     cg.rotateX(-PI / 2);
@@ -2040,10 +1852,17 @@ WG = MC.g;
           'float dd_=distance(wP.xz,cm.xz);if(mk<.42||dd_<8.5)discard;float g1=texture2D(gr,wP.xz*.9).r,g2=texture2D(gr,wP.xz*.07).r,w_=texture2D(gr,wP.xz*.011+tt*vec2(.021,.013)).r;float rw=.5+.5*sin((wP.x*.95+wP.z*.31)*4.2);diffuseColor.rgb*=(.88+.14*g1)*(.95+.08*g2)*(.94+.08*rw)*(.86+.26*w_);'
         );
     };
-    const cn = new T.Mesh(cg, cmtl);
-    cn.receiveShadow = true;
-    cn.frustumCulled = false;
-    G.add(cn);
+    // seulement là où il y a du blé, par carrés ; la hauteur sert à savoir s'ils sont dans le champ de vision
+    {
+      const p = cg.attributes.position,
+        aBle = i => MC.ble(p.getX(i), p.getZ(i)) || MC.ble(p.getX(i) + 1, p.getZ(i) + 1) || MC.ble(p.getX(i) - 1, p.getZ(i) - 1);
+      for (let i = 0; i < p.count; i++) p.setY(i, MC.base(p.getX(i), p.getZ(i)) + 0.5);
+      for (const c of decoupe(cg, 42, (a, b, c) => aBle(a) || aBle(b) || aBle(c))) {
+        const m = new T.Mesh(c, cmtl);
+        m.receiveShadow = true;
+        G.add(m);
+      }
+    }
   }
   /* carte vue de dessus */
   {
@@ -2097,7 +1916,6 @@ WG = MC.g;
 /* vie de la carte, à chaque image */
 function villageTick(dt) {
   if (cur !== MC) return;
-  MC.U.cm.value.copy(cam.position);
   MC.sails.rotation.z -= dt * 0.42;
   MC.boat.position.y = WATER - 0.12 + sin(tm * 1.1) * 0.035;
   MC.boat.rotation.z = sin(tm * 0.8) * 0.03;

@@ -10,8 +10,9 @@ const MA = {
   hf: null,
   map: null,
   poi: [...SITES, ...FARMS],
-  sun: [-0.62, 0.42, -0.5],
-  fog: [45, 330]
+  sun: [-0.7, 0.38, -0.55],
+  fog: [76.5, 594],
+  brume: '#d8cfbe'
 };
 let cur = MA,
   mapS = null;
@@ -27,23 +28,13 @@ function useMap(m) {
   smokes = m.smokes;
   HF = m.hf;
   if (m.map) mapS = m.map;
+  // fin d'après-midi partout : le soleil bas et la brume changent un peu d'une carte à l'autre
   SUN.set(...m.sun).normalize();
-  scene.fog.near = m.fog[0];
-  scene.fog.far = m.fog[1];
-  const fc = m.fogC || '#cfe3e8',
-    z = m.zen || [0.2, 0.57, 0.9],
-    h = m.hemi || ['#cfe0ff', '#c4a684', 0.8];
-  scene.fog.color.set(fc);
-  sky.material.uniforms.f.value.set(fc);
-  sky.material.uniforms.zn.value.set(...z);
-  sun.color.copy(C(m.sunC || '#ffe0b0'));
-  sun.intensity = m.sunI || 2.45;
-  hemi.color.copy(C(h[0]));
-  hemi.groundColor.copy(C(h[1]));
-  hemi.intensity = h[2];
-  lumiere();
+  [scene.fog.near, scene.fog.far] = m.fog;
+  scene.fog.color.set(m.brume);
+  sky.material.uniforms.f.value.set(m.brume);
 }
-let carGeo = null;
+let carGeo;
 const MB = {
   g: new T.Group(),
   bx: [],
@@ -54,8 +45,9 @@ const MB = {
   hf: null,
   map: null,
   poi: [],
-  sun: [-0.5, 0.86, -0.42],
-  fog: [70, 300]
+  sun: [-0.62, 0.52, -0.52],
+  fog: [119, 540],
+  brume: '#c9cbc8'
 };
 scene.add(MB.g);
 const cityH = (() => {
@@ -106,22 +98,17 @@ const MC = {
   poi: [],
   pk: [],
   tours: [],
-  sun: [-0.66, 0.62, -0.42],
-  fog: [80, 340],
-  fogC: '#cfe6ee',
-  zen: [0.16, 0.56, 0.93],
-  sunC: '#ffe0ae',
-  sunI: 2.5,
-  hemi: ['#cfe0ff', '#d0a884', 0.86]
+  sun: [-0.8, 0.4, -0.45],
+  fog: [136, 612],
+  brume: '#d8cfbe'
 };
 scene.add(MC.g);
 MB.hf = cityH.f;
 useMap(MB);
 WG = MB.g;
+graine(1237182929);
 {
   const G = MB.g,
-    q = V(),
-    mats = {},
     vis = {};
   // éléments seulement visuels, regroupés par matière
   const deco = (m, x, y, z, w, h, d, c, yaw = 0) => (vis[m] || (vis[m] = [])).push([x, y, z, w, h, d, C(c), yaw]);
@@ -253,7 +240,6 @@ WG = MB.g;
       b && b.all.push(s);
     }
   }
-  let nS = 0;
   /* immeuble : tuiles de 2 m, étages de 3 m. front : côté rue (0 = +z, 2 = -z) */
   function immeuble(x, z, nx, nz, F, o = {}) {
     const col = o.col || pick(FAC),
@@ -551,7 +537,6 @@ WG = MB.g;
       for (const v of [-1.05, 1.05]) deco('steel', x + c * u + s * v, y + 0.45, z - s * u + c * v, 0.95, 0.9, 0.35, '#111', yaw);
   }
   /* mobilier urbain */
-  const lampes = [];
   function lampe(x, z, yaw) {
     const y = H(x, z);
     box('steel', x, y + 2.6, z, 0.13, 5.2, 0.13, '#3b4346');
@@ -795,7 +780,7 @@ WG = MB.g;
       else if (t === 'G') station(x0, z0, x1, z1);
       else if (t === 'K') place(x0, z0, x1, z1);
       else if (t === 'm') {
-        immeuble(x, z, nx, min(9, floor(D / 2)), 1, {shop: 9, front: 1 && 0, rack: 1, hall: 1, side: 1, col: '#cfcabd', blind: 1});
+        immeuble(x, z, nx, min(9, floor(D / 2)), 1, {shop: 9, front: 0, rack: 1, hall: 1, side: 1, col: '#cfcabd', blind: 1});
       } else if (t === 'h')
         immeuble(x, z, nx, min(8, floor(D / 2)), r === 2 ? 4 : 3, {
           shop: r === 2 ? 8 : 2,
@@ -834,7 +819,8 @@ WG = MB.g;
       if (cr(z, cityH.SZ)) continue;
       const s = R() < 0.5 ? 1 : -1;
       if (R() < 0.36) car(c + s * (h - (h > 7 ? 1.2 : 1.1)), z, s > 0 ? PI / 2 : -PI / 2);
-      if (R() < 0.4) arbre(c - s * (h + 1), z + 1.5);
+      const vert = R() < 0.4;
+      if (vert) arbre(c - s * (h + 1), z + 1.5);
       else if (R() < 0.4) lampe(c + s * (h + 0.6), z, s > 0 ? PI : 0);
     }
   for (const [c, h] of cityH.SZ)
@@ -943,8 +929,8 @@ WG = MB.g;
     G.add(im);
   }
   {
-    const m = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.38, metalness: 0.25, envMapIntensity: 1}), 8),
-      mb = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.95}), 8);
+    const m = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.38, metalness: 0.25, envMapIntensity: 1})),
+      mb = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.95}));
     for (const [f, mt] of [
       [0, m],
       [1, mb]
@@ -1001,7 +987,6 @@ WG = MB.g;
       m.frustumCulled = false;
       G.add(m);
     }
-    ARB.push([a, b, G]);
   }
   /* carte vue de dessus */
   const cm = (MB.map = document.createElement('canvas'));

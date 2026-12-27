@@ -1,7 +1,9 @@
 const $ = id => document.getElementById(id),
   T = THREE,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-const {sin, cos, abs, min, max, PI, random, floor, sqrt, hypot, exp, atan2, tan} = Math;
+const {sin, cos, abs, min, max, PI, random, floor, sqrt, exp, atan2, tan} = Math;
+// Math.hypot est dix fois plus lent, et on s'en sert des milliers de fois par image
+const hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   lerp = (a, b, t) => a + (b - a) * t,
   ss = t => t * t * (3 - 2 * t),
@@ -14,5 +16,21 @@ const R = () => {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   },
-  R0 = R;
-const C = h => new T.Color(h).convertSRGBToLinear();
+  // chaque carte repart de sa propre graine : en modifier une ne déplace rien dans les autres
+  graine = n => {
+    seed = n;
+  };
+// couleur écrite « #rrggbb » → couleur linéaire ; lire le texte coûte cher, on garde le résultat
+const COUL = new Map();
+const C = h => {
+  if (!COUL.has(h)) COUL.set(h, new T.Color(h).convertSRGBToLinear());
+  return COUL.get(h).clone();
+};
+// géométrie à partir de listes de nombres : positions, normales, couleurs
+function geom(P, N, K) {
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  if (N) g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+  if (K) g.setAttribute('color', new T.Float32BufferAttribute(K, 3));
+  return g;
+}

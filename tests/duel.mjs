@@ -1,5 +1,5 @@
 // joueur simulé : retard de 0,18 s, correction proportionnelle, anticipation du mouvement, tremblement ; cible qui se déplace latéralement
-export const DUEL = `(o)=>{const g=__g,m=g.me,b=g.bots[6],V=THREE.Vector3,D=Math.PI/180,R=(a,c)=>a+Math.random()*(c-a);
+export const DUEL = `(o)=>{const g=__g,m=g.me,b=g.bots[0],V=THREE.Vector3,D=Math.PI/180,R=(a,c)=>a+Math.random()*(c-a);
  for(const q of g.bots)if(q!==b){q.p.set(-90,0,-90);q.hx=-90;q.hz=-90}
  const w=g.W[o.arme],res={tue:0,t:[],tirs:0,touches:0,tete:0};
  for(let k=0;k<o.n;k++){g.inp.fire=g.inp.ads=false;m.wi=o.arme;m.sw=0;m.rel=0;m.hp=100;m.p.set(86,g.H(86,83),83);m.vel.set(0,0,0);m.pitch=0;m.yaw=R(-9,9)*D;m.tp=m.ty=m.rp=m.ry=0;m.am[o.arme]={m:w.mag,r:900};

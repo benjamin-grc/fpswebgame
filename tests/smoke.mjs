@@ -107,7 +107,7 @@ await go('range');
 await run(50, 'g.me.p.z=83');
 await run(70, "g.press('Digit1');g.inp.ads=true");
 const just = await ev(
-  `(()=>{const g=__g,m=g.me,b=g.bots[9];let n=0;for(let i=0;i<8;i++){b.hp=1e4;g.gun.arm=1;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`
+  `(()=>{const g=__g,m=g.me,b=g.bots[3];let n=0;for(let i=0;i<8;i++){b.hp=1e4;g.gun.arm=1;const c=g.cam.position;m.yaw=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));m.pitch=Math.atan2(b.p.y+1.2-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z));const h=b.hp;g.step(1/60);g.inp.fire=true;g.step(1/60);g.inp.fire=false;for(let k=0;k<50;k++)g.step(1/60);if(b.hp<h)n++}return n})()`
 );
 // parallaxe : un coup de souris sépare le cran du guidon, ça se recale tout seul, et le canon pointe toujours au même endroit
 const para = await ev(
@@ -128,8 +128,8 @@ assert.ok(
 );
 await snap('13-acier');
 for (const [n, dy, nm] of [
-  [6, 1.2, 'corps'],
-  [6, 1.66, 'tete']
+  [0, 1.2, 'corps'],
+  [0, 1.66, 'tete']
 ]) {
   await ev(
     `(()=>{const g=__g,m=g.me;${aim};const b=g.bots[${n}];g.runT=b;b.hp=30;b.b.rotation.set(0,0,0);at(b.p.x,b.p.y+${dy},b.p.z);shot(6);g.draw()})()`
@@ -142,10 +142,6 @@ for (const [n, dy, nm] of [
   await snap('14-' + nm + '-c');
   await run(140);
 }
-// conquête : la partie avance
-await go('conquest');
-await run(1800);
-assert.ok(await ev('__g.flags.some(f=>f.own)'), 'aucun drapeau pris');
 // loot : départ sans arme, ramassage, soin, blindage
 await go('loot');
 await run(2);
@@ -304,7 +300,7 @@ assert.equal(await ev('__g.me.am[0].m'), 31);
 // ralentissement près d'une cible, au niveau de difficulté le plus doux
 await ev('__g.TIR=__g.TIRS[0]');
 const slowT = await ev(
-  `(()=>{const m=__g.me,b=__g.bots[6];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`
+  `(()=>{const m=__g.me,b=__g.bots[0];const f=a=>{m.vel.set(0,0,0);m.yaw=Math.atan2(-(b.p.x-m.p.x),-(b.p.z-m.p.z))+a;m.pitch=-.03;const y=m.yaw;pr(1);P.axes[2]=.5;const y1=m.yaw;__g.pads(1/60);P.axes[2]=0;return Math.abs(m.yaw-y1)};return [f(0),f(.6)]})()`
 );
 assert.ok(slowT[0] < slowT[1] * 0.85, 'aide à la visée sans effet ' + slowT);
 await ev('__g.TIR=__g.TIRS[2]');
@@ -387,61 +383,25 @@ assert.ok(
     ral.aucun.reel === 0
 );
 for (const k in ral) assert.equal(ral[k].fin, '0,1,1', 'ralenti bloqué : ' + k);
-// styles graphiques : bascule en direct, bons corps, bons arbres, image différente
+// image du village : ni noire, ni brûlée
 const carte0 = await ev('__g.cfg.map');
 await ev('__g.cfg.map=0');
 await go('loot');
-await run(10);
-const sty = await pg.evaluate(() => {
-  const g = __g,
-    m = g.me,
-    o = {},
-    c = document.createElement('canvas'),
+await run(10, 'const m=g.me;m.p.set(2,g.H(2,17),17);m.yaw=.35;m.pitch=0');
+const clair = await pg.evaluate(() => {
+  const c = document.createElement('canvas'),
     x = c.getContext('2d', {willReadFrequently: true});
   c.width = 64;
   c.height = 36;
-  for (const s of [0, 1, 2]) {
-    g.setStyle(s);
-    m.hp = 100;
-    m.dead = false;
-    m.p.set(2, g.H(2, 17), 17);
-    m.yaw = 0.35;
-    m.pitch = 0;
-    m.vel.set(0, 0, 0);
-    g.bots[0].dead = false;
-    g.bots[0].p.set(1, g.H(1, 12), 12);
-    g.step(1 / 60);
-    g.draw();
-    x.drawImage(g.ren.domElement, 0, 0, 64, 36);
-    const d = x.getImageData(0, 0, 64, 36).data;
-    let v = 0;
-    for (let i = 0; i < d.length; i += 4) v += d[i] + d[i + 1] + d[i + 2];
-    const b = g.bots[0];
-    o[s] = {
-      clair: Math.round(((v / d.length) * 4) / 3),
-      px: Array.from(d),
-      corps: [b.base_.some(q => q.visible), !!b.kit[1]?.visible, !!b.kit[2]?.visible].map(Number).join(''),
-      ble: g.MC.pb.geometry.attributes.position.count,
-      sty: g.STY
-    };
-  }
-  const e = (a, b) => Math.round(o[a].px.reduce((q, v, i) => q + Math.abs(v - o[b].px[i]), 0) / o[a].px.length);
-  const r = {ecarts: [e(0, 1), e(0, 2), e(1, 2)]};
-  for (const s in o) {
-    delete o[s].px;
-    r[s] = o[s];
-  }
-  g.setStyle(g.cfg.sty);
-  return r;
+  __g.draw();
+  x.drawImage(__g.ren.domElement, 0, 0, 64, 36);
+  const d = x.getImageData(0, 0, 64, 36).data;
+  let v = 0;
+  for (let i = 0; i < d.length; i += 4) v += (d[i] + d[i + 1] + d[i + 2]) / 3;
+  return Math.round(v / (d.length / 4));
 });
-console.log('styles', JSON.stringify(sty));
-assert.ok(
-  sty[0].corps === '100' &&
-    sty[1].corps === '010' &&
-    sty[2].corps === '001' &&
-    Math.min(...sty.ecarts) > 4 &&
-    [0, 1, 2].every(s => sty[s].clair > 60 && sty[s].clair < 215)
-);
+console.log('luminosité moyenne', clair);
+assert.ok(clair > 60 && clair < 215, 'image trop sombre ou trop claire');
 await ev('__g.cfg.map=' + carte0);
 // se pencher : à droite, à gauche, par-dessus un muret, et rien en terrain dégagé
 await go('loot');

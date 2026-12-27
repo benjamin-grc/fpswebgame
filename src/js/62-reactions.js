@@ -124,7 +124,7 @@ Bot.prototype.duck_ = function () {
   this.ev = max(this.ev || 0, (0.7 + random() * 0.7) * TIR.esquive);
 };
 // mort : bascule physique autour des pieds, plus ou moins projetée
-Bot.prototype.drop = function (z, imp, d, dist) {
+Bot.prototype.drop = function (z, imp) {
   const f = imp.x * -sin(this.yaw) + imp.z * -cos(this.yaw),
     s = imp.x * cos(this.yaw) - imp.z * sin(this.yaw),
     n = hypot(f, s) || 1,
@@ -157,7 +157,7 @@ Bot.prototype.drop = function (z, imp, d, dist) {
     this.hel.visible = false;
     fling(this.hel.geometry, this.hel, V(imp.x * 0.7 + sr(), rnd(2.6, 4.2), imp.z * 0.7 + sr()), 9);
   }
-  if (mode !== 'loot' && this.gun.visible) {
+  if (!jeu.butin && this.gun.visible) {
     this.gun.visible = false;
     fling(this.gun0 || this.gun.geometry, this.gun, V(imp.x * 0.35 + sr() * 1.4, rnd(1, 2.4), imp.z * 0.35 + sr() * 1.4), 9);
   }
@@ -207,7 +207,7 @@ Bot.prototype.fallStep = function (dt) {
   this.p.y = damp(this.p.y, H(this.p.x, this.p.z), 14, dt);
 };
 /* confirmation côté joueur */
-function onHit(e, k, h, dist) {
+function onHit(e, k, h) {
   if (!cfg.real) {
     mark(h, k);
     A.hit(h, k);
@@ -232,7 +232,7 @@ function onHit(e, k, h, dist) {
   const vx = e.p.x - cam.position.x,
     vz = e.p.z - cam.position.z,
     vu = (-sin(me.yaw) * vx - cos(me.yaw) * vz) / (hypot(vx, vz) || 1) > 0.6,
-    der = mode === 'loot' && !bots.some(b => !b.dead && b !== e);
+    der = jeu.butin && !bots.some(b => !b.dead && b !== e);
   der ? slow_(1.3, 0.8, 0.2) : !vu ? slow_(0.08, 0.2, 0.45, 0.35) : h || n > 2 ? slow_(0.6, 0.48, 0.24) : slow_(0.4, 0.42, 0.3);
   if (cfg.conf) {
     if (n > 1) setTimeout(() => points(['', '', 'Doublé', 'Triplé', 'Quadruplé'][n] || `Série de ${n}`, 25 * n), 260);
@@ -251,7 +251,7 @@ function splash(p, d, e, z, big) {
       rnd(0.25, 0.6),
       0.05,
       rnd(0.28, 0.5),
-      e.team ? [0.62, 0.54, 0.4] : [0.45, 0.52, 0.58],
+      [0.62, 0.54, 0.4],
       0.5,
       1.2,
       3.5

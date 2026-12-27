@@ -20,7 +20,7 @@ let lootT = 0,
   winT = 0,
   bfsN = 0;
 /* modèles au sol : les armes de vue sans les bras, en version clonée */
-const gM = W.map(w => (w.mod ? fondre(w, bm) : null));
+const gM = W.map(w => (w.mod ? fondre(w.mod, bm) : null));
 const glowT = tex(64, g => {
   g.clearRect(0, 0, 64, 64);
   const q = g.createRadialGradient(32, 32, 2, 32, 32, 31);
@@ -73,17 +73,7 @@ for (const k in LM)
   });
 // au sol, chaque accessoire est un seul maillage
 const gX = {},
-  enBloc = id => {
-    const m = (gX[id] || (gX[id] = fondre({mod: piece(id)}, bm))).clone();
-    m.traverse(o => {
-      const q = SG[o.userData.sg];
-      if (q) {
-        o.geometry = q.g[STY];
-        o.material = q.m[STY];
-      }
-    });
-    return m;
-  };
+  enBloc = id => (gX[id] || (gX[id] = fondre(piece(id), bm))).clone();
 function put(it) {
   const g = (it.g = new T.Group());
   const m = it.k === 'x' ? enBloc(it.id) : (it.k === 'w' ? gM[it.i] : LM[it.k]).clone();
@@ -127,7 +117,7 @@ function drip(it) {
 }
 const nc = v => clamp(floor(v - N0), 1, NN - 2),
   cell = (x, z) => nc(z) * NN + nc(x),
-  free = (x, z) => abs(x) < 108 && abs(z) < 108 && !blk[cell(x, z)] && flow[1][cell(x, z)] < 65535;
+  free = (x, z) => abs(x) < 108 && abs(z) < 108 && !blk[cell(x, z)] && acces[cell(x, z)] < 65535;
 function near(x, z, r, out) {
   for (let i = 0; i < 30; i++) {
     const a = rnd(6.283),
@@ -379,7 +369,7 @@ Bot.prototype.roam = function (dt) {
       return 0;
     }
   }
-  if (!flowDir(this.ff, this.p.x, this.p.z, this.dir)) this.dir.set(this.gl.x - this.p.x, 0, this.gl.z - this.p.z);
+  if (!pente(this.ff, this.p.x, this.p.z, this.dir)) this.dir.set(this.gl.x - this.p.x, 0, this.gl.z - this.p.z);
   return this.w === FIST || danger ? 5.4 : 4.1;
 };
 function dropBot(e) {
@@ -467,7 +457,7 @@ function lootTip() {
   return '';
 }
 function hudLoot() {
-  const l = mode === 'loot';
+  const l = jeu.butin;
   $('inv').hidden = $('arb').hidden = !l;
   for (const b of document.querySelectorAll('.lo')) b.hidden = !l;
   if (!l) return;
@@ -524,8 +514,7 @@ function startLoot() {
   lootT = tm;
   look_ = null;
   scatter();
-  const q = V(),
-    P = [];
+  const P = [];
   for (let k = 0; k <= bots.length; k++) {
     let best = null,
       bd = -1;

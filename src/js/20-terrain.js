@@ -1,11 +1,12 @@
-/* ---------- terrain ---------- */
+/* ---------- terrain de la campagne (stand de tir) ---------- */
+graine(795352637);
 const HALF = 112,
   SITES = [
-    {n: 'A', x: -50, z: 18},
-    {n: 'B', x: 4, z: -4},
-    {n: 'C', x: 38, z: -44}
+    {x: -50, z: 18},
+    {x: 4, z: -4},
+    {x: 38, z: -44}
   ],
-  BASE = [
+  CAMPS = [
     {x: -4, z: 92},
     {x: -14, z: -94}
   ],
@@ -31,12 +32,12 @@ const vn = (() => {
 })();
 const smooth = (a, b, x) => ss(clamp((x - a) / (b - a), 0, 1));
 const roads = [
-  [BASE[0], SITES[0]],
-  [BASE[0], SITES[1]],
+  [CAMPS[0], SITES[0]],
+  [CAMPS[0], SITES[1]],
   [SITES[0], SITES[1]],
   [SITES[1], SITES[2]],
-  [SITES[2], BASE[1]],
-  [SITES[0], BASE[1]]
+  [SITES[2], CAMPS[1]],
+  [SITES[0], CAMPS[1]]
 ];
 function roadD(x, z) {
   let d = 99;
@@ -58,7 +59,7 @@ for (let i = 0; i < 34; i++) {
 function rawH(x, z) {
   let h = vn(x * 0.021 + 9, z * 0.021 + 3) * 11 + vn(x * 0.06, z * 0.06) * 2.6 + vn(x * 0.2, z * 0.2) * 0.5 - 6;
   let w = 0;
-  for (const s of [...SITES, ...BASE]) w = max(w, 1 - smooth(17, 34, hypot(x - s.x, z - s.z)));
+  for (const s of [...SITES, ...CAMPS]) w = max(w, 1 - smooth(17, 34, hypot(x - s.x, z - s.z)));
   for (const s of FARMS) w = max(w, 1 - smooth(9, 25, hypot(x - s.x, z - s.z)));
   h = lerp(h, 0, w);
   h = lerp(h, h * 0.4, 1 - smooth(2, 9, roadD(x, z)));
@@ -97,6 +98,7 @@ function H(x, z) {
     G2 = C('#b4c654'),
     D = C('#dcb27a'),
     Q = C('#c9b896'),
+    TROU = C('#4c4034'),
     k = new T.Color();
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -106,14 +108,20 @@ function H(x, z) {
     k.lerp(D, (1 - smooth(1.8, 4.6, roadD(x, z) + vn(x * 0.4, z * 0.4) * 2)) * 0.95);
     for (const s of SITES) k.lerp(Q, (1 - smooth(12, 24, hypot(x - s.x, z - s.z) + vn(x * 0.3, z * 0.3) * 6)) * 0.7);
     if (abs(x - LX) < 9 && abs(z) < 92) k.lerp(D, 0.7);
-    for (const [a, b, r] of craters) k.lerp(C('#4c4034'), (1 - smooth(r * 0.5, r * 1.5, hypot(x - a, z - b))) * 0.8);
+    for (const [a, b, r] of craters) {
+      const d = hypot(x - a, z - b);
+      if (d < r * 1.5) k.lerp(TROU, (1 - smooth(r * 0.5, r * 1.5, d)) * 0.8);
+    }
     c.set([k.r, k.g, k.b], i * 3);
   }
   g.setAttribute('color', new T.BufferAttribute(c, 3));
   g.computeVertexNormals();
-  const m = new T.Mesh(g, mat({vertexColors: true}, 'dirt'));
-  m.receiveShadow = true;
-  WG.add(m);
+  const ms = mat({vertexColors: true}, 'dirt');
+  for (const c of decoupe(g, 54)) {
+    const m = new T.Mesh(c, ms);
+    m.receiveShadow = true;
+    WG.add(m);
+  }
   for (let L = 0; L < 3; L++) {
     const n = 90,
       rr = 260 + L * 95,

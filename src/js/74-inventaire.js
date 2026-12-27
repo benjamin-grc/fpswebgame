@@ -46,7 +46,7 @@ for (const [k, id] of [
       }
     }
   });
-const mesArmes = () => (mode === 'loot' ? me.inv.filter(i => i >= 0) : w_().melee ? [] : [me.wi]);
+const mesArmes = () => (jeu.butin ? me.inv.filter(i => i >= 0) : w_().melee ? [] : [me.wi]);
 // l'arme qui prend l'accessoire : celle en main d'abord, avec l'emplacement libre si possible
 function pourArme(id, vide) {
   const l = [...new Set([me.wi, ...mesArmes()])].filter(i => mesArmes().includes(i) && va(i, id)),
@@ -54,7 +54,7 @@ function pourArme(id, vide) {
   return l.find(i => !me.att[i][s]) ?? (vide ? undefined : l[0]);
 }
 function auSol(id) {
-  if (mode !== 'loot') return;
+  if (!jeu.butin) return;
   const x = me.p.x - sin(me.yaw) * 0.9 + sr() * 0.4,
     z = me.p.z - cos(me.yaw) * 0.9 + sr() * 0.4,
     o = {y: me.p.y, vu: 1};
@@ -145,14 +145,14 @@ function dessiner() {
   // armes
   const A_ = $('sArmes');
   A_.textContent = '';
-  A_.append(el('h2', '', mode === 'loot' ? 'Armes' : 'Arme en main'));
-  for (let k = 0; k < (mode === 'loot' ? 2 : 1); k++) {
-    const i = mode === 'loot' ? me.inv[k] : w_().melee ? -1 : me.wi,
+  A_.append(el('h2', '', jeu.butin ? 'Armes' : 'Arme en main'));
+  for (let k = 0; k < (jeu.butin ? 2 : 1); k++) {
+    const i = jeu.butin ? me.inv[k] : w_().melee ? -1 : me.wi,
       c = el('div', 'arme' + (i < 0 ? ' vide' : i === me.wi ? ' on' : ''));
     c.dataset.k = k;
     A_.append(c);
     if (i < 0) {
-      c.append(el('p', '', mode === 'loot' ? `Emplacement ${k + 1} vide` : 'Pas d’arme en main'));
+      c.append(el('p', '', jeu.butin ? `Emplacement ${k + 1} vide` : 'Pas d’arme en main'));
       continue;
     }
     const w = W[i],
@@ -161,7 +161,7 @@ function dessiner() {
       nb = el('b', w.name.length > 17 ? 'fin' : '', w.name);
     nb.dataset.n = court(i);
     h.append(nb, el('span', '', `${a.m} / ${a.r}`));
-    if (mode === 'loot') {
+    if (jeu.butin) {
       const q = el('button', 'pt', 'Poser');
       q.type = 'button';
       q.dataset.poser = k;
@@ -237,17 +237,17 @@ const pres = () =>
 const NOMS = {a: it => `${AMMO[it.i]} balles ${court(it.i)}`, p: () => 'Plaque de blindage'};
 function sol() {
   const s = $('sSol'),
-    l = mode === 'loot' ? pres() : Object.keys(PIECES);
-  solS = mode === 'loot' ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
+    l = jeu.butin ? pres() : Object.keys(PIECES);
+  solS = jeu.butin ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
   for (const [b, q] of srcs) if (q.t === 'sol') srcs.delete(b);
   s.textContent = '';
-  s.append(el('h2', '', mode === 'loot' ? 'À terre' : 'Réserve'));
+  s.append(el('h2', '', jeu.butin ? 'À terre' : 'Réserve'));
   const g = el('div', 'li');
   s.append(g);
   if (!l.length) g.append(el('p', '', 'Rien à portée de main.'));
   l.forEach((it, n) => {
     let b;
-    if (mode !== 'loot') b = objet(it, {t: 'sol'});
+    if (!jeu.butin) b = objet(it, {t: 'sol'});
     else if (it.k === 'x') b = objet(it.id, {t: 'sol', it});
     else if (it.k === 'm' || it.k === 'g') b = objet(it.k === 'm' ? 'soin' : 'gren', {t: 'sol', it});
     else {
@@ -275,14 +275,13 @@ function fiche(b) {
     f = $('fiche');
   f.textContent = '';
   if (!q) {
-    f.textContent =
-      mode !== 'loot'
-        ? 'Choisis un accessoire : il se monte sur ton arme.'
-        : isT
-          ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
-          : pad.on
-            ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
-            : 'Glisse un objet où tu veux. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
+    f.textContent = !jeu.butin
+      ? 'Choisis un accessoire : il se monte sur ton arme.'
+      : isT
+        ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
+        : pad.on
+          ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
+          : 'Glisse un objet où tu veux. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
     return;
   }
   if (q.it && q.it.k === 'w') {
@@ -323,7 +322,7 @@ function deplacer(q, v) {
   const id = q.id;
   let ok = false;
   if (q.it && q.it.k === 'w') {
-    if (v.t === 'arme' && mode === 'loot') {
+    if (v.t === 'arme' && jeu.butin) {
       if (me.inv[v.k] >= 0 && !me.inv.includes(-1) && !me.inv.includes(q.it.i)) {
         me.wi = me.inv[v.k];
         me.sw = 0;
@@ -338,7 +337,7 @@ function deplacer(q, v) {
       ok = true;
     }
   } else if (v.t === 'em' || v.t === 'arme') {
-    const i = v.t === 'em' ? v.i : mode === 'loot' ? me.inv[v.k] : me.wi;
+    const i = v.t === 'em' ? v.i : jeu.butin ? me.inv[v.k] : me.wi;
     if (PIECES[id] && i >= 0 && va(i, id) && (v.t === 'arme' || PIECES[id].s === v.s) && !(q.t === 'em' && q.i === i)) {
       sortir(q);
       fixer(i, id);
@@ -405,7 +404,7 @@ function agir(b) {
     return;
   }
   const i = PIECES[q.id] ? pourArme(q.id) : undefined;
-  if (i !== undefined && (q.t === 'sac' || mode !== 'loot' || !me.att[i][PIECES[q.id].s])) {
+  if (i !== undefined && (q.t === 'sac' || !jeu.butin || !me.att[i][PIECES[q.id].s])) {
     sortir(q);
     fixer(i, q.id);
     dessiner();
@@ -472,7 +471,7 @@ function sacTick(dt) {
     fermer(1);
     return;
   }
-  if ((solT -= dt) < 0 && !tire && mode === 'loot') {
+  if ((solT -= dt) < 0 && !tire && jeu.butin) {
     solT = 0.35;
     if (
       solS !==

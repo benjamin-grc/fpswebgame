@@ -24,16 +24,16 @@ function upMe(dt) {
   if (me.dead) {
     me.dt -= dt;
     me.dy = min(1, me.dy + dt * 2.2);
-    $('dtx').textContent = mode === 'loot' ? me.by : `${me.by}. Retour dans ${max(1, Math.ceil(me.dt))} s`;
+    $('dtx').textContent = jeu.butin ? me.by : `${me.by}. Retour dans ${max(1, Math.ceil(me.dt))} s`;
     cam.position.set(me.p.x, me.p.y + lerp(1.6, 0.3, ss(me.dy)), me.p.z);
     cam.rotation.set(me.pitch * 0.5, me.yaw, ss(me.dy) * 0.9);
     rig.visible = false;
-    if (me.dt <= 0) mode === 'loot' ? endLoot(false) : spawnMe();
+    if (me.dt <= 0) jeu.butin ? endLoot(false) : spawnMe();
     return;
   }
   rig.visible = true;
   me.lastHit += dt;
-  if (mode !== 'loot' && me.lastHit > 5 && me.hp < 100) me.hp = min(100, me.hp + 22 * dt);
+  if (!jeu.butin && me.lastHit > 5 && me.hp < 100) me.hp = min(100, me.hp + 22 * dt);
   me.sup = max(0, me.sup - dt * 0.55);
   let fx = (key.KeyD || key.ArrowRight ? 1 : 0) - (key.KeyA || key.ArrowLeft ? 1 : 0) + (inp.jx || 0),
     fz = (key.KeyW || key.ArrowUp ? 1 : 0) - (key.KeyS || key.ArrowDown ? 1 : 0) + (inp.jy || 0);
@@ -190,7 +190,7 @@ function upMe(dt) {
       const a = me.am[me.wi],
         n = min(w.mag + (rl && a.m > 0 && !w.nc ? 1 : 0) - a.m, a.r);
       a.m += n;
-      if (mode !== 'range') a.r -= n;
+      if (!jeu.stand) a.r -= n;
       me.dn = 1;
       hud();
     }
@@ -307,7 +307,6 @@ function upMe(dt) {
       [0.575, 0, 0, 0, 0]
     ]);
     const dm = w.M0.clone().sub(w.L0);
-    const hk = w.scope ? 0.02 : 0;
     lh = tr(
       rP,
       e && !pi
@@ -538,7 +537,7 @@ function upMe(dt) {
   }
   const a = me.am[me.wi];
   $('tip').textContent =
-    (mode === 'loot' && lootTip()) ||
+    (jeu.butin && lootTip()) ||
     (rl && gun.mc > 0 && gun.mc < 1.7
       ? magText()
       : me.rel || w.melee
