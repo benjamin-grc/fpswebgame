@@ -25,7 +25,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/46-ville.js` | **centre-ville** du mode Dernier debout : trame des rues, plan des îlots (`PLAN`), immeubles |
 | `src/js/465-village.js` | **village** : relief, maisons, église, moulin, ferme, lac, souterrain, blé |
 | `src/js/63-survivant.js`, `assets/` | personnage animé, crédits des modèles |
-| `src/js/14-styles.js`, `16-style.js`, `17-encre.js`, `64-corps.js`, `88-appliquer-style.js` | **styles graphiques** : cartoon (par défaut, trait d'encre et aplats), rond et blocs, interchangeables en direct ; lumière, image, corps, chapeaux, arbres et blé de chacun |
+| `src/js/14-styles.js`, `16-style.js`, `17-encre.js`, `64-corps.js`, `88-appliquer-style.js` | **styles graphiques** : cartoon (par défaut, trait d'encre, aplats et couleurs sourdes), rond et blocs, interchangeables en direct ; lumière, image, corps, chapeaux, arbres et blé de chacun |
 | `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes et soldats qui posent dans le menu |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
 | `src/js/44-arsenal.js` | modèles des six armes ajoutées en v0.4 |

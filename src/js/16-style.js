@@ -14,7 +14,11 @@ const post={rt:null,s:new T.Scene(),c:new T.OrthographicCamera(-1,1,1,-1,0,1),m:
  if(s>.003){float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 b=vec3(0.);for(int i=0;i<10;i++)b+=texture2D(a,u-t*(float(i)+j)*.0115*s).rgb;g=mix(g,b*.1,smoothstep(.015,.16,r)*s);}
  if(st>.5){o=0.;ivec2 o0=ivec2(floor(u/px*.5-.5))-1,om=textureSize(oc,0)-1;float k2=0.;for(int i=0;i<16;i++)k2+=texelFetch(oc,clamp(o0+ivec2(i%4,i/4),ivec2(0),om),0).r;k2=min(1.,k2*.0625*(st<1.5?1.3:1.3))*c.a;g*=mix(vec3(1.),st<1.5?vec3(.56,.52,.68):vec3(.52,.52,.58),k2);}
  float l=dot(g,vec3(.3,.59,.11));
- if(st>1.5){g=mix(vec3(l),g,1.1);g=mix(g,g*g*(3.-2.*g),.3);}else if(st>.5){g=mix(vec3(l),g,1.14);g=g*1.02+vec3(.045,.04,.045);g=mix(g*vec3(.98,.98,1.12)+vec3(.0,.0,.012),g*vec3(1.03,1.,.96),smoothstep(.12,.62,l));}else{g=mix(vec3(l),g,1.16);g=mix(g,g*g*(3.-2.*g),.2);
+ if(st>1.5){g=mix(vec3(l),g,1.1);g=mix(g,g*g*(3.-2.*g),.3);}else if(st>.5){g=mix(vec3(l),g,1.14);g=g*1.02+vec3(.045,.04,.045);g=mix(g*vec3(.98,.98,1.12)+vec3(.0,.0,.012),g*vec3(1.03,1.,.96),smoothstep(.12,.62,l));}else{
+ // chaque famille de couleurs est assourdie à part : jaunes vers la paille, verts vers l'olive, rouges vers la brique, bleus vers l'ardoise
+ {float mn=min(g.r,min(g.g,g.b)),c_=max(g.r,max(g.g,g.b))-mn;vec3 q=(g-mn)/max(c_,1e-4);float ja=q.r*q.g*(1.-q.b),ve=q.g*(1.-q.r)*(1.-q.b),ro=q.r*(1.-q.g)*(1.-q.b),bl=q.b*(1.-q.r),k_=smoothstep(.08,.6,c_);
+ float cy_=q.g*q.b*(1.-q.r),sa=1.-(ja*.42+ve*.42+ro*.36+bl*.36+cy_*.16)*mix(.6,1.,k_);g=mix(vec3(l),g,sa);g*=1.-(ja*.07+ve*.09+ro*.1+cy_*.08)*k_;g+=c_*ve*vec3(.075,-.01,.02)+c_*ja*vec3(.0,-.018,.0)+c_*ro*vec3(-.02,.05,-.012)+c_*bl*vec3(.01,.032,-.01);}
+ g=mix(g,g*g*(3.-2.*g),.16);
  // ombres vers le violet chaud, lumières vers le miel
  g=mix(g*vec3(1.02,.98,1.1)+vec3(.018,.012,.045),g*vec3(1.03,1.,.95)+vec3(.012,.008,0.),smoothstep(.1,.6,l));}
  g=mix(g,g*vec3(.5,.42,.5),o*.55*(1.-s*smoothstep(.03,.2,r)));g*=1.-r*(st>1.5?0.:.12);

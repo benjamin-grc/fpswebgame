@@ -19,12 +19,12 @@ const sky=new T.Mesh(new T.SphereGeometry(600,32,20),new T.ShaderMaterial({side:
  void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(f,zn,smoothstep(.0,.55,y));
  float su=max(dot(n,s),0.);c+=vec3(1.,.72,.4)*(pow(su,6.)*.22+pow(su,60.)*.35)+vec3(1.,.95,.85)*smoothstep(.9982,.9986,su);
  vec2 q=n.xz/(y+.2)*1.15+t*.006;float cl=smoothstep(.5,.57,fb(q))*smoothstep(.02,.25,y);float sh=fb(q+s.xz*.18);
- if(st<1.5){float q=dot(n,s);c=mix(c,vec3(1.,.93,.7),.3*smoothstep(.984,.9842,q));c=mix(c,vec3(1.,.985,.88),smoothstep(.9945,.9947,q));}
+ if(st<1.5){float q=dot(n,s);c=mix(c,vec3(1.,.93,.78),(st<.5?.14:.3)*smoothstep(.984,.9842,q));c=mix(c,vec3(1.,.985,.88),smoothstep(.9945,.9947,q));}
  if(st<.5){ // cumulus dessinés : base plate, sommet en choux-fleurs, trois tons nets
   float A=atan(n.z,n.x)/6.28319+.5+t*.00035,e=n.y/max(length(n.xz),.05),as=atan(s.z,s.x);for(int L=0;L<2;L++){float N=L==0?9.:7.,x=A*N+(L==0?0.:.37),i=floor(x),fx=x-i;for(int k=-1;k<2;k++){float id=mod(i+float(k),N),h=h2(vec2(id,float(L)*7.+1.3)),h1=h2(vec2(id,float(L)*3.+5.1));if(h<(L==0?.24:.42))continue;
    float S=L==0?.15+.13*h1:.12+.09*h1,b=L==0?.085+.13*h:.46+.34*h,dx=(fx-float(k)-.5-(h1-.5)*.4)*6.28319/N;vec2 p=vec2(dx,(e-b)/(1.+e*e*.5))/S;if(abs(p.x)>2.1||p.y<-.4||p.y>1.7)continue;
    float d=9.,l1=9.,l2=9.,sx=clamp(sin(as-(A*6.28319-3.14159))*2.,-1.,1.);for(int m=0;m<7;m++){float u=float(m)/6.*2.-1.,g=h2(vec2(id+float(m)*1.7,float(L)+2.)),r=(.3+.34*(1.-u*u))*(.78+.4*g);vec2 ce=vec2(u*(1.2+.35*h1),(1.-u*u)*(.34+.22*g)+.06);float w=length(p-ce)-r;d=min(d,w);l1=min(l1,length(p-ce-vec2(sx*.1,.17))-r*.93);l2=min(l2,length(p-ce-vec2(sx*.2,.34))-r*.7);}
-   float rb_=.1,bx=max(d,-(p.y-.0));d=bx;float a=.0019/S;float m=1.-smoothstep(-a,a,d);vec3 co=mix(vec3(.72,.8,.95),vec3(.93,.95,1.),1.-smoothstep(-a*2.,a*2.,l1));co=mix(co,vec3(1.,.995,.97),1.-smoothstep(-a*2.,a*2.,l2));co=mix(co,co*vec3(1.,.93,.86)+vec3(.04,.02,0.),.35*pow(su,3.));c=mix(c,co,m);}}}
+   float rb_=.1,bx=max(d,-(p.y-.0));d=bx;float a=.0019/S;float m=1.-smoothstep(-a,a,d);vec3 co=mix(vec3(.74,.785,.85),vec3(.87,.885,.905),1.-smoothstep(-a*2.,a*2.,l1));co=mix(co,vec3(.96,.95,.925),1.-smoothstep(-a*2.,a*2.,l2));co=mix(co,co*vec3(1.,.93,.86)+vec3(.04,.02,0.),.35*pow(su,3.));c=mix(c,co,m);}}}
  else if(st<1.5){ // nuages rebondis et peu nombreux
   if(false){float q=dot(n,s);c=mix(c,vec3(1.,.96,.78),.35*smoothstep(.986,.9862,q));c=mix(c,vec3(1.,.985,.9),smoothstep(.9945,.9947,q));}
   vec2 w=n.xz/(y+.34)*1.9+t*.005,i=floor(w),f2=fract(w);float best=0.,sd=0.;for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 o=vec2(float(a),float(b));float h=h2(i+o+3.1);if(h<.52)continue;vec2 ce=o+vec2(h2(i+o),h2(i+o+9.7))*.5+.25;for(int k=0;k<4;k++){vec2 q2=f2-ce-vec2((float(k)-1.5)*.13,sin(float(k)*2.1+h*9.)*.05);float r=.12+.06*h2(i+o+float(k));float m=1.-smoothstep(r*.86,r,length(q2*vec2(1.,1.35)));best=max(best,m);sd=max(sd,m*smoothstep(-.12,.16,dot(q2,s.xz)+.04));}}

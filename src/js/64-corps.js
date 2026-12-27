@@ -7,13 +7,13 @@ function corps(st,i,sk){i%=VT.length;const key=st+'_'+i;if(CORPS[key])return COR
  const put=(g,lie,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{g=g.index?g.toNonIndexed():g;_o.position.set(x,y,z);_o.rotation.set(rx,ry,rz);_o.scale.set(sx,sy,sz);_o.updateMatrix();g.applyMatrix4(_o.matrix);const p=g.attributes.position,n=g.attributes.normal;for(let k=0;k<p.count;k++){const a=p.getX(k),b=p.getY(k),d=p.getZ(k);P.push(a,b,d);N.push(n.getX(k),n.getY(k),n.getZ(k));const q=typeof c==='function'?c(a,b,d):c;K.push(q.r,q.g,q.b);const l=typeof lie==='function'?lie(a,b,d):[lie,0,0];I.push(l[0],l[1],0,0);W.push(1-l[2],l[2],0,0)}};
  const bx3=(w,d,h)=>new T.BoxGeometry(w,d,h),sp=(r,a=22,b=16)=>new T.SphereGeometry(r,a,b),Hd=B('Head'),To=B('Torso'),Ab=B('Abdomen'),Ce=B('Chest'),Hi=B('Hips');
  if(st===0){ // cartoon : gants, revers, ceinturon, foulard et bottes par-dessus le modèle animé
-  const CU=C('#4a3222'),GA=C(['#8a5530','#3f4866','#a5683c','#5d6b3a','#6a4636','#c08a4a'][i]),CR=C('#fbecd0'),FO=C(['#e8483c','#ffd23f','#ffffff','#ff8a3c','#5fd0e8','#ffd23f'][i]);
+  const CU=C('#3f2f23'),GA=C(['#5a4331','#3c414c','#66492f','#4a5038','#4f3d30','#66523a'][i]),CR=C(['#4b4a3c','#33383f','#4a3f34','#464334','#3a3f4a','#3b3842'][i]),FO=C(['#8a4438','#8b7a4c','#a89f8b','#6f6a4a','#5b7480','#7c6a86'][i]);
   for(const s of [-1,1]){const S_=s>0?'L':'R',la=B('LowerArm'+S_),wr=B('Wrist'+S_),ll=B('LowerLeg'+S_),ul3=B('UpperLeg'+S_);
    put(sp(.056,18,14),wr,GA,s*.715,-.07,.546,0,0,0,1.15,1,1.05);put(sp(.023,12,10),wr,GA,s*.69,-.122,.56,0,0,0,1.3,1,1);
    put(new T.CylinderGeometry(.062,.05,.085,16),la,GA,s*.635,-.062,.546,0,0,s*PI/2);put(new T.TorusGeometry(.058,.013,8,18),la,CR,s*.592,-.062,.546,0,PI/2,0);
    put(new T.TorusGeometry(.082,.02,8,18),ll,CR,s*.128,-.052,-.7,0,0,0,1,1.05,1);
    put(new T.SphereGeometry(.066,14,10),()=>[ul3,ll,.55],CU,s*.128,-.098,-.45,0,0,0,1,.72,1.1)}
-  const ce=new T.CylinderGeometry(.186,.19,.062,22,1);ce.rotateX(PI/2);put(ce,Hi,CU,0,-.04,.045,0,0,0,1,.68,1);put(bx3(.07,.03,.058),Hi,C('#ffc63f'),0,-.172,.045);for(const s of [-1,1])put(bx3(.075,.055,.085),Hi,GA,s*.125,-.135,.03,0,0,s*.35);
+  const ce=new T.CylinderGeometry(.186,.19,.062,22,1);ce.rotateX(PI/2);put(ce,Hi,CU,0,-.04,.045,0,0,0,1,.68,1);put(bx3(.07,.03,.058),Hi,C('#a88a4c'),0,-.172,.045);for(const s of [-1,1])put(bx3(.075,.055,.085),Hi,GA,s*.125,-.135,.03,0,0,s*.35);
   if(i!==1&&i!==4)put(new T.TorusGeometry(.082,.036,10,22),Ce,FO,0,-.03,.672,.14,0,0,1.05,1.1,1);if(i===0||i===3)put(new T.ConeGeometry(.085,.15,4),Ce,FO,0,-.15,.61,-PI/2-.2,0,0,1,.45,1)
  }else if(st===1){ // tout en rondeurs : un seul volume souple par membre
   const buste=(x,y,z)=>z<.077?[Hi,Ab,smooth(-.06,.077,z)]:z<.3?[Ab,To,smooth(.1,.3,z)]:[To,Ce,smooth(.33,.55,z)];
@@ -42,7 +42,17 @@ function corps(st,i,sk){i%=VT.length;const key=st+'_'+i;if(CORPS[key])return COR
   if(i%2)put(bx3(.2,.02,.07),Hd,CH,0,-.175,.765);else put(bx3(.09,.014,.02),Hd,G(PO,.55),0,-.172,.775)}
  const g=new T.BufferGeometry();for(const [n,a,k] of [['position',P,3],['normal',N,3],['color',K,3],['skinWeight',W,4]])g.setAttribute(n,new T.Float32BufferAttribute(a,k));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(I,4));return CORPS[key]=g}
 // les chapeaux du cartoon, à la taille de sa tête
-let CHAC=null;function chac(i){CHAC=CHAC||CHAP.map(g=>{const q=g.clone(),p=q.attributes.position;for(let k=0;k<p.count;k++)p.setXYZ(k,p.getX(k)*.8,.795+(p.getY(k)-.8)*.84,p.getZ(k)*.84-.004);return plis(q,50)});return CHAC[i%8]}
+const COIF=(()=>{const mk=f=>{const k=new Mk();f((g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>k.add(g,'x',x,y,z,rx,ry,rz,C(c)));return k.geo(k.m.get('x'))},dome=(r,t,sy=1)=>{const g=new T.SphereGeometry(r,24,12,0,PI*2,0,PI*t);g.scale(1,sy,1);return g},an=(r,e,sy=1)=>{const g=new T.TorusGeometry(r,e,8,28);g.rotateX(PI/2);g.scale(1,sy,1);return g},cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,26),bord=(r1,r2,h)=>{const g=new T.CylinderGeometry(r1,r2,h,28);return g};
+ return[a=>{a(dome(.19,.38),'#66704f',0,.73);a(an(.174,.011),'#4a5239',0,.8);a(an(.18,.006),'#3a3f2d',0,.838)}, // casque
+  a=>{a(bord(.2,.275,.035),'#8a7d58',0,.797);a(dome(.168,.5,.74),'#948761',0,.805);a(an(.167,.011,1.6),'#5d5439',0,.83)}, // chapeau de brousse
+  a=>{a(dome(.18,.42,.92),'#45525f',0,.748);a(an(.171,.009),'#353f49',0,.8);const v=new T.CylinderGeometry(.135,.15,.016,24,1,false,PI/2,PI);v.scale(1,1,1.05);a(v,'#353f49',0,.8,-.125,.13);a(new T.SphereGeometry(.013,10,8),'#353f49',0,.915)}, // casquette
+  a=>{a(dome(.187,.44,1.06),'#7c4a3e',0,.735);a(an(.171,.022,1.7),'#68392f',0,.812)}, // bonnet
+  a=>{const g=new T.SphereGeometry(.202,26,14);g.scale(1,.32,1);a(g,'#3e434d',.03,.842,.012,0,0,-.13);a(an(.16,.014),'#2c3038',0,.803);a(new T.BoxGeometry(.03,.036,.012),'#a88a4c',-.075,.835,-.148,0,-.42)}, // béret
+  a=>{a(dome(.19,.38),'#7a7056',0,.73);a(an(.174,.012),'#575039',0,.8);a(an(.184,.013,1.5),'#3b3a35',0,.835);for(const s of [-1,1])a(new T.CylinderGeometry(.038,.04,.03,16),'#2f3236',s*.045,.842,-.185,PI/2-.25,0,0),a(new T.CylinderGeometry(.029,.029,.034,16),'#9fb0b5',s*.045,.843,-.187,PI/2-.25,0,0)}, // casque et lunettes
+  a=>{a(bord(.262,.27,.016),'#69513a',0,.8);a(cyl(.128,.163,.135),'#735a41',0,.868);a(an(.158,.012,1.5),'#3d3026',0,.822);a(dome(.128,.5,.3),'#735a41',0,.934)}, // feutre
+  a=>{a(dome(.186,.4),'#6f4038',0,.737);a(an(.172,.012,1.5),'#5a322c',0,.802);a(new T.SphereGeometry(.026,12,8),'#5a322c',0,.81,.18);for(const s of [-1,1])a(new T.ConeGeometry(.026,.12,4),'#6f4038',s*.03,.76,.2,-.25,0,s*.3)} // bandana
+ ].map(mk)})();
+let CHAC=null;function chac(i){CHAC=CHAC||COIF.map(g=>{const q=g.clone(),p=q.attributes.position;for(let k=0;k<p.count;k++)p.setXYZ(k,p.getX(k)*.8,.795+(p.getY(k)-.8)*.84,p.getZ(k)*.84-.004);return plis(q,50)});return CHAC[i%8]}
 const chairM=brut(new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.5}),16,0);
 // casques, dans le même repère local que l'ancien
 // chapeaux du style rond : chacun le sien, et ils s'envolent
