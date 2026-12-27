@@ -52,7 +52,7 @@ const COIF=(()=>{const mk=f=>{const k=new Mk();f((g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0
   a=>{a(bord(.262,.27,.016),'#69513a',0,.8);a(cyl(.128,.163,.135),'#735a41',0,.868);a(an(.158,.012,1.5),'#3d3026',0,.822);a(dome(.128,.5,.3),'#735a41',0,.934)}, // feutre
   a=>{a(dome(.186,.4),'#6f4038',0,.737);a(an(.172,.012,1.5),'#5a322c',0,.802);a(new T.SphereGeometry(.026,12,8),'#5a322c',0,.81,.18);for(const s of [-1,1])a(new T.ConeGeometry(.026,.12,4),'#6f4038',s*.03,.76,.2,-.25,0,s*.3)} // bandana
  ].map(mk)})();
-let CHAC=null;function chac(i){CHAC=CHAC||COIF.map(g=>{const q=g.clone(),p=q.attributes.position;for(let k=0;k<p.count;k++)p.setXYZ(k,p.getX(k)*.8,.795+(p.getY(k)-.8)*.84,p.getZ(k)*.84-.004);return plis(q,50)});return CHAC[i%8]}
+let CHAC=null;function chac(i){CHAC=CHAC||COIF.map(g=>{const q=g.clone(),p=q.attributes.position;for(let k=0;k<p.count;k++)p.setXYZ(k,p.getX(k)*.82,.777+(p.getY(k)-.8)*.88,p.getZ(k)*.87);return plis(q,50)});return CHAC[i%8]}
 const chairM=brut(new T.MeshStandardMaterial({vertexColors:true,roughness:.85,envMapIntensity:.5}),16,0);
 // casques, dans le même repère local que l'ancien
 // chapeaux du style rond : chacun le sien, et ils s'envolent
@@ -67,7 +67,9 @@ const CHAP=(()=>{const mk=f=>{const k=new Mk();f((g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0
   mk(a=>{a(dome(.186,.38),'#aab6c6',0,.732);a(an(.174,.022),'#c98f3a',0,.8);a(new T.BoxGeometry(.03,.02,.36),'#c98f3a',0,.918);for(const s of [-1,1]){a(cyl(.034,.046,.1),'#fff0d2',s*.2,.86,0,0,0,-s*1.15);a(cyl(.006,.034,.15),'#fff0d2',s*.265,.945,0,0,0,-s*.35)}})]})(); // viking
 const CASQ=[null,(()=>{const c=C('#7d8c56'),k=new Mk();k.add(new T.SphereGeometry(.186,28,14,0,PI*2,0,PI*.36),'x',0,.732,0,0,0,0,c);const t=new T.TorusGeometry(.17,.015,8,28);t.rotateX(PI/2);k.add(t,'x',0,.81,0,0,0,0,C('#64733f'));return k.geo(k.m.get('x'))})(),(()=>{const c=C('#5d6b3c'),k=new Mk();k.add(new T.BoxGeometry(.31,.13,.31),'x',0,.86,0,0,0,0,c).add(new T.BoxGeometry(.33,.03,.35),'x',0,.8,-.01,0,0,0,C('#48542c')).add(new T.BoxGeometry(.2,.04,.2),'x',0,.94,0,0,0,0,c);return k.geo(k.m.get('x'))})()];
 // range les pièces du corps selon le style
-Bot.prototype.habille=function(){if(!this.mdl)return;if(!this.kit){this.kit=[];this.base_=[];this.mdl.traverse(o=>{if(o.isSkinnedMesh)this.base_.push(o)})}
+// têtes, mains et pieds : plus proches du réel en cartoon, plus gros dans les autres styles
+const PROP={Head:.85,WristL:.88,WristR:.88,FootL:.92,FootR:.92};
+Bot.prototype.habille=function(){if(!this.mdl)return;this.ech0=this.ech0||Object.keys(PROP).map(k=>[this.bn[k],this.bn[k].scale.clone(),PROP[k]]);for(const [b,e,k] of this.ech0)b.scale.copy(e).multiplyScalar(STY?1:k);if(!this.kit){this.kit=[];this.base_=[];this.mdl.traverse(o=>{if(o.isSkinnedMesh)this.base_.push(o)})}
  if(!this.kit[STY]){const o=this.base_[0],m=new T.SkinnedMesh(corps(STY,this.vi,o.skeleton),chairM);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;o.parent.add(m);m.bind(o.skeleton,o.bindMatrix);this.kit[STY]=m}
  for(const o of this.base_)o.visible=!STY;for(const k of [0,1,2])if(this.kit[k])this.kit[k].visible=STY===k;this.vest.visible=this.yeux.visible=!STY;this.hel0=this.hel0||this.hel.geometry;this.hel.geometry=STY===2?CASQ[2]:STY?CHAP[(this.vi*5+3)%8]:chac(this.vi*5+3);if(this.w!=null)this.arm(this.w)};
 // style rond : le buste et la tête suivent le mouvement avec du retard, comme un pantin mou
