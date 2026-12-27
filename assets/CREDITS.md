@@ -39,3 +39,7 @@ Découpés, renommés et parfois raccourcis ici.
 - **Freesound** via FSD50K : `douille` (Anthousai 337234 et 337235, Yin_Yang_Jake007 406091), `coq` (jsbarrett 200339, signorvaso 154957), `poule` et `canard-1` (JarredGibb 233093, 233092, 233103), `canard-0` (DrMaysta 418509), `goutte` (Spring_Tide 259499).
 
 Vent, blé, cloche, eau, moulin, échos et tout le reste sont calculés par le jeu.
+
+# Police
+
+`polices/ligne-pixel.woff2` est tirée de **Monocraft** 3.0, d'Idrees Hassan (https://github.com/IdreesInc/Monocraft), licence SIL OFL 1.1 (texte dans `polices/OFL.txt`) : lettres resserrées, i et l redessinés, sous-ensemble latin. Fabriquée par `outils/prepare_police.py`.
