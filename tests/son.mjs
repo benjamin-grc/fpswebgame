@@ -61,6 +61,9 @@ const ar = await pg.evaluate(() => {const A = __g.A; A.sb = null; const t = perf
 console.log('préparation des tirs (ms, processeur lent) :', ar.ms, '| force par arme :', ar.l.map(a => a.rms).join(' '));
 ar.l.forEach((a, i) => i === 8 ? assert.ok(a.rms < .25) : assert.ok(a.prises >= 2 && a.voies === 2 && a.echo && a.loin === 2 && a.rms > .2, `arme ${i + 1} sans enregistrement`));
 assert.ok(ar.l[10].rms > ar.l[0].rms && ar.l[0].rms > ar.l[4].rms, 'volumes mal équilibrés');
+// les enregistrements jouent aussi quand « Tir réaliste » est décoché, pour mon arme comme pour celles des ennemis
+for (const real of [1, 0]) {const u = await pg.evaluate(async real => {const g = __g, A = g.A, r0 = g.cfg.real, vus = new Set(), p0 = A.play; g.cfg.real = real; A.play = function (b, ...q) {vus.add(b); return p0.call(this, b, ...q)}; const out = []; g.W.forEach((w, i) => {if (!g.SHOTS[i]) return; vus.clear(); A.shot(w); const moi = A.sb[i].some(b => vus.has(b)); vus.clear(); A.last = -1; A.far(g.me.p.clone().add({x: 0, y: 1, z: -90}), 0, i); out.push([moi, A.lo[i] ? A.lo[i].some(b => vus.has(b)) : A.sm[i].some(b => vus.has(b))])}); A.play = p0; g.cfg.real = r0; return out}, real);
+  assert.ok(u.length === 11 && u.every(q => q[0] && q[1]), `enregistrements non joués, tir réaliste = ${real} : ` + JSON.stringify(u)); console.log('enregistrements joués, tir réaliste =', real, ':', u.length, 'armes')}
 // 3. lieux : champ, village, maison, souterrain
 const lieu = async (nom, o) => {const r = await scene(nom, 'return A.sol(g.me)', o); return {...r.env, sol: r.r}};
 const maisons = await pg.evaluate("__g.blds.filter(b=>b.F>=1).map(b=>[b.x,b.z,b.nx,b.nz])"), ch = await lieu('lieu : champ', champ), vi = await lieu('lieu : village', {pos: [4, -12]});

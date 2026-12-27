@@ -66,10 +66,9 @@ const A={c:null,last:0,n:0,s:{},vr:{},amb:[],env:{piece:0,rue:0,champ:1,tunnel:0
   tone(t,dur,vol,f0,f1,type,out){const c=this.c,o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02)},
   // coup dans le caisson (ou dans les graves en stéréo)
   sub(t,v,f=55,dur=.22){this.tone(t,dur,v,f*1.5,f*.62,'sine',this.lfe)},
-  shot(w){if(!this.c)return;if(cfg.real){this.real(W.indexOf(w));return}const c=this.c,t=c.currentTime,s=w.snd,o=this.sat,j=rnd(.95,1.05);
-    this.noise(t,.014,1.1,'highpass',3200*j,0,.5,o);this.noise(t,s.len,s.body,'lowpass',s.hi*j,s.lo,.9,o);this.tone(t,s.len*.95,s.th,s.f*j,38,'sine',o);this.tone(t,.05,.35,s.f*3.1*j,90,'triangle',o);
-    this.noise(t,.1,s.rev,'lowpass',2600,500,.5,this.rev);this.sub(t,.5);this.noise(t+.028,.016,.22,'bandpass',4200*j,0,5,this.gun);this.noise(t+.052,.02,.17,'bandpass',2500*j,0,6,this.gun)},
-  far(p,big,i){if(!this.c)return;if(cfg.real){this.farReal(p,i||0);return}const n=this.c.currentTime;if(n-this.last<.02)return;this.last=n;const {o,t}=this.at(p),j=rnd(.86,1.1);this.noise(t,.1,big||.9,'lowpass',4200*j,400,.8,o);this.tone(t,.1,.8,150*j,45,'sine',o)},
+// les vrais enregistrements servent toujours, que « Tir réaliste » soit coché ou non
+  shot(w){if(this.c)this.real(W.indexOf(w))},
+  far(p,big,i){if(this.c)this.farReal(p,i||0)},
   boom(p){if(!this.c)return;const {o,t,d,oc}=this.at(p,{g:2,k:.05,air:90,rev:.8}),nr=1/(1+d*.06);this.smp('explosion',o,t,1,rnd(.62,.8),.8);this.smp('explosion',o,t+.02,.5,rnd(.42,.55),1.3);this.smp('grave',o,t,.55,.8,1.2);this.noise(t,.75,1,'lowpass',2600,60,.6,o);this.tone(t,.5,1,95,24,'sine',o);this.noise(t,.02,1.4,'highpass',1800,0,.6,o);
     this.sub(t,1.3*nr+.1,46,.7);this.sub(t+.05,.6*nr,32,1);
     // retombée des débris, puis oreille assourdie si c'est tout près
