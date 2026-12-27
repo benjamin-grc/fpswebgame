@@ -19,8 +19,14 @@ const sky=new T.Mesh(new T.SphereGeometry(600,32,20),new T.ShaderMaterial({side:
  void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(f,zn,smoothstep(.0,.55,y));
  float su=max(dot(n,s),0.);c+=vec3(1.,.72,.4)*(pow(su,6.)*.22+pow(su,60.)*.35)+vec3(1.,.95,.85)*smoothstep(.9982,.9986,su);
  vec2 q=n.xz/(y+.2)*1.15+t*.006;float cl=smoothstep(.5,.57,fb(q))*smoothstep(.02,.25,y);float sh=fb(q+s.xz*.18);
- if(st<.5)c=mix(c,mix(vec3(1.,.985,.95),vec3(.88,.86,.95),smoothstep(.54,.62,sh)),cl*.92);
- else if(st<1.5){ // nuages rebondis, peu nombreux
+ if(st<1.5){float q=dot(n,s);c=mix(c,vec3(1.,.93,.7),.3*smoothstep(.984,.9842,q));c=mix(c,vec3(1.,.985,.88),smoothstep(.9945,.9947,q));}
+ if(st<.5){ // cumulus dessinés : base plate, sommet en choux-fleurs, trois tons nets
+  float A=atan(n.z,n.x)/6.28319+.5+t*.00035,e=n.y/max(length(n.xz),.05),as=atan(s.z,s.x);for(int L=0;L<2;L++){float N=L==0?9.:7.,x=A*N+(L==0?0.:.37),i=floor(x),fx=x-i;for(int k=-1;k<2;k++){float id=mod(i+float(k),N),h=h2(vec2(id,float(L)*7.+1.3)),h1=h2(vec2(id,float(L)*3.+5.1));if(h<(L==0?.24:.42))continue;
+   float S=L==0?.15+.13*h1:.12+.09*h1,b=L==0?.085+.13*h:.46+.34*h,dx=(fx-float(k)-.5-(h1-.5)*.4)*6.28319/N;vec2 p=vec2(dx,(e-b)/(1.+e*e*.5))/S;if(abs(p.x)>2.1||p.y<-.4||p.y>1.7)continue;
+   float d=9.,l1=9.,l2=9.,sx=clamp(sin(as-(A*6.28319-3.14159))*2.,-1.,1.);for(int m=0;m<7;m++){float u=float(m)/6.*2.-1.,g=h2(vec2(id+float(m)*1.7,float(L)+2.)),r=(.3+.34*(1.-u*u))*(.78+.4*g);vec2 ce=vec2(u*(1.2+.35*h1),(1.-u*u)*(.34+.22*g)+.06);float w=length(p-ce)-r;d=min(d,w);l1=min(l1,length(p-ce-vec2(sx*.1,.17))-r*.93);l2=min(l2,length(p-ce-vec2(sx*.2,.34))-r*.7);}
+   float rb_=.1,bx=max(d,-(p.y-.0));d=bx;float a=.0019/S;float m=1.-smoothstep(-a,a,d);vec3 co=mix(vec3(.72,.8,.95),vec3(.93,.95,1.),1.-smoothstep(-a*2.,a*2.,l1));co=mix(co,vec3(1.,.995,.97),1.-smoothstep(-a*2.,a*2.,l2));co=mix(co,co*vec3(1.,.93,.86)+vec3(.04,.02,0.),.35*pow(su,3.));c=mix(c,co,m);}}}
+ else if(st<1.5){ // nuages rebondis et peu nombreux
+  if(false){float q=dot(n,s);c=mix(c,vec3(1.,.96,.78),.35*smoothstep(.986,.9862,q));c=mix(c,vec3(1.,.985,.9),smoothstep(.9945,.9947,q));}
   vec2 w=n.xz/(y+.34)*1.9+t*.005,i=floor(w),f2=fract(w);float best=0.,sd=0.;for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 o=vec2(float(a),float(b));float h=h2(i+o+3.1);if(h<.52)continue;vec2 ce=o+vec2(h2(i+o),h2(i+o+9.7))*.5+.25;for(int k=0;k<4;k++){vec2 q2=f2-ce-vec2((float(k)-1.5)*.13,sin(float(k)*2.1+h*9.)*.05);float r=.12+.06*h2(i+o+float(k));float m=1.-smoothstep(r*.86,r,length(q2*vec2(1.,1.35)));best=max(best,m);sd=max(sd,m*smoothstep(-.12,.16,dot(q2,s.xz)+.04));}}
   c=mix(c,mix(vec3(.86,.89,.96),vec3(1.,.99,.97),sd),best*smoothstep(.05,.2,y)*.95);}
  else{ // nuages en carrés
@@ -32,9 +38,32 @@ sky.renderOrder=-10;scene.add(sky);
 function tex(n,fn){const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t}
 const grain=tex(256,(g,n)=>{const im=g.createImageData(n,n),v=[4,8,16,32,64,128].map(k=>[k,Float32Array.from({length:k*k},R)]);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let s=0,a=.34,w=0;for(const [k,t] of v){const u=x/n*k,q=y/n*k,i=floor(u),j=floor(q),f=ss(u-i),h=ss(q-j),i1=(i+1)%k,j1=(j+1)%k;s+=a*lerp(lerp(t[j*k+i],t[j*k+i1],f),lerp(t[j1*k+i],t[j1*k+i1],f),h);w+=a;a*=.8}const o=(y*n+x)*4,z=clamp((s/w-.5)*2.4+.5,0,1)*255;im.data[o]=im.data[o+1]=im.data[o+2]=z;im.data[o+3]=255}g.putImageData(im,0,0)});
-function mat(o,kind){const {biseau,...q0}=o,m=new T.MeshStandardMaterial(Object.assign({roughness:.93,metalness:0,envMapIntensity:.55},q0));
- m.onBeforeCompile=s=>{s.uniforms.gr={value:grain};
-  const bi=STY===1&&o.biseau?'#define BISEAU\nvarying vec3 bP,bH,bX,bY,bZ;\n':'';s.vertexShader=bi+'varying vec3 wP,wN;\n'+s.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+const L3=c=>{const k=C(c);return `vec3(${k.r.toFixed(4)},${k.g.toFixed(4)},${k.b.toFixed(4)})`};
+// sol du village : chemins, place pavée et berge aux bords nets, lus dans une carte de distances
+const SOL=`{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float n1=G_(wQ.xz*.045)-.5,n2=G_(wQ.xz*.23)-.5,aw=1.-smoothstep(20.,60.,length(vViewPosition));
+  float rd=so.r*4.-2.+n1*.9+n2*.22,pl=so.g*4.-2.+n2*.3,lc=so.b*.4+.8+n1*.03,aa=max(fwidth(rd),.02),ap=max(fwidth(pl),.02),al=max(fwidth(lc),.002);
+  // herbe : grandes taches et petites touffes dessinées
+  #if STYLE<2
+  {float ta=smoothstep(.02,.05,G_(wQ.xz*.03)-.56);diffuseColor.rgb*=1.+.09*ta*(1.-so.a);vec2 c=wQ.xz/.8,i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,2.));vec2 o=(vec2(hp_(vec3(i,4.)),hp_(vec3(i,6.)))-.5)*.5;vec2 p=f-o;float an=h*6.28,q=1e3;for(int k=-1;k<2;k++){float b=an+float(k)*.55;vec2 d=vec2(cos(b),sin(b)),r=vec2(dot(p,d)-.12,dot(p,vec2(-d.y,d.x)));q=min(q,length(r*vec2(1.,3.4))-.13);}float tw=max(fwidth(c.x),.01);diffuseColor.rgb*=1.-(h>.45?.13:-.1)*(1.-smoothstep(-tw*2.,tw*2.,q))*step(.3,h)*aw*(1.-so.a);}
+  #endif
+  // chemin : liseré d'herbe foncée, terre, milieu tassé plus clair, cailloux
+  diffuseColor.rgb*=1.-.17*(1.-smoothstep(-aa,aa,rd-.34));
+  vec3 t_=mix(${L3('#e3b676')},${L3('#f0cd92')},1.-smoothstep(-aa,aa,rd+.62+n2*.5));t_*=.97+.06*g3;
+  {vec2 c=wQ.xz/1.25,i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,3.));if(h>.55){vec2 o=(vec2(hp_(vec3(i,5.)),hp_(vec3(i,9.)))-.5)*.6,p=(f-o)*vec2(1.,1.45);float d=length(p)-.085*h,w=max(fwidth(c.x),.008);t_=mix(t_,t_*.8,(1.-smoothstep(-w,w,length(p-vec2(.015,.03))-.09*h))*aw);t_=mix(t_,mix(${L3('#f7ead0')},${L3('#d9c3a0')},fract(h*17.)),(1.-smoothstep(-w,w,d))*aw);}}
+  diffuseColor.rgb=mix(diffuseColor.rgb,t_,1.-smoothstep(-aa,aa,rd));
+  // place : pavés arrondis en rangs décalés
+  {float a1=.26;vec2 p=mat2(cos(a1),sin(a1),-sin(a1),cos(a1))*wQ.xz,z=vec2(1.05,.78),q=p/z;q.x+=.5*mod(floor(q.y),2.)+.12*sin(floor(q.y)*2.3);vec2 id=floor(q),f=(fract(q)-.5)*z,e=abs(f)-z*.5+vec2(.21);float d=length(max(e,0.))-.165,w=max(fwidth(p.x)+fwidth(p.y),.015)*.8,h=hp_(vec3(id,8.));
+   vec3 pv=mix(${L3('#e6d8bb')},${L3('#cbbb9c')},h);pv=mix(pv,${L3('#e9bfa0')},step(.86,h));pv=mix(pv,${L3('#b9c6cc')},step(h,.12));pv*=1.05-.12*smoothstep(-.12,0.,d);vec3 jo=${L3('#a48f70')};vec3 c=mix(jo,pv,1.-smoothstep(-w,w,d));c=mix(mix(jo,${L3('#dccdb0')},.72),c,clamp(1.6-w*7.,0.,1.));
+   diffuseColor.rgb*=1.-.17*(1.-smoothstep(-ap,ap,pl-.3))*step(rd,1e3);diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-smoothstep(-ap,ap,pl));}
+  // berge
+  {vec3 s_=mix(${L3('#f3dca6')},${L3('#dcb877')},1.-smoothstep(-al,al,lc-1.012));diffuseColor.rgb*=1.-.15*(1.-smoothstep(-al,al,lc-1.09));diffuseColor.rgb=mix(diffuseColor.rgb,s_,1.-smoothstep(-al,al,lc-1.072));}}`;
+function mat(o,kind){const {biseau,sol,...q0}=o,m=new T.MeshStandardMaterial(Object.assign({roughness:.93,metalness:0,envMapIntensity:.55},q0));
+ m.onBeforeCompile=s=>{s.uniforms.gr={value:grain};if(sol)s.uniforms.sm=sol;if(kind==='feuille')s.uniforms.tt=gU;
+  const bi=STY===1&&o.biseau?'#define BISEAU\nvarying vec3 bP,bH,bX,bY,bZ;\n':'';s.vertexShader=bi+(kind==='feuille'?'uniform float tt;\n':'')+'varying vec3 wP,wN;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  ${kind==='feuille'?`
+  #ifdef USE_INSTANCING
+  {vec3 i_=instanceMatrix[3].xyz;float v_=sin(tt*1.15+i_.x*.35+i_.z*.2)+.5*sin(tt*2.3+i_.z*.6+position.y*2.);transformed+=vec3(v_*.035,sin(tt*1.9+i_.x+position.x*2.)*.02,v_*.022)*(1.+position.y*.6);}
+  #endif`:''}`).replace('#include <fog_vertex>',`#include <fog_vertex>
   vec4 q_=vec4(transformed,1.);vec3 n_=objectNormal;
   #ifdef USE_INSTANCING
   q_=instanceMatrix*q_;n_=mat3(instanceMatrix)*(n_/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));
@@ -46,7 +75,7 @@ function mat(o,kind){const {biseau,...q0}=o,m=new T.MeshStandardMaterial(Object.
   {vec3 sc_=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));bP=position*sc_;bH=sc_*.5;bX=normalMatrix*(instanceMatrix[0].xyz/max(sc_.x,1e-4));bZ=normalMatrix*(instanceMatrix[2].xyz/max(sc_.z,1e-4));bY=normalMatrix*(instanceMatrix[1].xyz/max(sc_.y,1e-4));}
   #endif
   #endif`);
-  s.fragmentShader=bi+'uniform sampler2D gr;varying vec3 wP,wN;\n'+HASH+`float G_(vec2 p){return ${STY===2?'textureLod(gr,p,0.)':'texture2D(gr,p)'}.r;}\n`+s.fragmentShader.replace('#include <map_fragment>',`
+  s.fragmentShader=bi+(sol?'uniform sampler2D sm;\n':'')+'uniform sampler2D gr;varying vec3 wP,wN;\n'+HASH+`float G_(vec2 p){return ${STY===2?'textureLod(gr,p,0.)':'texture2D(gr,p)'}.r;}\n`+s.fragmentShader.replace('#include <map_fragment>',`
   vec3 a_=abs(normalize(wN)),wQ=wP,base_=diffuseColor.rgb;
   #if STYLE==2
   // de près, tout se lit sur une grille de pixels de 12 cm ; au loin elle se fond
@@ -57,7 +86,13 @@ function mat(o,kind){const {biseau,...q0}=o,m=new T.MeshStandardMaterial(Object.
   #if STYLE==2
   {vec2 cu_=floor((a_.y>.6?wP.xz:(a_.x>a_.z?wP.zy:wP.xy))*8.+.013);float h_=hp_(vec3(cu_,a_.y>.6?1.:a_.x>a_.z?2.:3.));g1=.5+(h_-.5)*${kind==='feuille'?'.9':'.42'}*px_;g2=.5+(hp_(vec3(cu_.yx,7.))-.5)*.3*px_;g3=.5;}
   #endif
-  ${kind==='uni'?'diffuseColor.rgb*=.8+.4*g1;':kind==='feuille'?'diffuseColor.rgb*=.62+.76*g1;':
+  ${kind==='uni'?'diffuseColor.rgb*=.8+.4*g1;':kind==='feuille'?`
+  #if STYLE==0
+  {float ew=1.-smoothstep(16.,42.,length(vViewPosition));vec2 c=uv_/.46;c.x+=.5*mod(floor(c.y),2.);vec2 i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,1.)),an=h*6.28+.6;vec2 p=f-(vec2(hp_(vec3(i,4.)),hp_(vec3(i,6.)))-.5)*.34;p=vec2(cos(an)*p.x+sin(an)*p.y,cos(an)*p.y-sin(an)*p.x);float q=length(vec2(p.x,p.y*(2.1+1.6*p.x)))-.26,w=max(fwidth(c.x)+fwidth(c.y),.02)*.6;diffuseColor.rgb*=1.+(h>.42?.17:-.15)*(1.-smoothstep(-w,w,q))*step(.16,h)*ew;}
+  #else
+  diffuseColor.rgb*=.62+.76*g1;
+  #endif
+  `:
     kind==='rib'?'if(a_.y<.6){float r_=sin((a_.x>a_.z?wQ.z:wQ.x)*15.);diffuseColor.rgb*=.8+.24*smoothstep(-.5,.5,r_);}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.07,.035),smoothstep(.62,.8,g1*.7+g2*.3)*.85);':
     kind==='wood'?'float pl_=floor(uv_.y*2.6);diffuseColor.rgb*=.9+.2*fract(sin(pl_*37.7)*91.3);diffuseColor.rgb*=.78+.22*smoothstep(.02,.07,abs(fract(uv_.y*2.6)-.02));':
     kind==='fac'?`diffuseColor.rgb*=.66+.4*g1+.12*g2;if(a_.y<.6){vec2 c_=vec2(uv_.x/2.5,(uv_.y-.1)/3.1),f_=fract(c_),i_=floor(c_);float r_=fract(sin(dot(i_,vec2(12.9898,78.233))+(a_.x>a_.z?7.:0.))*43758.5);float w_=step(.25,f_.x)*step(f_.x,.75)*step(.27,f_.y)*step(f_.y,.83),o_=step(.2,f_.x)*step(f_.x,.8)*step(.23,f_.y)*step(f_.y,.87);vec3 v_=mix(vec3(.02,.032,.042),vec3(.16,.2,.23),smoothstep(.3,.83,f_.y)*.7+.3*r_);if(r_>.82)v_=vec3(.42,.38,.3)*(.7+.3*g2);v_*=.35+.65*step(.02,abs(f_.x-.5));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.68,.6),o_);diffuseColor.rgb=mix(diffuseColor.rgb,v_,w_);diffuseColor.rgb*=.82+.18*smoothstep(0.,.05,f_.y);}`:
@@ -72,7 +107,7 @@ function mat(o,kind){const {biseau,...q0}=o,m=new T.MeshStandardMaterial(Object.
   // pâte à modeler : aplats lisses, les motifs ne restent qu'en léger relief
   {float l0=max(.001,dot(base_,vec3(.33))),l1=dot(diffuseColor.rgb,vec3(.33));vec3 u_=base_*(.95+.1*g3);diffuseColor.rgb=mix(u_,diffuseColor.rgb*min(1.6,l0/max(l1,.001)*.5+.5),${kind==='fac'?'1.':kind==='tuile'?'.5':kind==='wood'||kind==='pierre'?'.3':kind==='rib'?'.45':'0.'});}
   #endif
-  `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  `).replace('#include <color_fragment>','#include <color_fragment>\n'+(kind==='sol'?SOL:'')).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
   #ifdef BISEAU
   {vec3 w_=min(bH*.5,vec3(.075)),e_=smoothstep(bH-w_,bH,abs(bP))*sign(bP);normal=normalize(normal+(bX*e_.x+bY*e_.y+bZ*e_.z)*.7);}
   #endif`)};

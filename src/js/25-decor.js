@@ -7,7 +7,9 @@ function box(m,x,y,z,w,h,d,col,o={}){const yaw=o.yaw||0,b={m,x,y,z,hx:w/2,hy:h/2
 function finish(){for(const k in BM){const l=bx.filter(b=>b.m===k&&!b.ghost);if(!l.length)continue;const g=k==='bag'?bagGeo():new T.BoxGeometry(1,1,1),im=new T.InstancedMesh(g,BM[k],l.length);im.castShadow=im.receiveShadow=true;im.frustumCulled=false;l.forEach((b,i)=>{b.im=im;b.i=i;place(b);im.setColorAt(i,b.col)});WG.add(im)}
  for(const b of bx){const ex=abs(b.c)*b.hx+abs(b.s)*b.hz+1.2,ez=abs(b.s)*b.hx+abs(b.c)*b.hz+1.2;const s=new Set;for(let x=b.x-ex;x<b.x+ex+CS;x+=CS)for(let z=b.z-ez;z<b.z+ez+CS;z+=CS)s.add(cid(min(x,b.x+ex),min(z,b.z+ez)));for(const c of s)cells[c].push(b)}}
 const _o=new T.Object3D();
-function place(b){if(!b.im)return;_o.position.set(b.x,b.y,b.z);_o.rotation.set(0,b.yaw,0);b.on?_o.scale.set(b.hx*2,b.hy*2,b.hz*2):_o.scale.setScalar(0);_o.updateMatrix();b.im.setMatrixAt(b.i,_o.matrix);b.im.instanceMatrix.needsUpdate=true}
+// élément de décor sans collision ; on=0 le fait disparaître avec son mur
+function poseDeco(a,on){_o.position.set(a[0],a[1],a[2]);_o.rotation.set(a[8],a[7],a[9],'YXZ');on?_o.scale.set(a[3],a[4],a[5]):_o.scale.setScalar(0);_o.updateMatrix();a.im.setMatrixAt(a.i,_o.matrix);a.im.instanceMatrix.needsUpdate=true;_o.rotation.set(0,0,0,'XYZ')}
+function place(b){if(b.dq)for(const a of b.dq)if(a.im)poseDeco(a,b.on);if(!b.im)return;_o.position.set(b.x,b.y,b.z);_o.rotation.set(0,b.yaw,0);b.on?_o.scale.set(b.hx*2,b.hy*2,b.hz*2):_o.scale.setScalar(0);_o.updateMatrix();b.im.setMatrixAt(b.i,_o.matrix);b.im.instanceMatrix.needsUpdate=true}
 function bagGeo(){const g=new T.SphereGeometry(.5,12,8),p=g.attributes.position;for(let i=0;i<p.count;i++)for(const a of ['X','Y','Z']){const v=p['get'+a](i)*2;p['set'+a](i,Math.sign(v)*abs(v)**.45*.53)}g.computeVertexNormals();return g}
 function building(x,z,nx,nz,col,o={}){ // panneaux de 2 m : allège, baie, linteau
  const b={w:[],all:[],n:0,x,z,col,nx,nz,stairs:o.stairs,F:o.floors||1};blds.push(b);const y=H(x,z)-.05,F=o.floors||1;

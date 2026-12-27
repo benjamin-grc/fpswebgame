@@ -9,7 +9,7 @@ function gKR(){const g=new T.Group(),k=new Mk(),wd=wood_();
  k.add(rb(.012,.045,.014,.003),dk,0,.045,-.59).add(rb(.003,.02,.003,.0006),dk,0,.072,-.59);for(const s of [-1,1])k.add(rb(.003,.026,.012,.001),dk,s*.0095,.074,-.59);
  for(const s of [-1,1])k.add(rb(.008,.014,.008,.001),dk,s*.0065,.071,-.175);
  k.add(rb(.036,.1,.24,.014),wd,0,-.024,.18,.13).add(rb(.038,.112,.012,.004),dk,0,-.04,.3,.05).add(rb(.032,.098,.042,.012),wd,0,-.072,.035,-.35).add(rb(.012,.005,.066,.002),dk,0,-.046,-.03).add(rb(.007,.024,.006,.002),gm,0,-.032,-.024,.25).add(rb(.003,.012,.1,.001),steel_(),.0235,.014,-.05,.08);g.add(k.out());
- const m=new Mk(),mg=am_('mg','#4d2413',.45,.02);for(let i=0;i<6;i++)m.add(rb(.026,.04,.066,.005),mg,0,-.018-i*.031,-.002-i*i*.0052,i*.115);g.mag=new T.Group();g.mag.add(m.out());g.mag.position.set(0,-.014,-.115);g.add(g.mag);
+ const m=new Mk(),mg=am_('mg','#4d2413',.45,.02);for(let i=0;i<6;i++)m.add(rb(.026,.042,.066,.005),mg,0,-.018-i*.031,-.002-i*i*.0036,i*.1);g.mag=new T.Group();g.mag.add(m.out());g.mag.position.set(0,-.014,-.115);g.add(g.mag);
  g.bolt=new Mk().add(rb(.004,.014,.07,.001),steel_(),.0205,.03,-.08).add(cy(.005,.03),steel_(),.036,.03,-.105,0,PI/2).out();g.add(g.bolt);
  arms(g,[0,-.066,.036],[-.004,-.028,-.29]);g.L.rotation.z=.9;g.mz=V(0,.02,-.7);g.ej=V(.035,.035,-.08);g.sy=.079;g.sz=-.28;return g}
 function gLX(){const g=new T.Group(),k=new Mk(),o=olive_();

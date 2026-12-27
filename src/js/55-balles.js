@@ -1,5 +1,5 @@
 /* ---------- balles ---------- */
-const bul=[],trm=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}),90);trm.frustumCulled=false;for(let i=0;i<90;i++)trm.setColorAt(i,new T.Color(1,1,1));scene.add(trm);
+const bul=[],trm=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}),90);trm.frustumCulled=false;for(let i=0;i<90;i++){trm.setColorAt(i,new T.Color(1,1,1));trm.setMatrixAt(i,new T.Matrix4().makeScale(0,0,0))}scene.add(trm);
 const tC=[new T.Color(1,.82,.5),new T.Color(1,.42,.28)];
 function bullet(o,p,d,vel,dmg,mz,w){bul.push({o,p,o0:p.clone(),v:d.multiplyScalar(vel),dmg,off:mz.clone().sub(p),d:0,w,t:0,near:!foe(o,me)})}
 function hitBot(e,o,d,mx){const y=e.p.y,k=e.cr?.72:1;if(hypot(e.p.x-o.x-d.x*clamp((e.p.x-o.x)*d.x+(e.p.z-o.z)*d.z,0,mx),e.p.z-o.z-d.z*clamp((e.p.x-o.x)*d.x+(e.p.z-o.z)*d.z,0,mx))>1.2)return null;

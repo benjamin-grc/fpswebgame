@@ -14,6 +14,12 @@ function brut(m,px=60,clair=1){m.onBeforeCompile=s=>{s.vertexShader='varying vec
   #elif STYLE==2
   {float l_=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+vec3(.02,.022,.026),1.-smoothstep(.02,.2,l_));diffuseColor.rgb*=.84+.32*hp_(floor(lP*${px}.+.013));}
   #endif`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
-  #if STYLE>0
+  #if STYLE==0
+  metalnessFactor*=.1;roughnessFactor=max(roughnessFactor,.58);
+  #else
   metalnessFactor*=.12;roughnessFactor=max(roughnessFactor,STYLE==1?.62:.95);
-  #endif`)};const k='brut'+px+'_'+clair;m.customProgramCacheKey=()=>k+STY;return m}
+  #endif`).replace('#include <output_fragment>',`
+  #if STYLE==0
+  {float f_=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.8)*smoothstep(.58,.72,f_)*.22*saturate(normal.y*.6+.6);}
+  #endif
+  #include <output_fragment>`)};const k='brut'+px+'_'+clair;m.customProgramCacheKey=()=>k+STY;return m}

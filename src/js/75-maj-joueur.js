@@ -61,5 +61,5 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  vsun.position.copy(SUN).applyQuaternion(cam.quaternion.clone().invert()).multiplyScalar(5);
  /* affichage */
  const sp2=(w.spr[0]*(1+v*.16+(me.ground?0:1.2))*(me.cr?.75:1)+me.bloom)*deg,gap=tan(sp2)/tan(cam.fov*deg/2)*innerHeight/2+3,cr=$('cross'),i=cr.children;cr.style.opacity=rl?0:(1-ad*1.6)*(1-S1)*(me.rel?0:1);i[0].style.top=-gap-9+'px';i[1].style.top=gap+'px';i[2].style.left=-gap-9+'px';i[3].style.left=gap+'px';
- $('hurt').style.opacity=clamp((100-me.hp)/110,0,.9)+max(0,.35-me.lastHit)*.8;$('vig').style.opacity=.55+me.sup*.45+ad*.25;$('hpb').firstChild.style.width=me.hp+'%';
+ $('hurt').style.opacity=clamp((100-me.hp)/110,0,.9)+max(0,.35-me.lastHit)*.8;$('vig').style.opacity=.55+me.sup*.45+ad*.25;$('hpb').firstChild.style.width=me.hp+'%';$('hpb').className=me.hp<35?'bas':'';
  const a=me.am[me.wi];$('tip').textContent=mode==='loot'&&lootTip()||(rl&&gun.mc>0&&gun.mc<1.7?magText():me.rel||w.melee?'':rl&&gun.arm<.35&&ad>.9?'Bras fatigués, baissez l’arme un instant':rl&&!w.scope?'':!rl&&a.m===0&&a.r===0?'Chargeur et réserve vides':!rl&&a.m<=w.mag*.2&&a.r>0?K('R','Carré')+' pour recharger':w.scope&&ad>.86?(me.breath<=.02?'À bout de souffle':K('Maj','L3')+' pour retenir le souffle'):'')}

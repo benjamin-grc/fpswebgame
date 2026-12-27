@@ -29,7 +29,7 @@ Bot.prototype.drop=function(z,imp,d,dist){const f=imp.x*-sin(this.yaw)+imp.z*-co
  this.th_=.05;this.om=z==='head'?.5:.6+pw*.95+run*.14;this.hitG=0;this.tw0=sr()*1.1;const sc=imp.y>1?1:.32;this.v.set(this.v.x*.5+imp.x*sc,0,this.v.z*.5+imp.z*sc);this.pop=imp.y>1?imp.y*.8:0;this.py=0;
  this.fx.v+=a*-6;this.fz.v+=b*-5;this.kn=0;
  if(z==='head'){this.hel.visible=false;fling(this.hel.geometry,this.hel,V(imp.x*.7+sr(),rnd(2.6,4.2),imp.z*.7+sr()),9)}
- if(mode!=='loot'&&this.gun.visible){this.gun.visible=false;fling(this.gun.geometry,this.gun,V(imp.x*.35+sr()*1.4,rnd(1,2.4),imp.z*.35+sr()*1.4),9)}};
+ if(mode!=='loot'&&this.gun.visible){this.gun.visible=false;fling(this.gun0||this.gun.geometry,this.gun,V(imp.x*.35+sr()*1.4,rnd(1,2.4),imp.z*.35+sr()*1.4),9)}};
 Bot.prototype.fallStep=function(dt){this.kn=min(this.crum,this.kn+dt*3.6);this.om+=(2.6+7.5*sin(min(1.5,this.th_)))*dt*(.75+.5*this.crum);this.th_+=this.om*dt;const E=1.5;
  if(this.pop||this.py>0){this.pop-=13*dt;this.py=max(0,this.py+this.pop*dt);if(this.py===0)this.pop=0}
  if(this.th_>E){this.th_=E;if(!this.hitG){this.hitG=1;A.thud(this.p,min(1,this.om/6));this.fx.v+=this.fd[0]*3.4;_p.set(this.p.x-sin(this.yaw)*-this.fd[0]*.9,this.p.y+.1,this.p.z-cos(this.yaw)*-this.fd[0]*.9);for(let i=0;i<9;i++)smoke.add(_p,sr()*1.7,rnd(.2,.7),sr()*1.7,rnd(.5,1.1),.2,rnd(.7,1.3),COL.dirt,.4,.2,2.6)}this.om*=this.om>1.2?-.2:0}
