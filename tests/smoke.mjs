@@ -157,7 +157,7 @@ assert.ok(st.w > 25);
 assert.equal(st.b, 14);
 await run(
   3,
-  'const m=g.me;g.safe=g.bots.map(b=>b.off);const ok=i=>{const o=new THREE.Vector3(i.x,i.y+1.6,i.z+1.6),d=new THREE.Vector3(0,-1.1,-1.6).normalize();return i.k==="w"&&!i.roof&&!g.blk[Math.floor(i.z+116.6)*230+Math.floor(i.x+115)]&&!g.castWorld(o,d,1.9)},i=g.items.find(i=>ok(i)&&i.i===0)||g.items.find(ok);m.p.set(i.x,i.y,i.z+1.6);m.yaw=0;m.pitch=-.35'
+  'const m=g.me;g.safe=g.bots.map(b=>b.off);const ok=i=>{const o=new THREE.Vector3(i.x,i.y+1.6,i.z+1.6),d=new THREE.Vector3(0,-1.1,-1.6).normalize();return i.k==="w"&&!i.roof&&!g.blk[Math.floor(i.z+116.6)*230+Math.floor(i.x+115)]&&!g.castWorld(o,d,1.9)&&!g.items.some(q=>q!==i&&(q.k==="w"||q.k==="x")&&Math.hypot(q.x-i.x,q.z-i.z-1.6)<2.8)},i=g.items.find(i=>ok(i)&&i.i===0)||g.items.find(ok);m.p.set(i.x,i.y,i.z+1.6);m.yaw=0;m.pitch=-.35'
 );
 await run(1, 'g.me.hp=100');
 await snap('04-butin');
