@@ -2,26 +2,60 @@
 // Chaque battant est une boîte de collision qui tourne autour de son gond. Fermé, il arrête tout le monde ; ouvert, il n'arrête plus
 // que les balles. Tous les battants de la carte ne font qu'un seul objet à dessiner.
 const portes = [], // {b : maison, x, y, z : seuil, tx, tz : le long du mur, nx, nz : côté où elle s'ouvre, l : largeur, v : battants, o : ouverture, but, o0}
-  EQUERRE = 1.6; // angle ouvert, en radians
-// battants : 1, gond du côté cote (-1 ou 1) ; 2, un gond de chaque côté
-function porte(b, x, y, z, [tx, tz], [nx, nz], l, h, battants, cote, col) {
+  // angles ouverts possibles, en radians, du plus commode au moins bon : à plat contre le mur, elle ne gêne personne
+  ANGLES = [2.95, 2.6, 2.2, 1.9, 1.6];
+// battants : 1, gond du côté cote (-1 ou 1) ; 2, un gond de chaque côté. gene(côté) : une fenêtre juste à côté, qu'elle ne doit pas couvrir
+function porte(b, x, y, z, [tx, tz], [nx, nz], l, h, battants, cote, col, gene) {
   const p = {b, x, y, z, tx, tz, nx, nz, l, v: [], o: 0, but: 0, o0: hz(x, z, y) < 0.28 ? 1 : 0};
   for (const s of battants > 1 ? [-1, 1] : [cote]) {
     const w = l / battants,
       e = box('wood', x, y + h / 2, z, battants > 1 ? w + 0.01 : w - 0.02, h, 0.07, col, {ghost: 1, br: 1, porte: p});
     e.gond = [x + (tx * s * l) / 2, z + (tz * s * l) / 2, s, w];
+    e.angle = gene && gene(s) ? 1.9 : ANGLES[0];
     b.all.push(e);
     p.v.push(e);
   }
   p.o = p.but = p.o0;
-  tourner(p);
   portes.push(p);
   return p;
 }
-function tourner(p) {
-  const a = p.o * p.o * (3 - 2 * p.o) * EQUERRE;
+// une fois la maison meublée : chaque battant s'ouvre aussi grand que les murs et les meubles le permettent,
+// et une porte simple prend ses gonds du côté où elle s'efface le mieux
+function reglerPorte(p) {
+  const essai = ([x, z, s, w], fin) =>
+    ANGLES.find(a => {
+      if (a > fin) return false;
+      const dx = -s * p.tx * cos(a) + p.nx * sin(a),
+        dz = -s * p.tz * cos(a) + p.nz * sin(a);
+      return ![0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98].some(k =>
+        p.b.all.some(q => {
+          if (q.porte || !q.on || q.y + q.hy < p.y + 0.3 || q.y - q.hy > p.y + 1.9) return false;
+          const u = x + dx * w * k - q.x,
+            v = z + dz * w * k - q.z;
+          return abs(u * q.c - v * q.s) < q.hx + 0.03 && abs(u * q.s + v * q.c) < q.hz + 0.03;
+        })
+      );
+    }) || 1.6;
   for (const e of p.v) {
     const [x, z, s, w] = e.gond,
+      a = essai(e.gond, e.angle);
+    if (p.v.length < 2) {
+      const autre = [2 * p.x - x, 2 * p.z - z, -s, w],
+        c = essai(autre, e.angle);
+      if (c > a) {
+        e.gond = autre;
+        e.angle = c;
+        continue;
+      }
+    }
+    e.angle = a;
+  }
+  tourner(p);
+}
+function tourner(p) {
+  for (const e of p.v) {
+    const a = p.o * p.o * (3 - 2 * p.o) * e.angle,
+      [x, z, s, w] = e.gond,
       dx = -s * p.tx * cos(a) + p.nx * sin(a),
       dz = -s * p.tz * cos(a) + p.nz * sin(a);
     e.x = x + (dx * w) / 2;
@@ -36,6 +70,7 @@ function tourner(p) {
 }
 // un battant d'un mètre sur un, mis ensuite à la taille de chacun : planches, deux panneaux, poignée de chaque côté
 function montePortes(groupe) {
+  portes.forEach(reglerPorte);
   const l = portes.flatMap(p => p.v),
     P = [],
     N = [],

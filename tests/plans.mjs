@@ -83,16 +83,18 @@ export const plans = () => {
           }
       }
       // escalier : départ, arrivée, et rien en travers à hauteur d'homme
-      const ue = L - 1;
+      const E = b.vol,
+        // milieu de la marche k, et sa hauteur
+        marche = k => [E.v0 - (k + 0.5) * E.g, sol(f) + ((sol(f + 1) - sol(f)) * (k + 1)) / E.n];
       if (f < nb - 1) {
-        const o = zone(bas, ue - 1.6, 2.2, ue + 0.5, Math.min(D - 0.5, 3.4));
+        const o = zone(bas, E.bord - 1, E.v0 + 0.15, E.bord + E.l - 0.1, E.v0 + 1.1);
         if (o.length) dit(f, 'départ d’escalier gêné', o);
-        buts.push([ue, 2.6, 'escalier']);
-        for (let k = 0; k < 10; k++) {
-          const [x, z] = b.monde(ue, 1.7 - k * 0.37),
-            t = sol(f) + ((sol(f + 1) - sol(f)) * (k + 1)) / 10;
-          for (const u of [-0.45, 0, 0.45]) {
-            const [X, Z] = b.monde(ue + u, 1.7 - k * 0.37);
+        buts.push([E.u, E.v0 + 0.6, 'escalier']);
+        for (let k = 0; k < E.n; k++) {
+          const [v, t] = marche(k),
+            [x, z] = b.monde(E.u, v);
+          for (const u of [-0.55, 0, 0.55]) {
+            const [X, Z] = b.monde(E.u + u, v);
             for (const d of g.MC.vis) {
               const c = Math.cos(d[7]),
                 q = Math.sin(d[7]),
@@ -108,19 +110,19 @@ export const plans = () => {
             }
           }
           for (const e of b.all)
-            if (e.on && !e.porte && dans(e, x, z, 0.3) && e.y + e.hy > t + 0.52 && e.y - e.hy < t + 1.7)
+            if (e.on && !e.porte && dans(e, x, z, 0.34) && e.y + e.hy > t + 0.52 && e.y - e.hy < t + 1.8)
               dit(f, 'escalier bouché, marche', k, e.nom || e.m);
         }
       }
       if (f) {
-        const o = zone(bas, ue - 1.9, -1.9, ue - 1.1, -1.2);
+        const o = zone(bas, E.bord - 0.9, E.v1 + 0.1, E.bord - 0.15, E.v1 + 0.9);
         if (o.length) dit(f, 'arrivée d’escalier gênée', o);
-        buts.push([ue - 1.5, -1.5, 'arrivée']);
+        buts.push([E.bord - 0.6, E.v1 + 0.5, 'arrivée']);
       }
       // meubles les uns dans les autres, ou dans un mur
       const l = b.all.filter(e => e.on && e.y - e.hy > sol(f) - 0.15 && e.y - e.hy < sol(f) + 2.6 && !e.porte);
       for (const e of l) {
-        if (!e.nom) continue;
+        if (!e.nom || e.nom === 'poteau') continue;
         for (const q of l) {
           if (q === e || (q.nom && l.indexOf(q) < l.indexOf(e)) || (e.avec && e.avec.includes(q)) || (q.avec && q.avec === e.avec))
             continue;
@@ -152,7 +154,7 @@ export const plans = () => {
           const u = -L + (i + 0.5) * P,
             v = -D + (j + 0.5) * P,
             [x, z] = b.monde(u, v);
-          if (bas.some(e => dans(e, x, z, 0.33)) || (f && u > ue - 1 && Math.abs(v) < 2)) ko[j * nu + i] = 1;
+          if (bas.some(e => dans(e, x, z, 0.33)) || (f && u > E.bord && v > E.v1 - 0.1 && v < E.t0)) ko[j * nu + i] = 1;
         }
       // les murs extérieurs, à part
       for (let i = 0; i < nu; i++)
@@ -192,6 +194,20 @@ export const plans = () => {
         }
       if (perdu / libre > 0.06) dit(f, 'recoins perdus', Math.round((perdu / libre) * 100) + ' %');
     }
+  }
+  // dehors, devant chaque porte d'entrée : deux mètres libres
+  for (const p of g.portes) {
+    if (p.v.length < 2) continue;
+    const vus = new Set();
+    for (let d = 0.6; d < 1.95; d += 0.15)
+      for (let t = -0.6; t <= 0.6; t += 0.2) {
+        const x = p.x - p.nx * d + p.tx * t,
+          z = p.z - p.nz * d + p.tz * t,
+          h = g.H(x, z);
+        for (const e of g.MC.bx)
+          if (e.on && !e.porte && e.y + e.hy > h + 0.55 && e.y - e.hy < h + 1.7 && dans(e, x, z)) vus.add(e.nom || e.m);
+      }
+    if (vus.size) pb.push([p.b.nom, p.b.x, p.b.z, 'étage 0 seuil encombré', p.x.toFixed(1), p.z.toFixed(1), ...vus].join(' '));
   }
   return pb;
 };

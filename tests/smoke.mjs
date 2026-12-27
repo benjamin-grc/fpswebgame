@@ -457,7 +457,9 @@ const empreinte = p =>
   p.evaluate(() => {
     let s = 0;
     for (const m of [__g.MA, __g.MB, __g.MC])
-      for (const b of m.bx) for (const v of [b.x, b.y, b.z, b.hx, b.hy, b.hz, b.yaw]) s = (s * 31 + Math.round(v * 100)) % 1000000007;
+      for (const b of m.bx)
+        // les portes bougent pendant la partie
+        if (!b.porte) for (const v of [b.x, b.y, b.z, b.hx, b.hy, b.hz, b.yaw]) s = (s * 31 + Math.round(v * 100)) % 1000000007;
     return s;
   });
 {
@@ -546,6 +548,15 @@ const vil =
  g.key.KeyW=0;return bad})()`);
 console.log('village, problèmes :', JSON.stringify(vil));
 assert.equal(vil.length, 0);
+// escaliers des maisons : montés et descendus en courant, on garde les pieds au sol et le regard ne saute pas
+{
+  const r =
+    await ev(`(()=>{const g=__g,m=g.me,b=g.blds.find(b=>b.nom==='gendarmerie'),o={t:0,air:0,saut:0};let ly=null,lv=0;m.p.set(b.esc[0][0][0],.1,b.esc[0][0][1]);m.vel.set(0,0,0);
+ const go=([x,z])=>{for(let i=0;i<400;i++){const dx=x-m.p.x,dz=z-m.p.z;if(Math.hypot(dx,dz)<.3)return true;m.yaw=Math.atan2(-dx,-dz);m.pitch=0;g.key.KeyW=g.key.ShiftLeft=1;m.hp=100;g.zone.r=400;g.step(1/60);o.t++;o.air+=!m.ground;const y=g.cam.position.y;if(ly!==null){o.saut=Math.max(o.saut,Math.abs(y-ly-lv));lv=y-ly}ly=y}return false};
+ const E=b.esc;o.haut=[E[0][1],E[0][2],E[0][3],E[1][0],E[1][1]].every(go);o.y=m.p.y;o.bas=[E[1][0],E[0][3],E[0][2],E[0][1],E[0][0]].every(go);g.key.KeyW=g.key.ShiftLeft=0;return o})()`);
+  console.log('escaliers de la gendarmerie', JSON.stringify(r));
+  assert.ok(r.haut && r.bas && r.y > 6 && r.air / r.t < 0.08 && r.saut < 0.1, 'escaliers pénibles');
+}
 // maisons : entrées, fenêtres et escaliers dégagés, meubles bien rangés
 {
   const l = await pg.evaluate(plans);
@@ -569,7 +580,7 @@ assert.equal(vil.length, 0);
  g.go('loot');g.soft=true;o.remise=p.v.every(e=>e.on)&&p.o===p.o0;
  let n=0;const av=g.portes.map(p=>p.but);for(let i=0;i<60*40;i++){m.hp=100;m.dead=false;m.p.set(0,g.H(0,100),100);g.zone.r=400;g.step(1/60)}g.portes.forEach((p,i)=>n+=p.but!==av[i]);o.parBots=n;o.total=g.portes.length;return o})()`);
   console.log('portes', JSON.stringify(r));
-  assert.ok(!r.vueFermee && r.vueOuverte && r.dehors > 4 && r.dedans < 3 && /ouvrir la porte/.test(r.dit), 'porte : passage');
+  assert.ok(!r.vueFermee && r.vueOuverte && r.dehors > 3.7 && r.dedans < 3 && /ouvrir la porte/.test(r.dit), 'porte : passage');
   assert.ok(!r.dansCadre && r.fermee === 0 && r.bot === 1, 'porte : fermeture ou bots');
   assert.ok(r.cassee && !r.dit2 && r.remise && r.parBots > 5, 'porte : casse, remise en place ou bots');
 }

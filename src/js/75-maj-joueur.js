@@ -79,11 +79,17 @@ function upMe(dt) {
       A.foot(min(0.8, f * 0.08));
       if (f > 13) hurt(me, (f - 13) * 11, me, me.p);
     }
-    me.p.y = gd > me.p.y ? damp(me.p.y, gd, 26, dt) : gd;
+    // une marche : le corps y est tout de suite, le regard y glisse
+    const mch = gd - me.p.y;
+    if (me.ground && abs(mch) > 0.1 && abs(mch) < 0.4) {
+      me.mar = clamp((me.mar || 0) - mch, -0.5, 0.5);
+      me.p.y = gd;
+    } else me.p.y = mch > 0 ? damp(me.p.y, gd, 26, dt) : gd;
     if (gd - me.p.y > 0.6) me.p.y = gd;
     me.vy = 0;
     me.ground = true;
   } else me.ground = false;
+  me.mar = damp(me.mar || 0, 0, 15, dt);
   me.h = damp(me.h, me.co ? 0.4 : me.sl > 0 ? 0.85 : me.cr ? 1.12 : 1.68, me.co || me.cT > 0 ? 7.5 : 11, dt);
   const v = hypot(me.vel.x, me.vel.z);
   const ob = me.bob;
@@ -254,7 +260,7 @@ function upMe(dt) {
   sp.lean.up(dt, -fx * 0.012 * (1 - ad * 0.6) + (me.sl > 0 ? 0.07 : 0));
   leanTick(dt, v);
   const lx_ = bx_ + lean.x;
-  cam.position.set(me.p.x + cy_ * lx_, me.p.y + me.h + by + sp.dip.x + lean.y - abs(lean.x) * 0.13, me.p.z - sy * lx_);
+  cam.position.set(me.p.x + cy_ * lx_, me.p.y + me.h + me.mar + by + sp.dip.x + lean.y - abs(lean.x) * 0.13, me.p.z - sy * lx_);
   cam.rotation.set(
     me.pitch + me.rp + nz(1) * 0.035 * sk + sy2,
     me.yaw + me.ry + nz(7) * 0.035 * sk + sx,

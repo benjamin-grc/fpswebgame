@@ -3,7 +3,8 @@
 //   . mur   f fenêtre   P porte   V vitrine
 // pieces : [u0, v0, u1, v1, ambiance] ; cloisons : [u0, v0, u1, v1, portes…] ; meubles : [nom, u, v, quart de tour, réglages…]
 // L et D : demi-longueur et demi-profondeur, en mètres ; foyer : place de l'âtre ou du poêle, donc de la cheminée.
-// L'escalier longe toujours le mur de droite, départ côté rue.
+// L'escalier longe toujours le mur de droite et monte vers le jardin ; esc : où il commence (2,3 par défaut), 4,55 m de long.
+// Une porte seulement là où elle sert (chambre, réserve, bain) ; ailleurs un passage ouvert, [milieu, largeur], pour courir sans s'arrêter.
 // Règles, contrôlées par tests/plans.mjs :
 //   - rien devant une porte, sur 1,2 m de chaque côté, ni au départ et à l'arrivée d'un escalier ;
 //   - rien de plus haut que l'appui devant une fenêtre ; aucun meuble dans un autre ; toutes les pièces accessibles à pied ;
@@ -21,8 +22,8 @@ const PLANS = {
       [1, -4, 5, 4, 'hall']
     ],
     cloisons: [
-      [1, -4, 1, 4, 1.5, -2.5],
-      [-5, 0, 1, 0, -3.5]
+      [1, -4, 1, 4, [1.5, 1.8], -2.5],
+      [-5, 0, 1, 0, [-3.5, 1.6]]
     ],
     meubles: [
       ['cheminee', -1.05, 0.1, 0, 1.4],
@@ -65,7 +66,7 @@ const PLANS = {
       [-6, -4, -2, 4, 'cuisine'],
       [-2, -4, 6, 4, 'salon2']
     ],
-    cloisons: [[-2, -4, -2, 4, 2.5, -2.5]],
+    cloisons: [[-2, -4, -2, 4, [2.5, 1.8], -2.5]],
     meubles: [
       ['cuisiniere', -2.1, 0, 3],
       ['plan', -2.1, -0.93, 3, 0.9],
@@ -77,16 +78,16 @@ const PLANS = {
       ['chaise', -4.5, 2.2, 3],
       ['chaise', -4.5, 3, 3],
       ['chaise', -5.2, 1.55, 0],
-      ['etagere', -3.2, 3.6, 2, 1, 'bocaux'],
+      ['etagere', -3.75, 3.6, 2, 0.9, 'bocaux'],
       ['lampe', -4.2, 1.2, 0, '#d8cba8'],
       ['cheminee', -1.9, 0, 1, 1.7],
       ['tapis', 0.4, 0, 1, 1.9, 1.8, '#5f7358', '#d8c49a'],
       ['canape', 2.4, 0, 3, 1.8, '#5f7358'],
       ['tableBasse', 0.8, 0, 1],
       ['fauteuil', 0.1, 2.1, 2, '#8c5a3a'],
-      ['etagere', -0.95, 3.6, 2, 1.2, 'livres'],
-      ['bureau', 1.05, 3.6, 2, 1.2],
-      ['chaise', 1.05, 2.72, 0],
+      ['etagere', -0.28, 3.6, 2, 0.9, 'livres'],
+      ['bureau', 1.15, 3.6, 2, 1.2],
+      ['chaise', 1.15, 2.72, 0],
       ['table', 0.9, -2.5, 0, 1.6, 0.8],
       ['chaise', 0.5, -3.2, 0],
       ['chaise', 1.3, -3.2, 0],
@@ -148,31 +149,26 @@ const PLANS = {
       [3, 0, 5, 4, 'boutique'],
       [-5, -4, 5, 0, 'reserve']
     ],
-    cloisons: [[-5, 0, 3, 0, -0.5]],
+    cloisons: [[-5, 0, 3, 0, [-3.5, 1.6], [0.5, 1.8]]],
     meubles: [
-      ['etagere', -4.6, 1.15, 1, 1.4, 'boites'],
-      ['etagere', -4.6, 2.4, 1, 1, 'bocaux'],
-      ['etagere', -3.3, 0.1, 0, 1.6, 'bouteilles'],
-      ['etagere', -1.85, 0.1, 0, 1.2, 'boites'],
-      ['etal', -3.6, 3.6, 2, 1.6],
-      ['etal', -1.9, 3.6, 2, 1.6],
-      ['caisse', -2.95, 1.95, 0, 0.7, 1],
-      ['caisse', -2.2, 1.95, 0, 0.7, 4],
-      ['comptoir', 2.4, 1.3, 3, 1.5, '#5f7f63'],
-      ['caisseEnr', 2.4, 1.6, 3],
-      ['etagere', 1.1, 0.1, 0, 1.1, 'bocaux'],
+      ['poteau', 2.9, 0],
+      ['etagere', -4.6, 2.2, 1, 1.5, 'boites'],
+      ['etagere', -1.55, 0.1, 0, 1.8, 'bouteilles'],
+      ['etal', -3.3, 3.6, 2, 1.5],
+      ['etal', -1.75, 3.6, 2, 1.5],
+      ['comptoir', 2.35, 1.2, 3, 1.7, '#5f7f63'],
+      ['caisseEnr', 2.35, 1.5, 3],
       ['lampe', -2.6, 1.9, 0, '#5f7f63'],
       ['lampe', 1, 1.9, 0, '#5f7f63'],
-      ['etagere', -4.6, -1.1, 1, 1.5, 'boites'],
-      ['etagere', -4.6, -2.8, 1, 1.4, 'bouteilles'],
+      ['etagere', -4.6, -2, 1, 1.3, 'boites'],
+      ['caisse', -4.2, -3.2, 0, 0.7, 4],
+      ['etagere', -1.55, -0.1, 2, 1.8, 'bocaux'],
       ['sacs', -2.4, -3.6, 0, 3],
       ['caisse', -1.1, -3.25, 0, 0.7, 1],
       ['caisse', -0.3, -3.25, 0, 0.6, 3],
       ['tonneau', 0.5, -3.25],
-      ['caisse', -2, -0.45, 0, 0.6, 4],
-      ['caisse', -2.75, -0.45, 0, 0.6, 2],
-      ['bureau', 2.2, -0.1, 2, 1.1],
-      ['chaise', 2.2, -1, 0],
+      ['bureau', 2.35, -0.1, 2, 1.1],
+      ['chaise', 2.35, -1, 0],
       ['lampe', 0, -1.9, 0, '#d8cba8'],
       ['caisse', 4.2, -3.1, 0, 0.7, 5]
     ]
@@ -189,8 +185,8 @@ const PLANS = {
       [0, -4, 6, 4, 'cuisine']
     ],
     cloisons: [
-      [-6, 0, 0, 0, -1.5],
-      [0, -4, 0, 4, 1.5, -1.5]
+      [-6, 0, 0, 0, [-1.5, 1.6]],
+      [0, -4, 0, 4, 1.5, [-1.5, 1.6]]
     ],
     meubles: [
       ['comptoir', -4.2, 1.3, 0, 2.6, '#7a5638'],
@@ -228,7 +224,7 @@ const PLANS = {
       [-6, -4, 2, 4, 'cafe'],
       [2, -4, 6, 4, 'cuisine']
     ],
-    cloisons: [[2, -4, 2, 4, [2, 1.9], -2.5]],
+    cloisons: [[2, -4, 2, 4, [2.5, 1.8], [-2.5, 1.6]]],
     meubles: [
       ['comptoir', -4.5, -0.6, 1, 3.4, '#6f3d2a'],
       ['caisseEnr', -4.5, 0.6, 1],
@@ -245,8 +241,6 @@ const PLANS = {
       ['gueridon', -2.7, 2.8],
       ['chaise', -2.7, 3.38, 2],
       ['chaise', -2.7, 2.2, 0],
-      ['gueridon', 0.5, 3.2],
-      ['chaise', 1.12, 3.2, 3],
       ['jukebox', 1.9, 0.1, 3],
       ['affiches', 1.9, -1, 3, 0.9],
       ['tableau', -0.8, -3.6, 0, 1, 0.6],
@@ -272,7 +266,7 @@ const PLANS = {
       [-6, -4, 2, 4, 'classe'],
       [2, -4, 6, 4, 'hall']
     ],
-    cloisons: [[2, -4, 2, 4, 2.5, -2.5]],
+    cloisons: [[2, -4, 2, 4, 2.5, [-2.5, 1.8]]],
     meubles: [
       ['tableauNoir', -5.6, 0, 1, 3],
       ['carte', -5.6, 2.7, 1],
@@ -305,8 +299,8 @@ const PLANS = {
       [2, -4, 6, 4, 'hall']
     ],
     cloisons: [
-      [2, -4, 2, 4, 1.5, -1.5],
-      [-6, 0, 2, 0, -3.5],
+      [2, -4, 2, 4, [1.5, 1.8], -1.5],
+      [-6, 0, 2, 0, [-3.5, 1.6]],
       [-2, -4, -2, 0, -1.5]
     ],
     meubles: [
@@ -327,57 +321,62 @@ const PLANS = {
       ['etagere', 0.3, -3.6, 0, 1.4, 'linge'],
       ['plan', 0, -0.1, 2, 1.8],
       ['caisse', 1.45, -3.2, 0, 0.6],
-      ['banc', 2.4, 0, 1, 1.5],
+      ['banc', 2.4, -0.1, 1, 1.3],
       ['affiches', 2.1, 3, 1, 1],
       ['plante', 4.3, -3.3],
       ['lampe', 3.2, 0, 0, EMAIL],
       ['balai', 5, -3.6, 0]
     ]
   },
-  // accueil et son comptoir, bureau du chef, deux cellules au fond
+  // on entre dans un grand accueil ouvert : l'escalier est en face à droite, le couloir file jusqu'à la porte de derrière.
+  // Bureau et cellule forment une deuxième boucle : on n'est jamais coincé au fond
   gendarmerie: {
     L: 5,
     D: 6,
+    esc: 1.6,
     foyer: [4, -4.6],
     ouv: ['f.P.f', 'f.....', '.P...', '...f..'],
     pieces: [
-      [-5, 2, 5, 6, 'bureau'],
+      [-5, 2, 5, 6, 'poste'],
+      [1, -6, 5, 2, 'poste'],
       [-5, -2, 1, 2, 'bureau'],
-      [-5, -6, 1, -2, 'geole'],
-      [1, -6, 5, 2, 'hall']
+      [-5, -6, 1, -2, 'geole']
     ],
     cloisons: [
-      [-5, 2, 3, 2, -2.5, [2, 1.9]],
-      [1, -6, 1, 2, 0.5, -3.5],
-      [-5, -2, 1, -2, -3.5]
+      [-5, 2, 1, 2, [-3.5, 1.8]],
+      [1, -6, 1, 2, [0.5, 1.8], [-3.5, 1.6]],
+      [-5, -2, 1, -2, -0.5]
     ],
     meubles: [
-      ['comptoir', -1.8, 4.3, 1, 2.3, '#51606f'],
-      ['bureau', -3.8, 4.4, 1, 1.3],
-      ['chaise', -4.15, 4.4, 1],
-      ['casiers', -4.6, 2.75, 1, 2],
-      ['affiches', -0.4, 2.1, 0, 1.2],
-      ['drapeau', 0.6, 2.4],
-      ['banc', 4.35, 4.6, 3, 1.3],
-      ['lampe', 0, 4, 0, EMAIL],
+      ['poteau', 1, 2],
+      ['comptoir', -1.8, 4.45, 1, 2.1, '#51606f'],
+      ['bureau', -3.9, 4.5, 1, 1.3],
+      ['chaise', -4.25, 4.5, 1],
+      ['affiches', -1.1, 2.1, 0, 1.3],
+      ['drapeau', -2.2, 2.4],
+      ['banc', 4.35, 4.5, 3, 1.5],
+      ['plante', 2.6, 5.2],
+      ['lampe', 0.6, 4, 0, EMAIL],
       ['lampe', -3.2, 4, 0, EMAIL],
-      ['bureau', -2, -0.3, 1, 1.3],
-      ['chaise', -2.35, -0.3, 1],
-      ['chaise', -0.85, -0.3, 3],
-      ['carte', -4.6, -0.95, 1, 1.3, 1],
-      ['coffreFort', 0.4, -1.9, 0],
-      ['etagere', -1, -1.9, 0, 1.4, 'boites'],
-      ['lampe', -1.6, 0],
-      ['grille', -4.3, -4.25, 0, 0.6],
-      ['grille', -2.2, -4.25, 0, 1.6],
-      ['grille', 0.25, -4.25, 0, 1.3],
-      ['grille', -1.9, -4.93, 1, 1.3],
-      ['banquette', -3.3, -5.6, 0, 1.8, '#7a766a'],
-      ['banquette', -0.6, -5.6, 0, 1.8, '#7a766a'],
-      ['tabouret', 0.5, -2.5, 0, 0.45, BOIS],
-      ['patere', 1.1, -1.2, 1, 1],
-      ['casiers', 4.6, -4.4, 3, 3],
-      ['caisse', 3.6, -5.2, 0, 0.7]
+      ['patere', 1.1, -1.7, 1, 1],
+      ['casiers', 4.6, -4.6, 3, 3],
+      ['caisse', 3.6, -5.2, 0, 0.7],
+      ['lampe', 2, -2, 0, EMAIL],
+      ['bureau', -2.4, -0.1, 1, 1.3],
+      ['chaise', -2.75, -0.1, 1],
+      ['chaise', -1.3, -0.1, 3],
+      ['etagere', -1.5, 1.9, 2, 1.4, 'boites'],
+      ['casiers', -4.6, -0.95, 1, 3],
+      ['carte', -2.6, -1.9, 0, 1.3, 1],
+      ['lampe', -1.8, 0],
+      // une grande cellule derrière ses barreaux, la grille ouverte
+      ['grille', -2, -2.65, 1, 1.1],
+      ['grille', -2, -5.2, 1, 0.8],
+      ['banquette', -4.6, -3.7, 1, 2.1, '#7a766a'],
+      ['wc', -2.8, -5.6, 0],
+      ['coffreFort', 0.4, -5.6, 0],
+      ['tabouret', -0.9, -5.1, 0, 0.45, BOIS],
+      ['lampe', -0.6, -4, 0, EMAIL]
     ]
   }
 };
@@ -469,38 +468,40 @@ const ETAGES = {
       ['lampe', 3, 1]
     ]
   },
-  // bureau du capitaine sur rue, dortoir derrière
+  // galerie d'une façade à l'autre ; bureau du capitaine sur rue, dortoir derrière, reliés entre eux
   '5x6': {
-    ouv: ['f.f.f', '......', 'f..f.', 'f..f..'],
+    ouv: ['f.f.f', 'f.....', 'f..f.', 'f..f..'],
     pieces: [
-      [-5, 2, 5, 6, 'bureau'],
+      [-5, 2, 1, 6, 'bureau'],
       [-5, -6, 1, 2, 'reserve'],
-      [1, -6, 5, 2, 'hall']
+      [1, -6, 5, 6, 'poste']
     ],
     cloisons: [
-      [-5, 2, 3, 2, -2.5, 2],
-      [1, -6, 1, 2, 0.5, -4.5]
+      [-5, 2, 1, 2, -2.5],
+      [1, -6, 1, 6, 3.5, [0.5, 1.6], [-4.5, 1.6]]
     ],
     meubles: [
-      ['bureau', -3.4, 4.4, 1, 1.5],
-      ['chaise', -3.8, 4.4, 1],
-      ['fauteuil', -1.1, 3.85, 3],
-      ['fauteuil', -1.1, 4.95, 3],
-      ['etagere', -4.6, 4, 1, 1.4, 'boites'],
-      ['carte', 0.1, 2.1, 0, 1.3, 1],
+      ['bureau', -3.4, 4.5, 1, 1.5],
+      ['chaise', -3.8, 4.5, 1],
+      ['fauteuil', -1.3, 4.1, 3],
+      ['fauteuil', -1.3, 5.05, 3],
+      ['etagere', -4.6, 4.1, 1, 1.4, 'boites'],
+      ['carte', -0.6, 2.1, 0, 1.3, 1],
       ['drapeau', -4.3, 2.5],
-      ['tapis', -2.2, 4.4, 0, 2.2, 1.8, '#51606f', '#c9b78f'],
-      ['coffreFort', 4.2, 5.6, 2],
-      ['lampe', -1, 4, 0, EMAIL],
+      ['tapis', -2.4, 4.5, 0, 2.2, 1.8, '#51606f', '#c9b78f'],
+      ['coffreFort', 0.4, 5.6, 2],
+      ['lampe', -1.6, 4, 0, EMAIL],
       ...[-5, -3, -1].map((v, i) => ['lit', -4.6, v, 1, 0.9, ['#5f7358', '#51606f', '#5f7358'][i], FER]),
-      ['casiers', 0.9, -2, 3, 4],
-      ['table', -0.95, 0.9, 0, 1.2, 0.7, BOIS, 1],
-      ['banc', -0.95, 0.28, 0, 1.2],
+      ['casiers', 0.9, -2.1, 3, 4],
+      ['table', -1.2, -0.9, 1, 1.2, 0.7, BOIS, 1],
+      ['banc', -1.8, -0.9, 1, 1.2],
       ['lampe', -2, -2, 0, EMAIL],
+      ['banc', 3.2, 5.55, 2, 1.5],
+      ['plante', 4.2, 5.2],
       ['lavabo', 1.1, -2, 1],
-      ['armoire', 4.6, -4.4, 3, 1.3, '#51606f'],
       ['caisse', 2.6, -5.2, 0, 0.7],
-      ['lampe', 2, 0, 0, EMAIL]
+      ['lampe', 2, 3.4, 0, EMAIL],
+      ['lampe', 2, -2.6, 0, EMAIL]
     ]
   }
 };

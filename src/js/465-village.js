@@ -170,28 +170,62 @@ graine(1506930636);
       q = front % 2;
     return maison(x, z, q ? p.D : p.L, q ? p.L : p.D, o.F || 1, {...o, front, plan: p, nom});
   };
-  // volée de dix marches le long du mur de droite, de la rue vers le jardin, et garde-corps autour de la trémie
-  function escalier(b, I, u, f, dernier) {
-    const y0 = sol_(f - 1),
-      y1 = sol_(f);
-    for (let k = 0; k < 10; k++) {
-      const t = y0 + ((y1 - y0) * (k + 1)) / 10,
-        // pleine au rez-de-chaussée ; ajourée au-dessus, pour laisser passer la tête de celui qui monte dessous
-        h = f > 1 ? 0.32 : t,
-        [X, Z] = I.monde(u, 1.7 - k * 0.37);
-      b.all.push(box('wood', X, t - h / 2, Z, I.c ? 1.35 : 0.41, h, I.c ? 0.41 : 1.35, k % 2 ? '#80593a' : '#7a5434', {br: 1, hard: 1}));
-    }
+  // escalier droit le long du mur de droite, de la rue vers le jardin : treize marches basses, assez larges pour deux.
+  // Il part de v0 ; la trémie s'ouvre là où la tête toucherait le plafond et finit avec la dernière marche
+  const MARCHES = 13,
+    GIRON = 0.35,
+    LARGE = 1.6;
+  const volee = (L, v0) => ({u: L - 0.4 - LARGE / 2, bord: L - 0.4 - LARGE, v0, v1: v0 - MARCHES * GIRON, t0: v0 - 0.8});
+  function escalier(b, I, e, f, dernier) {
     const m = I.m,
-      rampe = (x, z, l, long) => {
-        const d = I.P.length / 3;
-        I.poser(x * m, z, long ? 1 : 0, y1);
-        for (let i = 0; i <= l / 0.5; i++) I.bo(-l / 2 + i * 0.5, 0, 0, 0.05, 0.86, 0.05, '#7a5434');
-        I.bo(0, 0.86, 0, l, 0.07, 0.1, '#5a3a24');
-        I.lier(I.so(0, 0, 0, l, 0.93, 0.08), d);
-      };
-    // un mètre libre en haut, pour sortir de côté : sous le toit, on ne tient pas debout au bout de la volée
-    rampe(u - m, 0.5, 3, 1);
-    if (dernier) rampe(u, 2, 2, 0);
+      y0 = sol_(f - 1),
+      y1 = sol_(f),
+      h = (y1 - y0) / MARCHES,
+      long = MARCHES * GIRON,
+      ici = (u, v, q = 0, y = 0) => I.poser(u, v, q, y);
+    for (let k = 0; k < MARCHES; k++) {
+      const t = y0 + h * (k + 1),
+        v = e.v0 - (k + 0.5) * GIRON,
+        [X, Z] = I.monde(e.u * m, v),
+        ep = min(0.3, t);
+      b.all.push(
+        box('wood', X, t - ep / 2, Z, I.c ? LARGE : GIRON + 0.05, ep, I.c ? GIRON + 0.05 : LARGE, k % 2 ? '#a5764a' : '#9a6c43', {
+          br: 1,
+          hard: 1
+        })
+      );
+      // en bas, un placard fermé sous les premières marches ; plus haut, un renfoncement où l'on tient debout
+      if (f === 1 && k > 0 && t - ep < 1.75) {
+        ici(e.u, v, 0, y0);
+        I.bo(0, 0, 0, LARGE, t - ep, GIRON, '#d9c49a', 0, 0, 0, 0);
+        I.bo(-LARGE / 2, 0, 0, 0.03, 0.12, GIRON, '#6b4527');
+        I.so(0, 0, 0, LARGE, t - ep, GIRON, 'wood', 1);
+      }
+    }
+    // limon en biais le long du vide, et poteau de départ
+    const pente = Math.atan(h / GIRON),
+      lg = hypot(long, y1 - y0);
+    ici(e.bord, e.v0 - long / 2, 0, (y0 + y1) / 2);
+    I.bo(-0.03, -0.3, 0, 0.07, 0.36, lg, '#6b4527', 0, pente);
+    ici(e.bord, e.v0 + 0.06, 0, y0);
+    I.bo(0.03, 0, 0, 0.12, 1.1, 0.12, '#6b4527');
+    I.bo(0.03, 1.1, 0, 0.17, 0.07, 0.17, '#8a5c3a');
+    // tranche des planchers, dans la cage
+    ici(b.L - 0.42, (e.t0 + e.v1) / 2, 0, y1 - 0.24);
+    I.bo(0, 0, 0, 0.05, 0.28, e.t0 - e.v1, '#6b4527');
+    ici(e.u, e.t0 + 0.02, 0, y1 - 0.24);
+    I.bo(0, 0, 0, LARGE, 0.25, 0.05, '#6b4527');
+    // garde-corps de l'étage ; un mètre libre en haut, pour sortir de côté : sous le toit, on ne tient pas debout au bout de la volée
+    const rampe = (u, v, l, q) => {
+      const d = I.P.length / 3;
+      ici(u, v, q, y1);
+      for (let i = 0; i <= Math.round(l / 0.5); i++) I.bo(-l / 2 + (i * l) / Math.round(l / 0.5), 0, 0, 0.05, 0.86, 0.05, '#7a5434');
+      I.bo(0, 0.86, 0, l, 0.07, 0.1, '#5a3a24');
+      I.lier(I.so(0, 0, 0, l, 0.93, 0.08), d);
+    };
+    const l = e.t0 - e.v1 - 1.1;
+    rampe(e.bord, e.t0 - l / 2, l, 1);
+    if (dernier) rampe(e.u, e.t0, LARGE, 0);
   }
   /* maison à pignons, tuiles de 2 m ; ridge le long du grand côté */
   function maison(x, z, nx, nz, F, o = {}) {
@@ -428,14 +462,15 @@ graine(1506930636);
                 s % 2 ? 0.16 : 0.48,
                 '#d9ccb0'
               );
-            porte(b, px - ox * 0.08, 0.08, pz - oz * 0.08, [LX[0], LX[1]], [-ox, -oz], 1.78, 2.07, 2, 1, vc);
+            porte(b, px - ox * 0.28, 0.08, pz - oz * 0.28, [LX[0], LX[1]], [-ox, -oz], 1.78, 2.07, 2, 1, vc, t =>
+              'fV'.includes(signeDe(i + t * inv) || '.')
+            );
             deco('stone', px + ox * 0.6, 0.04, pz + oz * 0.6, s % 2 ? 0.9 : 1.7, 0.12, s % 2 ? 1.7 : 0.9, '#a89c85');
           }
         }
       }
     const fmax = b.attic ? F : F - 1,
-      // milieu de la volée d'escalier ; la trémie fait deux mètres sur quatre
-      ue = (b.L - 1) * mir;
+      vol = plan && volee(b.L, plan.esc ?? 2.3);
     if (!o.dirt) deco(o.tile ? 'stone' : 'wood', x, 0.0, z, nx * 2 - 0.5, 0.12, nz * 2 - 0.5, o.tile || '#7d5c3c');
     for (let f = plan ? 0 : 1; f <= fmax; f++) {
       for (let i = 0; i < nx; i++)
@@ -444,17 +479,28 @@ graine(1506930636);
             cz = z + (j - (nz - 1) / 2) * 2,
             u = Math.round((cx - x) * I.c - (cz - z) * I.s),
             v = Math.round((cx - x) * I.s + (cz - z) * I.c),
-            trou = plan ? abs(u - ue) < 1 && abs(v) < 2 : o.mezz && j > nz * 0.45;
+            // les carrés de la travée de l'escalier sont coupés au bord de la trémie
+            cage = plan && f && u * mir === b.L - 1;
           if (!f) planchers.push({f, u, v});
-          if (!f || trou) continue;
-          const xa = max(cx - 1, x - nx + 0.2),
-            xb = min(cx + 1, x + nx - 0.2),
-            za = max(cz - 1, z - nz + 0.2),
-            zb = min(cz + 1, z + nz - 0.2),
-            e = add('wood', (xa + xb) / 2, f * 3 + 0.09, (za + zb) / 2, xb - xa, 0.22, zb - za, '#86643f', {bld: b, br: 1});
-          if (plan) planchers.push({f, u, v, e});
+          if (!f || (o.mezz && j > nz * 0.45)) continue;
+          for (const [v0, v1] of cage
+            ? [
+                [v - 1, min(v + 1, vol.v1)],
+                [max(v - 1, vol.t0), v + 1]
+              ]
+            : [[v - 1, v + 1]]) {
+            if (v1 - v0 < 0.02) continue;
+            const [X0, Z0] = I.monde(u - 1, v0),
+              [X1, Z1] = I.monde(u + 1, v1),
+              xa = max(min(X0, X1), x - nx + 0.2),
+              xb = min(max(X0, X1), x + nx - 0.2),
+              za = max(min(Z0, Z1), z - nz + 0.2),
+              zb = min(max(Z0, Z1), z + nz - 0.2),
+              e = add('wood', (xa + xb) / 2, f * 3 + 0.09, (za + zb) / 2, xb - xa, 0.22, zb - za, '#86643f', {bld: b, br: 1});
+            if (plan) planchers.push({f, u, v, e, v0, v1});
+          }
         }
-      if (plan && f) escalier(b, I, ue, f, f === fmax);
+      if (plan && f) escalier(b, I, vol, f, f === fmax);
       if (o.mezz) add('wood', x + 1, sol_(f) + 0.45, z - nz + floor(nz * 0.45 + 1) * 2, nx * 2 - 3, 0.09, 0.08, '#6b4a2c', {br: 1});
       // solives, de la rue vers le jardin ; aucune dans la travée de l'escalier, où l'on passe la tête
       const solive = (u, v0, v1) => {
@@ -465,7 +511,7 @@ graine(1506930636);
         for (let k = 0; k < b.L; k++) {
           const u = (k - (b.L - 1) / 2) * 2,
             d = b.D - 0.25;
-          if (plan && u === ue) continue;
+          if (plan && u * mir === b.L - 1) continue;
           if (o.mezz) solive(u, -d, 0);
           else solive(u, -d, d);
         }
@@ -643,10 +689,17 @@ graine(1506930636);
     if (plan) {
       // pour les tests : le plan, et de quoi passer de ses coordonnées à celles de la carte
       Object.assign(b, {nom: o.nom, etages: [plan, ...Array(F - 1).fill(etage)], monde: (u, v) => I.monde(u * mir, v)});
-      const [xa, za] = I.monde(ue - 1, -2.4),
-        [xb, zb] = I.monde(ue + 1, 2.4);
+      const [xa, za] = b.monde(vol.bord - 0.2, vol.v1 - 1),
+        [xb, zb] = b.monde(b.L, vol.v0 + 0.9);
       b.trou = [min(xa, xb), min(za, zb), max(xa, xb), max(za, zb)];
-      b.esc = Array.from({length: fmax}, () => [I.monde(ue, 3), I.monde(ue, -1.7), I.monde(ue - 2 * mir, -1.6), I.monde(ue - 2 * mir, 3)]);
+      // chaque volée : départ, arrivée, sortie de côté, retour au pied de la suivante
+      b.vol = {...vol, n: MARCHES, g: GIRON, l: LARGE};
+      b.esc = Array.from({length: fmax}, () => [
+        b.monde(vol.u, vol.v0 + 0.7),
+        b.monde(vol.u, vol.v1 + 0.1),
+        b.monde(vol.bord - 0.7, vol.v1 + 0.45),
+        b.monde(vol.bord - 0.7, vol.v0 + 0.7)
+      ]);
     }
     b.F = F + (b.attic ? 1 : 0);
     b.n = b.w.length;
@@ -1306,7 +1359,7 @@ graine(1506930636);
   muret(32, 18.8, 38, 17.8, 1);
   muret(42.2, 10.6, 42.2, 16.6, 1);
   muret(44.6, 16, 50, 14.4, 1);
-  muret(18, 34.6, 30.4, 34.6, 1);
+  muret(18, 35.9, 30.4, 35.9, 1);
   muret(16.2, 28.6, 16.2, 37, 1);
   muret(39, -45, 60, -45, 1);
   muret(30.5, -65, 38.5, -86, 1.1);
@@ -1394,7 +1447,7 @@ graine(1506930636);
       ['banc', -5.4, -14.5, 1, 1.6],
       ['lavoir', -44, 1.2, 0],
       ['bucher', -12, -49.7, 2, 2.4],
-      ['bucher', 40, -16.7, 2, 2.4],
+      ['bucher', 44.4, -16.7, 2, 2.4],
       ['bucher', 24, 9.8, 0, 2.6],
       ['bucher', -28.4, 4.5, 0, 2],
       ['banc', 14.6, -39.4, 0, 2],
@@ -1440,7 +1493,7 @@ graine(1506930636);
     FP.push([x - 1.8, z - 1.8, x + 1.8, z + 1.8]);
   };
   vcar(6.4, -4.6, 0.12, '#a8503f');
-  vcar(31, -5.9, -0.1, '#557a99');
+  vcar(35.6, -6.2, -0.1, '#557a99');
   vcar(-1.4, 20.4, 1.5, '#d3c7a9');
   vcar(73.6, -17.4, 1.57, '#8fa3ad');
   vcar(-26, -9.2, -0.08, '#7d8a5c');

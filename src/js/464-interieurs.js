@@ -30,6 +30,7 @@ const PIECES_ = {
   classe: {haut: '#e8ddba', bas: '#7f9a78', pl: '#56704f', sol: ['bois', '#a5774b', '#946840']},
   soins: {haut: '#eef0e6', bas: '#a9c9c0', pl: '#6f988d', sol: ['carreau', '#eae8dc', '#c3d3cb']},
   bureau: {haut: '#dcd6c0', bas: '#8293a4', pl: '#51606f', sol: ['bois', '#8f6b48', '#7f5e3e']},
+  poste: {haut: '#dcd6c0', bas: '#8293a4', pl: '#51606f', sol: ['carreau', '#d9cdb4', '#6f7780']},
   geole: {haut: '#b9b4a4', bas: '#8f8b7e', pl: '#6a675d', sol: ['uni', '#8a857a']}
 };
 class Interieur {
@@ -221,15 +222,15 @@ class Interieur {
     }
   }
   // sol d'un carré de deux mètres
-  dalle(f, u, v, y) {
+  dalle(f, u, v, y, v0 = v - 1, v1 = v + 1) {
     const L = this.L - 0.4,
       D = this.D - 0.4;
     for (const {f: e, r, g} of this.pieces) {
       if (e !== f || !g) continue;
       const a = max(u - 1, r[0], -L),
         b = min(u + 1, r[2], L),
-        c = max(v - 1, r[1], -D),
-        d = min(v + 1, r[3], D);
+        c = max(v0, r[1], -D),
+        d = min(v1, r[3], D);
       if (b - a < 0.02 || d - c < 0.02) continue;
       const [sorte, c1, c2] = g.sol,
         pas = sorte === 'bois' ? [2, 0.4] : sorte === 'carreau' ? [0.5, 0.5] : [2, 2];
@@ -291,8 +292,11 @@ class Interieur {
         // elle s'ouvre vers la pièce, pas vers le couloir, et se rabat du côté du mur le plus proche
         const cote = (u, v) => this.pieces.find(({f: e, r}) => e === f && u > r[0] && u < r[2] && v > r[1] && v < r[3]),
           [s0, s1] = [-0.5, 0.5].map(q => (axe ? cote(p + q, t.a) : cote(t.a, p + q))),
-          sens = s0 && s0.g === PIECES_.hall ? 1 : s1 && s1.g === PIECES_.hall ? -1 : hz(p, t.a, f) < 0.5 ? -1 : 1,
-          [X, Z] = this.monde(axe ? p : t.a, axe ? t.a : p),
+          couloir = s => s && (s.g === PIECES_.hall || s.g === PIECES_.poste),
+          sens = couloir(s0) ? 1 : couloir(s1) ? -1 : hz(p, t.a, f) < 0.5 ? -1 : 1,
+          // sur la face de la cloison, pour pouvoir se plaquer contre elle
+          q = p + sens * 0.18,
+          [X, Z] = this.monde(axe ? q : t.a, axe ? t.a : q),
           dir = (u, v) => [u * this.c + v * this.s, -u * this.s + v * this.c];
         porte(
           this.b,
@@ -329,9 +333,9 @@ class Interieur {
       this.pan(f, r % 2, -sens * p, sens, max(a - 1, -lim), min(a + 1, lim), y0, y1);
       this.lier(e, d);
     }
-    for (const {f, u, v, e} of planchers) {
+    for (const {f, u, v, e, v0, v1} of planchers) {
       const d = this.P.length / 3;
-      this.dalle(f, u, v, sol_(f) + 0.008);
+      this.dalle(f, u, v, sol_(f) + 0.008, v0, v1);
       if (e) this.lier(e, d);
     }
   }
@@ -1019,6 +1023,11 @@ const MEUBLES = {
       m.bo(x + 0.13, 0.95, 0.46, 0.03, 0.1, 0.03, '#c9ccc6');
     }
     m.so(0, 0, 0.23, n * 0.42, 1.8, 0.46, 'steel');
+  },
+  // poteau d'angle : ferme le bout d'une cloison qui ne touche pas de mur
+  poteau(m) {
+    m.bo(0, 0, 0, 0.27, 2.92, 0.27, '#7a5434');
+    m.so(0, 0, 0, 0.27, 2.92, 0.27, 'wood', 1);
   },
   // grille : on ne passe pas, mais les balles filent entre les barreaux
   grille(m, w = 2) {
