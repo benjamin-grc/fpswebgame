@@ -278,6 +278,8 @@ function kill1(b, p) {
   if (!b.on || !b.br) return;
   b.on = false;
   place(b);
+  // un meuble fait de plusieurs boîtes part d'un bloc
+  if (b.avec) for (const o of b.avec) kill1(o, p);
   navDirty = 1;
   for (let i = 0; i < holes.count; i++)
     if (holes.own[i] === b) {

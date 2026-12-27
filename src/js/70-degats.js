@@ -65,6 +65,7 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     }
     if (by === me) {
       me.k++;
+      kills();
       points(
         (head ? 'Tir à la tête' : wn === 'Explosion' ? 'Explosion' : 'Élimination') + (dist ? `, ${Math.round(dist)} m` : ''),
         head ? 150 : 100
@@ -167,6 +168,19 @@ function points(t, n) {
   while ($('pts').children.length > 3) $('pts').lastChild.remove();
   setTimeout(() => d.remove(), 1900);
 }
+// compteur de kills, en haut de l'écran ; il tressaute à chaque nouveau
+function kills() {
+  const n = String(me.k),
+    b = $('kn');
+  if (b.textContent === n) return;
+  b.textContent = n;
+  $('kt').textContent = me.k > 1 ? 'kills' : 'kill';
+  const c = $('kl').classList;
+  c.remove('plus');
+  if (!me.k) return;
+  void $('kl').offsetWidth; // relance l'animation même si la précédente n'est pas finie
+  c.add('plus');
+}
 function hud() {
   const a = me.am[me.wi],
     w = w_();
@@ -175,6 +189,7 @@ function hud() {
   $('mg').className = a.m <= w.mag * 0.2 ? 'low' : '';
   $('rs').textContent = nh ? '' : jeu.stand ? '/ ∞' : '/ ' + a.r;
   hudLoot();
+  kills();
   $('wn').textContent = `${w.name}${w.auto ? (me.semi ? ', coup par coup' : ', rafale') : ''} · ${me.gr} grenade${me.gr > 1 ? 's' : ''}`;
 }
 $('mil').setAttribute('d', [5, 10, 15, 20, 25, 30, 35].map(i => `M-1.6 ${i}h3.2M${i} -1.6v3.2M${-i} -1.6v3.2`).join(''));

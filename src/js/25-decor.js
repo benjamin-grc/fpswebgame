@@ -88,8 +88,24 @@ function poseDeco(a, on) {
   a.im.instanceMatrix.needsUpdate = true;
   _o.rotation.set(0, 0, 0, 'XYZ');
 }
+// cache ou remontre une partie d'un maillage : ses sommets sont tous ramenés au même point
+function montrer(l, on) {
+  const p = l.g.attributes.position,
+    a = l.a * 3;
+  if (on) {
+    if (!l.v) return;
+    p.array.set(l.v, a);
+    l.v = null;
+  } else {
+    if (l.v) return;
+    l.v = p.array.slice(a, a + l.n * 3);
+    p.array.fill(0, a, a + l.n * 3);
+  }
+  p.needsUpdate = true;
+}
 function place(b) {
   if (b.dq) for (const a of b.dq) if (a.im) poseDeco(a, b.on);
+  if (b.mg) for (const l of b.mg) montrer(l, b.on);
   if (!b.im) return;
   _o.position.set(b.x, b.y, b.z);
   _o.rotation.set(0, b.yaw, 0);

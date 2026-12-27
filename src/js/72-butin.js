@@ -187,7 +187,7 @@ function scatter() {
           for (let t = 0; t < 16; t++) {
             const x = b.x + sr() * X,
               z = b.z + sr() * Z;
-            if (f && x < b.x - b.nx + 2.4) continue;
+            if (f && (b.trou ? x > b.trou[0] && x < b.trou[2] && z > b.trou[1] && z < b.trou[3] : x < b.x - b.nx + 2.4)) continue;
             if (
               f
                 ? !cells[cid(x, z)].some(

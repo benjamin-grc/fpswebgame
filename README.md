@@ -24,7 +24,9 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
 | `src/js/46-ville.js` | **centre-ville** du mode Dernier debout : trame des rues, plan des îlots (`PLAN`), immeubles |
-| `src/js/465-village.js` | **village** : relief, maisons, église, moulin, ferme, lac, souterrain, blé |
+| `src/js/465-village.js` | **village** : relief, rues, murs et toits des maisons, place, église, moulin, ferme, lac, souterrain, blé |
+| `src/js/4645-plans.js` | **plans des maisons** (tableau `PLANS`) : façades, pièces, cloisons, meubles ; étages (`ETAGES`) et greniers |
+| `src/js/464-interieurs.js` | **meubles** (tableau `MEUBLES`), papiers peints et sols (`PIECES_`), et l'atelier qui réunit tout l'intérieur d'une maison en un seul maillage |
 | `src/js/63-survivant.js`, `assets/` | personnage animé, crédits des modèles |
 | `src/js/14-matieres.js`, `15-rendu.js`, `16-image.js`, `17-encre.js` | **image** : matières usées, ciel, lumière en aplats, trait d'encre, ombres de contact, brume et rais de lumière |
 | `src/js/26-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde |
@@ -55,6 +57,8 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Les cartes sont identiques chez tout le monde** : tout hasard de construction passe par `R()`, relancé par `graine(…)` au début de chaque partie de la carte. `Math.random` est réservé à ce qui bouge pendant le jeu. `npm test` compare deux chargements.
 - **Ennemis ou amis** : une seule fonction en décide, `foe(a, b)` dans `50-joueur.js`.
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
+- **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les bots y circulent et que l'escalier se monte.
+- **Un nouveau meuble** : une fonction dans `MEUBLES` ; `so(…)` pose la boîte qui arrête les balles, le reste n'est que dessin.
 - **Budget d'une image** : moins de 700 objets et 1,5 million de triangles, vérifié par `npm test`. Ce qui se répète plus de cent fois passe par `26-lots.js`.
 
 ## Branches

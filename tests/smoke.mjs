@@ -154,7 +154,7 @@ assert.ok(st.w > 25);
 assert.equal(st.b, 14);
 await run(
   3,
-  'const m=g.me;g.safe=g.bots.map(b=>b.off);const i=g.items.find(i=>i.k==="w"&&!i.roof&&i.i===0)||g.items.find(i=>i.k==="w"&&!i.roof);m.p.set(i.x,i.y,i.z+1.6);m.yaw=0;m.pitch=-.35'
+  'const m=g.me;g.safe=g.bots.map(b=>b.off);const ok=i=>{const o=new THREE.Vector3(i.x,i.y+1.6,i.z+1.6),d=new THREE.Vector3(0,-1.1,-1.6).normalize();return i.k==="w"&&!i.roof&&!g.blk[Math.floor(i.z+116.6)*230+Math.floor(i.x+115)]&&!g.castWorld(o,d,1.9)},i=g.items.find(i=>ok(i)&&i.i===0)||g.items.find(ok);m.p.set(i.x,i.y,i.z+1.6);m.yaw=0;m.pitch=-.35'
 );
 await run(1, 'g.me.hp=100');
 await snap('04-butin');
@@ -522,7 +522,7 @@ await ev('__g.cfg.map=0');
 await go('loot');
 await run(5);
 const esq = await ev(
-  `(()=>{const g=__g,m=g.me,b=g.bots[4];for(const q of g.bots)if(q!==b){q.dead=true;q.off=1}g.bots[0].dead=false;m.p.set(0,0,30);b.arm(0);b.p.set(0,0,16);b.yaw=Math.PI;b.hp=1e4;for(let i=0;i<40;i++){m.hp=100;g.step(1/60)}const x=b.p.x;g.hurt(b,30,m,m.p,false,'x',new THREE.Vector3(0,0,-4),14);let v=0;for(let i=0;i<60;i++){m.hp=100;g.step(1/60);v=Math.max(v,Math.hypot(b.v.x,b.v.z))}return [+v.toFixed(1),+Math.abs(b.p.x-x).toFixed(1)]})()`
+  `(()=>{const g=__g,m=g.me,b=g.bots[4];for(const q of g.bots)if(q!==b){q.dead=true;q.off=1}g.bots[0].dead=false;m.p.set(0,0,30);b.arm(0);b.p.set(0,0,16);b.yaw=Math.PI;b.hp=1e4;for(let i=0;i<40;i++){m.hp=100;g.step(1/60)}const x=b.p.x;g.hurt(b,30,m,m.p,false,'x',new THREE.Vector3(0,0,-4),14);let v=0,e=0;for(let i=0;i<60;i++){m.hp=100;g.step(1/60);v=Math.max(v,Math.hypot(b.v.x,b.v.z));e=Math.max(e,Math.abs(b.p.x-x))}return [+v.toFixed(1),+e.toFixed(1)]})()`
 );
 console.log('esquive : vitesse, écart', esq);
 assert.ok(esq[0] > 3 && esq[1] > 1);
@@ -535,13 +535,27 @@ const vil =
  let fr=0,ok=0;for(let j=8;j<222;j++)for(let i=8;i<222;i++)if(!b[j*N+i]){fr++;ok+=seen[j*N+i]}if(ok<fr*.97)bad.push(['zones isolées',fr,ok]);
  for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;
  const go=(x,z,n=420)=>{for(let i=0;i<n;i++){const dx=x-m.p.x,dz=z-m.p.z;if(Math.hypot(dx,dz)<.25)return true;m.yaw=Math.atan2(-dx,-dz);g.key.KeyW=1;m.hp=100;g.zone.r=400;g.step(1/60)}return false},at=()=>m.p.toArray().map(v=>v.toFixed(1)).join();
- for(const t of B.blds){const up=t.attic?t.F-1:t.F-1;if(t.nz<4||t.nx<3||up<1||!t.attic)continue;const X=t.x-t.nx+1.12,z0=t.z-t.nz+1.1,z1=t.z-t.nz+6.3;m.p.set(X,.1,z0);m.vel.set(0,0,0);for(let f=0;f<up;f++){if(!go(X,f===up-1?z1-.6:z1)||Math.abs(m.p.y-3.2-f*3)>.5||f<up-1&&!(go(X+2.05,z1)&&go(X+2.05,z0)&&go(X,z0))){bad.push(['escalier',t.x|0,t.z|0,f,at()]);break}}}
+ for(const t of B.blds){if(!t.esc)continue;const [p0]=t.esc[0];m.p.set(p0[0],.1,p0[1]);m.vel.set(0,0,0);for(const [f,e] of t.esc.entries()){if(!go(...e[1])||Math.abs(m.p.y-3.2-f*3)>.3||f<t.esc.length-1&&!(go(...e[2])&&go(...e[3])&&go(...e[0]))){bad.push(['escalier',t.x|0,t.z|0,f,at()]);break}}}
  for(const t of B.tours){const I=1.8,c=[[-I,-I],[I,-I],[I,I],[-I,I]];m.p.set(t.x-I,t.y+.1,t.z-I);m.vel.set(0,0,0);let k=0;for(;k<t.h/2.4;k++){const e=c[(k+1)%4];if(!go(t.x+e[0],t.z+e[1])||Math.abs(m.p.y-t.y-2.4*(k+1))>.45){bad.push(['tour',t.x,k,at()]);break}}}
  m.p.set(-14.75,.1,-13.6);m.vel.set(0,0,0);const pts=[[-23,-14],[-23,9],[-23,17.5],[-29.5,17.5],[-29.5,38],[-29.5,50]];for(const [i,p] of pts.entries()){if(!go(...p)){bad.push(['souterrain',i,at()]);break}if(i===1&&m.p.y>-2.7)bad.push(['pas sous terre',at()])}if(Math.abs(m.p.y)>.4)bad.push(['sortie souterrain',at()]);
  m.p.set(-23,.3,3);m.vel.set(0,0,0);g.key.KeyW=0;for(let i=0;i<40;i++)g.step(1/60);if(m.p.y<-.4)bad.push(['le sol du dessus cède',at()]);
  g.key.KeyW=0;return bad})()`);
 console.log('village, problèmes :', JSON.stringify(vil));
 assert.equal(vil.length, 0);
+// un meuble détruit disparaît avec sa boîte, une maison écroulée emporte son décor, et la partie suivante remet tout en place
+const casse =
+  await ev(`(()=>{const g=__g,m=g.me;g.go('loot');g.soft=true;const b=g.blds.find(b=>b.esc),G=b.inter.geometry.attributes.position.array,v0=G.slice();
+ const somme=()=>{let n=0;for(let i=0;i<G.length;i++)n+=G[i]!==v0[i];return n};const V3=THREE.Vector3;
+ g.explode(new V3(b.x+2,.8,b.z+1),null);const un=somme(),lies=b.all.filter(e=>!e.on&&e.mg).length;
+ for(let i=0;i<9;i++)for(const s of [-1,1])g.explode(new V3(b.x+(i%3-1)*b.nx,1.5+3*(i>4),b.z+s*b.nz),null);for(let i=0;i<90;i++){m.hp=100;m.dead=false;g.step(1/60)}
+ const bas=[b.down,b.inter.visible];g.go('loot');g.step(1/60);return {un,lies,bas,apres:somme(),debout:!b.down}})()`);
+console.log('casse', JSON.stringify(casse));
+assert.ok(casse.un > 0 && casse.lies > 0, 'le meuble reste après l’explosion');
+assert.deepEqual(casse.bas, [1, false], 'décor encore là dans une maison écroulée');
+assert.ok(casse.apres === 0 && casse.debout, 'maison mal remise en place');
+// compteur de kills
+await ev("__g.hurt(__g.bots.find(b=>!b.dead),999,__g.me,__g.me.p,false,'x',new THREE.Vector3(0,0,-4),14)");
+assert.equal(await ev("document.getElementById('kn').textContent+'/'+__g.me.k"), '1/1');
 // plus la lunette grossit, plus le coup se sent à l'œil
 {
   await go('range');
@@ -556,7 +570,7 @@ assert.equal(vil.length, 0);
   await ev(`(()=>{const c=__g.cfg;window.carte1=c.map;c.map=0;__g.go('loot');__g.soft=true})()`);
   const al = await ev(
     `(()=>{const g=__g,m=g.me,e=g.bots[0],r={};for(const b of g.bots){b.off=1;b.g.visible=false}const pas=(n,f)=>{for(let i=0;i<n;i++){m.dead=false;f&&f();g.step(1/60)}};
-const place=()=>{m.p.set(3,g.H(3,17),17);m.vel.set(0,0,0);m.yaw=.35;m.pitch=0;m.wi=0;m.am[0]={m:30,r:90};m.inv=[0,-1]};
+const place=()=>{m.p.set(-1,g.H(-1,30),30);m.vel.set(0,0,0);m.yaw=.1;m.pitch=0;m.wi=0;m.am[0]={m:30,r:90};m.inv=[0,-1]};
 const cible=(h,l=0)=>{m.hp=100;m.ar=0;g.bul.length=0;const bx=Math.sin(m.yaw),bz=Math.cos(m.yaw),d=new THREE.Vector3(-bz,0,bx),p=new THREE.Vector3(m.p.x+bx*l,m.p.y+h,m.p.z+bz*l).addScaledVector(d,-3);g.bullet(e,p,d.clone(),500,20,p.clone(),null);pas(2);const t=m.hp<100;m.hp=100;return t};
 const recul=()=>{g.inp.ads=true;pas(120,()=>{m.sw=0;g.gun.po=0});m.n=0;g.gun.ser=0;let x=0;for(let i=0;i<30;i++){g.inp.fire=true;if(!i)g.inp.q=.1;m.hp=100;g.step(1/60);x=Math.max(x,g.gun.x.x+m.tp)}g.inp.fire=g.inp.ads=false;pas(60);return x};
 place();pas(30);r.debout=[cible(1.2),cible(.2,1)];r.r0=recul();place();g.press('KeyX');pas(80);r.h=m.h;r.couche=[cible(1.2),cible(.2),cible(.2,1.2)];r.r2=recul();place();pas(60,()=>g.key.KeyW=1);r.v=Math.hypot(m.vel.x,m.vel.z);g.key.KeyW=0;
