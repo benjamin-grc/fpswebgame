@@ -29,7 +29,7 @@ function upMe(dt){const w=w_(),g=w.g,rl=real();
  if(me.sw){const o=me.sw;me.sw=max(0,me.sw-dt*(me.swT||1));if(o>.21&&me.sw<=.21){me.wi=me.sn;me.cd=0;me.n=0;me.bc=0;A.click(1600,.3,.04);hud()}}
  /* caméra */
  const zz=lerp(1,zoomR(w),ad),bf=2*Math.atan(tan((cfg.fov+me.spr*5)*deg/2)/ (w.scope?lerp(1,w.zoom,ad**3):zz))/deg;me.punch=damp(me.punch||0,0,16,dt);cam.fov=bf*(1-me.punch*.012-slo.a*slo.i*.09);cam.updateProjectionMatrix();vc.fov=52;vc.updateProjectionMatrix();
- me.trauma=max(0,me.trauma-dt*2.1);const tq=me.trauma**2,nz=s=>(vn(tm*26+s,s*3.7)-.5)*2,sk=tq/sqrt(zz);
+ me.trauma=max(0,me.trauma-dt*2.1);const tq=me.trauma**2,nz=s=>(vn(tm*26+s,s*3.7)-.5)*2,sk=tq/zz**.28;
  let sx=0,sy2=0;if(w.scope&&ad>.5){const hb=key.ShiftLeft&&me.breath>0;me.breath=clamp(me.breath+(hb?-.28:.2)*dt,0,1);me.br=damp(me.br??1,hb?.08:1,6,dt);const q=(me.co?.25:me.cr?.55:1)*me.br*(1+v*.8)*(1+me.sup)*(rl?(1+TIR.pose*.36*gun.po**1.6)*(1+TIR.fatigue*2.4*(1-gun.arm)**2.2):1);sx=sin(tm*.9)*.0042*q+sin(tm*2.1)*.0013*q;sy2=sin(tm*1.7)*.0034*q}
  const bA=mvk*lerp(1,.18,ad),bx_=sin(me.bob)*.028*bA*(1+me.spr*.5),by=-abs(cos(me.bob))*.04*bA*(1+me.spr*.4);sp.dip.up(dt);sp.cz.up(dt);sp.lean.up(dt,-fx*.012*(1-ad*.6)+(me.sl>0?.07:0));
  leanTick(dt,v);const lx_=bx_+lean.x;cam.position.set(me.p.x+cy_*lx_,me.p.y+me.h+by+sp.dip.x+lean.y-abs(lean.x)*.13,me.p.z-sy*lx_);

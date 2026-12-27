@@ -19,12 +19,15 @@ const sky=new T.Mesh(new T.SphereGeometry(600,32,20),new T.ShaderMaterial({side:
  void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(f,zn,smoothstep(.0,.55,y));
  float su=max(dot(n,s),0.);c+=vec3(1.,.72,.4)*(pow(su,6.)*.22+pow(su,60.)*.35)+vec3(1.,.95,.85)*smoothstep(.9982,.9986,su);
  vec2 q=n.xz/(y+.2)*1.15+t*.006;float cl=smoothstep(.5,.57,fb(q))*smoothstep(.02,.25,y);float sh=fb(q+s.xz*.18);
- if(st<1.5){float q=dot(n,s);c=mix(c,vec3(1.,.93,.78),(st<.5?.14:.3)*smoothstep(.984,.9842,q));c=mix(c,vec3(1.,.985,.88),smoothstep(.9945,.9947,q));}
- if(st<.5){ // cumulus dessinés : base plate, sommet en choux-fleurs, trois tons nets
-  float A=atan(n.z,n.x)/6.28319+.5+t*.00035,e=n.y/max(length(n.xz),.05),as=atan(s.z,s.x);for(int L=0;L<2;L++){float N=L==0?9.:7.,x=A*N+(L==0?0.:.37),i=floor(x),fx=x-i;for(int k=-1;k<2;k++){float id=mod(i+float(k),N),h=h2(vec2(id,float(L)*7.+1.3)),h1=h2(vec2(id,float(L)*3.+5.1));if(h<(L==0?.24:.42))continue;
-   float S=L==0?.15+.13*h1:.12+.09*h1,b=L==0?.085+.13*h:.46+.34*h,dx=(fx-float(k)-.5-(h1-.5)*.4)*6.28319/N;vec2 p=vec2(dx,(e-b)/(1.+e*e*.5))/S;if(abs(p.x)>2.1||p.y<-.4||p.y>1.7)continue;
-   float d=9.,l1=9.,l2=9.,sx=clamp(sin(as-(A*6.28319-3.14159))*2.,-1.,1.);for(int m=0;m<7;m++){float u=float(m)/6.*2.-1.,g=h2(vec2(id+float(m)*1.7,float(L)+2.)),r=(.3+.34*(1.-u*u))*(.78+.4*g);vec2 ce=vec2(u*(1.2+.35*h1),(1.-u*u)*(.34+.22*g)+.06);float w=length(p-ce)-r;d=min(d,w);l1=min(l1,length(p-ce-vec2(sx*.1,.17))-r*.93);l2=min(l2,length(p-ce-vec2(sx*.2,.34))-r*.7);}
-   float rb_=.1,bx=max(d,-(p.y-.0));d=bx;float a=.0019/S;float m=1.-smoothstep(-a,a,d);vec3 co=mix(vec3(.74,.785,.85),vec3(.87,.885,.905),1.-smoothstep(-a*2.,a*2.,l1));co=mix(co,vec3(.96,.95,.925),1.-smoothstep(-a*2.,a*2.,l2));co=mix(co,co*vec3(1.,.93,.86)+vec3(.04,.02,0.),.35*pow(su,3.));c=mix(c,co,m);}}}
+ if(st<1.5){float q=dot(n,s);c=mix(c,vec3(1.,.93,.78),st<.5?.22*smoothstep(.985,.9999,q):.3*smoothstep(.984,.9842,q));c=mix(c,vec3(1.,.985,.88),st<.5?smoothstep(.9981,.9984,q):smoothstep(.9945,.9947,q));}
+ if(st<.5){ // voile haut, puis cumulus étirés aux bords effilochés, base dans l'ombre
+  float vo=fb(vec2(q.x*.55+q.y*.2,q.y*1.9)+3.);c=mix(c,vec3(.93,.90,.86),smoothstep(.5,.8,vo)*.22*smoothstep(.06,.4,y));
+  vec2 wa=vec2(fb(q*2.6+1.7),sh)-.5;float ef=fb(q*6.5)-.5;
+  float A=atan(n.z,n.x)/6.28319+.5+t*.00035,e=n.y/max(length(n.xz),.05),as=atan(s.z,s.x);for(int L=0;L<2;L++){float N=L==0?8.:6.,x=A*N+(L==0?0.:.37),i=floor(x),fx=x-i;for(int k=-1;k<2;k++){float id=mod(i+float(k),N),h=h2(vec2(id,float(L)*7.+1.3)),h1=h2(vec2(id,float(L)*3.+5.1));if(h<(L==0?.2:.4))continue;
+   float S=L==0?.17+.13*h1:.13+.09*h1,b=L==0?.10+.12*h:.46+.34*h,dx=(fx-float(k)-.5-(h1-.5)*.4)*6.28319/N;vec2 p=vec2(dx*.82,(e-b)/(1.+e*e*.5)*1.55)/S+wa*vec2(.42,.3);if(abs(p.x)>2.4||p.y<-.7||p.y>1.8)continue;
+   float d=9.,l1=9.,l2=9.,sx=clamp(sin(as-(A*6.28319-3.14159))*2.,-1.,1.);for(int m=0;m<7;m++){float u=float(m)/6.*2.-1.,g=h2(vec2(id+float(m)*1.7,float(L)+2.)),r=(.26+.32*(1.-u*u))*(.75+.45*g);vec2 ce=vec2(u*(1.35+.35*h1),(1.-u*u)*(.28+.2*g)+.05);float w=length((p-ce)*vec2(.88,1.))-r;d=min(d,w);l1=min(l1,length((p-ce-vec2(sx*.14,.15))*vec2(.88,1.))-r*.9);l2=min(l2,length((p-ce-vec2(sx*.28,.3))*vec2(.88,1.))-r*.66);}
+   float be=-(p.y+ef*.16);d=max(d+ef*.3,be);float a=.011/S,m=1.-smoothstep(-a,a,d);vec3 co=mix(vec3(.60,.63,.70),vec3(.79,.785,.79),1.-smoothstep(-.12,.10,l1+ef*.25));co=mix(co,vec3(.965,.925,.86),1.-smoothstep(-.12,.10,l2+ef*.25));co=mix(co,co*vec3(1.06,.96,.82)+vec3(.05,.02,0.),.6*pow(su,3.));c=mix(c,co,m*(.94-.25*smoothstep(-.1,0.,d)));}}
+  c=mix(c,mix(f,vec3(1.,.86,.66),pow(su,4.)*.7),(1.-smoothstep(0.,.2,y))*.55);}
  else if(st<1.5){ // nuages rebondis et peu nombreux
   if(false){float q=dot(n,s);c=mix(c,vec3(1.,.96,.78),.35*smoothstep(.986,.9862,q));c=mix(c,vec3(1.,.985,.9),smoothstep(.9945,.9947,q));}
   vec2 w=n.xz/(y+.34)*1.9+t*.005,i=floor(w),f2=fract(w);float best=0.,sd=0.;for(int a=-1;a<2;a++)for(int b=-1;b<2;b++){vec2 o=vec2(float(a),float(b));float h=h2(i+o+3.1);if(h<.52)continue;vec2 ce=o+vec2(h2(i+o),h2(i+o+9.7))*.5+.25;for(int k=0;k<4;k++){vec2 q2=f2-ce-vec2((float(k)-1.5)*.13,sin(float(k)*2.1+h*9.)*.05);float r=.12+.06*h2(i+o+float(k));float m=1.-smoothstep(r*.86,r,length(q2*vec2(1.,1.35)));best=max(best,m);sd=max(sd,m*smoothstep(-.12,.16,dot(q2,s.xz)+.04));}}
@@ -43,12 +46,18 @@ const L3=c=>{const k=C(c);return `vec3(${k.r.toFixed(4)},${k.g.toFixed(4)},${k.b
 const SOL=`{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float n1=G_(wQ.xz*.045)-.5,n2=G_(wQ.xz*.23)-.5,aw=1.-smoothstep(20.,60.,length(vViewPosition));
   float rd=so.r*4.-2.+n1*.9+n2*.22,pl=so.g*4.-2.+n2*.3,lc=so.b*.4+.8+n1*.03,aa=max(fwidth(rd),.02),ap=max(fwidth(pl),.02),al=max(fwidth(lc),.002);
   // herbe : grandes taches et petites touffes dessinées
+  #if STYLE==0
+  {float se=G_(wQ.xz*.019+2.)*.6+G_(wQ.xz*.09)*.4,fi=G_(wQ.xz*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.29,.115),.55*smoothstep(.5,.72,se)*(1.-so.a));diffuseColor.rgb*=(.80+.22*fi)*(1.-.12*smoothstep(.55,.8,G_(wQ.xz*.05+7.)));}
+  #endif
   #if STYLE<2
   {float ta=smoothstep(.02,.05,G_(wQ.xz*.03)-.56);diffuseColor.rgb*=1.+.09*ta*(1.-so.a);vec2 c=wQ.xz/.8,i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,2.));vec2 o=(vec2(hp_(vec3(i,4.)),hp_(vec3(i,6.)))-.5)*.5;vec2 p=f-o;float an=h*6.28,q=1e3;for(int k=-1;k<2;k++){float b=an+float(k)*.55;vec2 d=vec2(cos(b),sin(b)),r=vec2(dot(p,d)-.12,dot(p,vec2(-d.y,d.x)));q=min(q,length(r*vec2(1.,3.4))-.13);}float tw=max(fwidth(c.x),.01);diffuseColor.rgb*=1.-(h>.45?.13:-.1)*(1.-smoothstep(-tw*2.,tw*2.,q))*step(.3,h)*aw*(1.-so.a);}
   #endif
   // chemin : liseré d'herbe foncée, terre, milieu tassé plus clair, cailloux
   diffuseColor.rgb*=1.-.17*(1.-smoothstep(-aa,aa,rd-.34));
   vec3 t_=mix(${L3('#e3b676')},${L3('#f0cd92')},1.-smoothstep(-aa,aa,rd+.62+n2*.5));t_*=.97+.06*g3;
+  #if STYLE==0
+  t_*=vec3(.80,.765,.71);t_*=.84+.24*G_(wQ.xz*.21)+.08*G_(wQ.xz*1.1);t_*=1.-.2*(1.-smoothstep(.05,.16,abs(rd+.95+n2*.25)));t_=mix(t_,vec3(.17,.12,.07),.5*smoothstep(.68,.8,G_(wQ.xz*.12+4.)));
+  #endif
   {vec2 c=wQ.xz/1.25,i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,3.));if(h>.55){vec2 o=(vec2(hp_(vec3(i,5.)),hp_(vec3(i,9.)))-.5)*.6,p=(f-o)*vec2(1.,1.45);float d=length(p)-.085*h,w=max(fwidth(c.x),.008);t_=mix(t_,t_*.8,(1.-smoothstep(-w,w,length(p-vec2(.015,.03))-.09*h))*aw);t_=mix(t_,mix(${L3('#f7ead0')},${L3('#d9c3a0')},fract(h*17.)),(1.-smoothstep(-w,w,d))*aw);}}
   diffuseColor.rgb=mix(diffuseColor.rgb,t_,1.-smoothstep(-aa,aa,rd));
   // place : pavés arrondis en rangs décalés
@@ -75,6 +84,7 @@ function mat(o,kind){const {biseau,sol,...q0}=o,m=new T.MeshStandardMaterial(Obj
   {vec3 sc_=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));bP=position*sc_;bH=sc_*.5;bX=normalMatrix*(instanceMatrix[0].xyz/max(sc_.x,1e-4));bZ=normalMatrix*(instanceMatrix[2].xyz/max(sc_.z,1e-4));bY=normalMatrix*(instanceMatrix[1].xyz/max(sc_.y,1e-4));}
   #endif
   #endif`);
+  if(kind==='feuille')s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 vd_=normalize(vViewPosition);normal=normalize(vNormal);normal=normalize(normal+vd_*max(0.,.3-dot(normal,vd_)));}');
   s.fragmentShader=bi+(sol?'uniform sampler2D sm;\n':'')+'uniform sampler2D gr;varying vec3 wP,wN;\n'+HASH+`float G_(vec2 p){return ${STY===2?'textureLod(gr,p,0.)':'texture2D(gr,p)'}.r;}\n`+s.fragmentShader.replace('#include <map_fragment>',`
   vec3 a_=abs(normalize(wN)),wQ=wP,base_=diffuseColor.rgb;
   #if STYLE==2
@@ -103,6 +113,21 @@ function mat(o,kind){const {biseau,sol,...q0}=o,m=new T.MeshStandardMaterial(Obj
     kind==='mur'?'diffuseColor.rgb*=.66+.46*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wQ.y*4.))),0.);diffuseColor.rgb*=(.88+.24*g2)*(.8+.2*smoothstep(0.,1.3,wQ.y));':
     kind==='wall'?'diffuseColor.rgb*=.62+.55*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wQ.y*4.))),0.);diffuseColor.rgb*=.86+.28*g2;':
     'diffuseColor.rgb*=.5+.42*g1+.34*g2+.2*g3;'}
+  #if STYLE==0
+  // usure : grandes salissures, coulures, crépi tombé qui montre la brique, mousse, bois grisé
+  {float u1=G_(uv_*.041+3.1),u2=G_(uv_*.19+.7),u3=G_(uv_*.83),lu=dot(diffuseColor.rgb,vec3(.33)),pr=1.-smoothstep(28.,70.,length(vViewPosition));
+  ${kind==='mur'||kind==='wall'?`
+  diffuseColor.rgb*=.90;diffuseColor.rgb*=.86+.22*u1*u2+.08*u3;
+  if(a_.y<.6){float co=G_(vec2(uv_.x*.62,uv_.y*.035));diffuseColor.rgb*=1.-.17*smoothstep(.55,.85,co)*(.5+.5*u2);
+   float ch=u1*.6+u2*.3+u3*.1,tr=smoothstep(.700,.707,ch),bo=smoothstep(.672,.694,ch)*(1.-tr);vec2 b=uv_/vec2(.36,.125);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float jo=step(.06,f.x)*step(.15,f.y),hb=hp_(vec3(floor(b),5.));
+   vec3 br=mix(vec3(.30,.255,.21),mix(vec3(.30,.135,.085),vec3(.42,.215,.13),hb),mix(1.,jo,pr*.8+.2));br*=.8+.35*u3;diffuseColor.rgb=mix(diffuseColor.rgb,br,tr);diffuseColor.rgb*=1.-.34*bo;diffuseColor.rgb*=1.-.35*smoothstep(.720,.700,ch)*tr;
+   float fi=abs(G_(uv_*.33+5.)-.5);diffuseColor.rgb*=1.-.28*(1.-smoothstep(.0,.012,fi))*smoothstep(.55,.7,u1)*(1.-tr)*pr;}`:
+   kind==='pierre'?`diffuseColor.rgb*=.80+.30*u1+.10*u3;if(a_.y<.6){float co=G_(vec2(uv_.x*.5,uv_.y*.04));diffuseColor.rgb*=1.-.2*smoothstep(.55,.85,co);}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.125,.05)+.25*lu,.5*smoothstep(.62,.78,u2*.7+u1*.3)*(a_.y>.6?1.:.55));`:
+   kind==='tuile'?`{float hx=a_.x>a_.z?wQ.z:wQ.x;vec2 it=vec2(floor(hx/.42+mod(floor(wQ.y/.3),2.)*.5),floor(wQ.y/.3));float ht=hp_(vec3(it,2.));diffuseColor.rgb*=mix(1.,.62+.62*ht,.55*pr+.2);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu)*vec3(1.05,.95,.82),.18+.3*smoothstep(.5,.8,u1));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.12,.055),.55*smoothstep(.66,.8,u2*.6+u1*.4));}`:
+   kind==='wood'?`{float gr=G_(uv_*vec2(5.2,.42)),gs=G_(uv_*vec2(.42,5.2));float ve=(a_.y>.6?gr:min(gr,gs)*.5+max(gr,gs)*.5);diffuseColor.rgb*=.80+.34*ve;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.08,1.,.9),.16+.26*smoothstep(.45,.75,u2));}`:
+   kind==='uni'?`diffuseColor.rgb*=.86+.2*u2+.08*u3;`:kind==='rib'||kind==='fac'||kind==='paille'?`diffuseColor.rgb*=.86+.24*u1;`:kind==='feuille'||kind==='sol'?'':`diffuseColor.rgb*=.84+.24*u1+.1*u3;`}
+  }
+  #endif
   #if STYLE==1
   // pâte à modeler : aplats lisses, les motifs ne restent qu'en léger relief
   {float l0=max(.001,dot(base_,vec3(.33))),l1=dot(diffuseColor.rgb,vec3(.33));vec3 u_=base_*(.95+.1*g3);diffuseColor.rgb=mix(u_,diffuseColor.rgb*min(1.6,l0/max(l1,.001)*.5+.5),${kind==='fac'?'1.':kind==='tuile'?'.5':kind==='wood'||kind==='pierre'?'.3':kind==='rib'?'.45':'0.'});}

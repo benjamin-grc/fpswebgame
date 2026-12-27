@@ -179,6 +179,9 @@ const vil = await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uin
  m.p.set(-23,.3,3);m.vel.set(0,0,0);g.key.KeyW=0;for(let i=0;i<40;i++)g.step(1/60);if(m.p.y<-.4)bad.push(['le sol du dessus cède',at()]);
  g.key.KeyW=0;return bad})()`);
 console.log('village, problèmes :', JSON.stringify(vil)); assert.equal(vil.length, 0);
+// plus la lunette grossit, plus le coup se sent à l'œil
+{await go('range');const rc=await ev(`(()=>{const g=__g,m=g.me,o={};for(const i of [0,7,1]){let s=0;for(let t=0;t<3;t++){m.wi=i;m.am[i]={m:30,r:90};g.inp.ads=true;for(let k=0;k<170;k++){m.sw=0;m.tp=m.ty=0;g.gun.po=0;g.gun.arm=1;g.step(1/60)}m.pitch=0;g.step(1/60);const p=g.cam.rotation.x;let x=0;g.inp.fire=true;g.inp.q=1;for(let k=0;k<26;k++){g.step(1/60);g.inp.fire=false;x=Math.max(x,g.cam.rotation.x-p)}s+=x*57.3/3}o[g.W[i].zoom]=+s.toFixed(2)}g.inp.ads=false;return o})()`);
+console.log('recul ressenti par grossissement (degrés)',JSON.stringify(rc));assert.ok(rc['3.6']>rc['1.45']*2&&rc['6']>rc['3.6']*1.5,'recul de lunette trop faible');}
 // s'allonger : plus bas, plus lent, plus stable ; une balle à hauteur de torse passe au-dessus ; impossible de se relever sous une table
 {await ev(`(()=>{const c=__g.cfg;window.carte1=c.map;c.map=0;__g.go('loot');__g.soft=true})()`);
 const al=await ev(`(()=>{const g=__g,m=g.me,e=g.bots[0],r={};for(const b of g.bots){b.off=1;b.g.visible=false}const pas=(n,f)=>{for(let i=0;i<n;i++){m.dead=false;f&&f();g.step(1/60)}};

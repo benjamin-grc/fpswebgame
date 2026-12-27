@@ -33,14 +33,16 @@ const zoomR=w=>cfg.real&&!w.scope?1+(w.zoom-1)*TIR.zoom:w.zoom;
 const heft=()=>(RL[me.wi]||{w:.4}).w;
 const gun={po:1,ser:0,arm:1,x:new Sp(150,14.5),y:new Sp(130,13),lx:new Sp(95,11.5),ly:new Sp(95,11.5),col:0,hd:0,heat:0,ws:0,sta:1,mc:0,ic:0,sx:0,sy:0,br:1};
 const real=()=>cfg.real&&!w_().melee;
+// ce que l'œil ressent du départ grandit avec le grossissement : ×1 sans lunette, ×1,4 à ×3,6, ×1,75 à ×6
+const loupe=w=>1+(w.scope?.15:.3)*(w.zoom-1)*ss(me.ads);
 function kick(w){const r=RL[me.wi],gr=smooth(1,4.2,gun.ser)*(r.sp||1)*(me.co?.4:me.cr?.7:1);gun.ser=min(9,gun.ser+1);gun.po=min(1,gun.po+.05+.16*gr);
  // passé deux balles, l'épaule ne suit plus : écarts trop rapides pour être corrigés
  gun.x.v+=sr()*TIR.hasard*gr*.75;gun.y.v+=sr()*TIR.hasard*gr;if(w.scope){me.tp+=rnd(.4,1)*TIR.hasard*gr*.055;me.ty+=sr()*TIR.hasard*gr*.05}
  const q=(1+TIR.serie*gr)*TIR.recul*r.q[min(me.n,r.q.length-1)]*(me.co?r.cr*.7:me.cr?r.cr:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
  // dérive latérale : elle change de côté sans prévenir, impossible à apprendre par cœur
  gun.hd=clamp(gun.hd*.8+sr()*.75,-1,1);gun.x.v+=r.rk*q*rnd(.88,1.12);gun.y.v+=r.rk*q*r.lat*TIR.derive*gun.hd;
- const c=w.rec(me.n)[0]*r.cam*deg*q*TIR.camera/TIR.recul;me.tp+=c;me.ty+=c*.35*gun.hd;me.pitch=min(1.5,me.pitch+c*.42);me.yaw-=c*.2*gun.hd; // cette part ne revient pas toute seule
- sp.z.v+=w.kz*34*rnd(.9,1.1);sp.rz.v+=(gun.hd*.8+sr()*.5)*w.kr*20;sp.cz.v+=gun.hd*w.shk*1.7;me.trauma=min(1,max(me.trauma,w.shk*.8+.05));gun.heat=min(1.6,gun.heat+(w.auto?.13:.3))}
+ const lz=loupe(w),c=w.rec(me.n)[0]*r.cam*deg*q*TIR.camera/TIR.recul*lz;me.tp+=c;me.ty+=c*.35*gun.hd;me.pitch=min(1.5,me.pitch+c*.42);me.yaw-=c*.2*gun.hd; // cette part ne revient pas toute seule
+ sp.z.v+=w.kz*34*rnd(.9,1.1);sp.rz.v+=(gun.hd*.8+sr()*.5)*w.kr*20;sp.cz.v+=gun.hd*w.shk*1.7*lz;if(w.scope&&me.ads>.8)sp.cz.v+=(random()<.5?-1:1)*w.shk*1.1*lz;me.trauma=min(1,max(me.trauma,(w.shk*.8+.05)*lerp(1,lz,.75)));gun.heat=min(1.6,gun.heat+(w.auto?.13:.3))}
 function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
  const sp_=me.spr>.5&&v>3;gun.sta=clamp(gun.sta+(sp_?-.11:.16)*dt,0,1);
  if(me.since>.11)gun.ser=max(0,gun.ser-dt*3.4);

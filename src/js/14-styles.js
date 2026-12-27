@@ -9,7 +9,9 @@ const HASH=`float hp_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+
 // matière unie des armes, objets et personnages : mate et claire en rond, en gros pixels en blocs
 function brut(m,px=60,clair=1){m.onBeforeCompile=s=>{s.vertexShader='varying vec3 lP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlP=position;');
   s.fragmentShader='varying vec3 lP;\n'+HASH+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-  #if STYLE==1
+  #if STYLE==0
+  {vec3 q_=lP*${px>60?'vec3(210.,210.,46.)':'vec3(26.)'},i_=floor(q_),f_=fract(q_);f_=f_*f_*(3.-2.*f_);float a0=mix(mix(mix(hp_(i_),hp_(i_+vec3(1,0,0)),f_.x),mix(hp_(i_+vec3(0,1,0)),hp_(i_+vec3(1,1,0)),f_.x),f_.y),mix(mix(hp_(i_+vec3(0,0,1)),hp_(i_+vec3(1,0,1)),f_.x),mix(hp_(i_+vec3(0,1,1)),hp_(i_+vec3(1)),f_.x),f_.y),f_.z);vec3 j_=floor(lP*${px>60?'34.':'7.'});float b0=hp_(j_+3.);diffuseColor.rgb*=${px>60?'.86+.24*a0':'.84+.27*a0'};}
+  #elif STYLE==1
   {float l_=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.25+vec3(.07,.082,.115),(1.-smoothstep(.03,.22,l_))*${clair.toFixed(2)});}
   #elif STYLE==2
   {float l_=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+vec3(.02,.022,.026),1.-smoothstep(.02,.2,l_));diffuseColor.rgb*=.84+.32*hp_(floor(lP*${px}.+.013));}

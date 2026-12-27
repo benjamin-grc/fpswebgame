@@ -68,7 +68,7 @@ const CHAP=(()=>{const mk=f=>{const k=new Mk();f((g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0
 const CASQ=[null,(()=>{const c=C('#7d8c56'),k=new Mk();k.add(new T.SphereGeometry(.186,28,14,0,PI*2,0,PI*.36),'x',0,.732,0,0,0,0,c);const t=new T.TorusGeometry(.17,.015,8,28);t.rotateX(PI/2);k.add(t,'x',0,.81,0,0,0,0,C('#64733f'));return k.geo(k.m.get('x'))})(),(()=>{const c=C('#5d6b3c'),k=new Mk();k.add(new T.BoxGeometry(.31,.13,.31),'x',0,.86,0,0,0,0,c).add(new T.BoxGeometry(.33,.03,.35),'x',0,.8,-.01,0,0,0,C('#48542c')).add(new T.BoxGeometry(.2,.04,.2),'x',0,.94,0,0,0,0,c);return k.geo(k.m.get('x'))})()];
 // range les pièces du corps selon le style
 // têtes, mains et pieds : plus proches du réel en cartoon, plus gros dans les autres styles
-const PROP={Head:.85,WristL:.88,WristR:.88,FootL:.92,FootR:.92};
+const PROP={Head:.79,WristL:.82,WristR:.82,FootL:.88,FootR:.88};
 Bot.prototype.habille=function(){if(!this.mdl)return;this.ech0=this.ech0||Object.keys(PROP).map(k=>[this.bn[k],this.bn[k].scale.clone(),PROP[k]]);for(const [b,e,k] of this.ech0)b.scale.copy(e).multiplyScalar(STY?1:k);if(!this.kit){this.kit=[];this.base_=[];this.mdl.traverse(o=>{if(o.isSkinnedMesh)this.base_.push(o)})}
  if(!this.kit[STY]){const o=this.base_[0],m=new T.SkinnedMesh(corps(STY,this.vi,o.skeleton),chairM);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;o.parent.add(m);m.bind(o.skeleton,o.bindMatrix);this.kit[STY]=m}
  for(const o of this.base_)o.visible=!STY;for(const k of [0,1,2])if(this.kit[k])this.kit[k].visible=STY===k;this.vest.visible=this.yeux.visible=!STY;this.hel0=this.hel0||this.hel.geometry;this.hel.geometry=STY===2?CASQ[2]:STY?CHAP[(this.vi*5+3)%8]:chac(this.vi*5+3);if(this.w!=null)this.arm(this.w)};

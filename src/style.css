@@ -38,7 +38,7 @@ body{background:#8fb0bd;color:var(--ink);font:400 18px/1.34 var(--ti);font-synth
 #wn{text-shadow:var(--ct)}
 #hpb,#arb{position:relative;width:234px;background:rgba(23,25,31,.75);border:1px solid var(--encre);border-radius:4px;overflow:hidden}
 #hpb{height:18px;margin-top:6px}
-#pos{position:absolute;right:246px;bottom:0;width:32px;height:32px;fill:var(--ink);filter:drop-shadow(1.5px 1.5px 0 var(--encre))}#pos path{display:none}.p0 path:nth-child(1),.p1 path:nth-child(2),.p2 path:nth-child(3){display:block!important}
+#pos{position:absolute;right:244px;bottom:0;width:22px;height:22px;fill:var(--ink);filter:drop-shadow(1.5px 1.5px 0 var(--encre))}#pos path{display:none}.p0 path:nth-child(1),.p1 path:nth-child(2),.p2 path:nth-child(3){display:block!important}
 #arb{height:11px;margin-top:10px}
 #hpb i,#arb i{display:block;height:100%;transition:width .18s ease-out}
 #hpb i{background:linear-gradient(#a9c784 0 30%,var(--vert) 30%)}#hpb.bas i{background:linear-gradient(#e58a72 0 30%,var(--foe) 30%)}
