@@ -325,10 +325,14 @@ const chg = await scene('changement de sortie à chaud', 'for(const m of [1,2,3,
   apres: 0.12
 });
 assert.ok(chg.part[AG] + chg.part[AD] > 0.35 && Math.max(...chg.pk) < 1, 'changement de sortie cassé');
-// 7. portes : on entend la clenche, puis le claquement, à droite quand la porte est à droite, et moins fort de loin
+// 7. portes : on entend le battant sans rien d'aigu, puis le claquement, à droite quand la porte est à droite, et moins fort de loin
 const po = await scene('porte ouverte à droite', 'A.porte(at(3,0,1.2),true)', champ),
   pf = await scene('porte claquée à droite', 'A.porte(at(3,0,1.2),false,1)', champ),
   pl = await scene('porte claquée au loin', 'A.porte(at(25,0,1.2),false,1)', champ);
+// part d'aigu : au-dessus de 1,5 kHz, ramenée au volume total
+const aigu = r => r.hf / (r.T * Math.sqrt(2 * 44100));
+console.log('  part d’aigu, porte ouverte puis claquée :', aigu(po).toFixed(2), aigu(pf).toFixed(2));
+assert.ok(aigu(po) < 0.12, 'la porte grince dans l’aigu');
 assert.ok(po.T > 0.002 && pf.T > pl.T * 1.8 && pf.part[D] + pf.part[AD] > 0.6 && Math.max(...pf.pk) < 0.95, 'son des portes');
 assert.deepEqual(errs, []);
 console.log('OK son');
