@@ -372,8 +372,8 @@ Object.assign(A, {
     const f = this.ear.frequency;
     f.cancelScheduledValues(n);
     f.setValueAtTime(lerp(3500, 260, s), n + d / 343);
-    f.setValueAtTime(lerp(3500, 260, s), n + d / 343 + s * 0.8);
-    f.exponentialRampToValueAtTime(20000, n + d / 343 + 0.6 + s * 3);
+    f.setValueAtTime(lerp(3500, 260, s), n + d / 343 + s * 1.5);
+    f.exponentialRampToValueAtTime(20000, n + d / 343 + 1 + s * 3);
     this.tone(n + 0.05, 1.2 + s * 2.2, 0.035 * s, 2900, 2860, 'sine', this.mix);
   }
 });

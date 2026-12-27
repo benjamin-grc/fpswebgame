@@ -345,9 +345,10 @@ const fu = await scene('fumigène à droite, 8 m', 'A.fumi(at(8,0,0))', champ),
     dur: 3,
     // sans le sifflement d'oreille, qui fausserait la mesure
     suite: [[0.05, 1], 'i?A.farReal(at(0,-18),0):A.flash.call(Object.assign(Object.create(A),{tone(){}}),at(0,-10,0),.9)'],
-    apres: 1
+    apres: 1,
+    avant: 1.3
   }),
-  fb = await scene('le même tir sans flash', '', {...champ, dur: 3, suite: [[1], tir(0, -18)], apres: 1});
+  fb = await scene('le même tir sans flash', '', {...champ, dur: 3, suite: [[1], tir(0, -18)], apres: 1, avant: 1.3});
 console.log('  part d’aigu, fumigène :', aigu(fu).toFixed(2), '; aigus restants après le flash :', Math.round((fa.hf / fb.hf) * 100), '%');
 assert.ok(fu.T > 0.002 && aigu(fu) < 0.35 && fu.part[D] + fu.part[AD] > 0.55 && Math.max(...fu.pk) < 0.95, 'son du fumigène');
 assert.ok(fl.T > fu.T && Math.max(...fl.pk) < 0.99 && fa.hf < fb.hf * 0.6, 'son du flash');
