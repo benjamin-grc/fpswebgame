@@ -19,12 +19,13 @@ const RL=[
 // serie, hasard : perte de contrôle à partir de la 3e balle d'une rafale (les deux premières restent précises)
 // pose : ampleur du flottement au début de la visée ; calme : vitesse à laquelle il se dissipe ; souffle : balancement de base
 // pas : gêne en marchant ; inertie : retard sur le regard ; fatigue : bras qui tremblent après une longue visée
+// paral : décalage entre l'œil et l'arme, donc entre le cran et le guidon
 // zoom : grossissement restant sur les viseurs sans lunette ; esquive : réaction des ennemis visés ; aide : aide à la visée manette
 const TIRS=[
- {recul:1.1,retour:.8,derive:1.1,camera:1.1,serie:.1,hasard:.2,pose:9,calme:.9,souffle:.6,pas:1.2,inertie:1,fatigue:.4,zoom:.9,esquive:0,aide:.5},
- {recul:1.25,retour:.68,derive:1.2,camera:1.3,serie:.25,hasard:.48,pose:16,calme:.72,souffle:.65,pas:1.4,inertie:1.1,fatigue:.8,zoom:.65,esquive:.5,aide:.3},
- {recul:1.35,retour:.68,derive:1.3,camera:1.35,serie:.45,hasard:1.05,pose:26,calme:.6,souffle:.7,pas:1.6,inertie:1.25,fatigue:1.2,zoom:.4,esquive:1,aide:.12},
- {recul:1.55,retour:.52,derive:1.45,camera:1.75,serie:.7,hasard:1.45,pose:36,calme:.48,souffle:.95,pas:2,inertie:1.45,fatigue:1.8,zoom:.2,esquive:1.3,aide:0}];
+ {recul:1.1,retour:.8,derive:1.1,camera:1.1,serie:.1,hasard:.2,pose:9,calme:.9,souffle:.6,pas:1.2,inertie:1,fatigue:.4,zoom:.9,esquive:0,aide:.5,paral:.6},
+ {recul:1.25,retour:.68,derive:1.2,camera:1.3,serie:.25,hasard:.48,pose:16,calme:.72,souffle:.65,pas:1.4,inertie:1.1,fatigue:.8,zoom:.65,esquive:.5,aide:.3,paral:.85},
+ {recul:1.35,retour:.68,derive:1.3,camera:1.35,serie:.45,hasard:1.05,pose:26,calme:.6,souffle:.7,pas:1.6,inertie:1.25,fatigue:1.2,zoom:.4,esquive:1,aide:.12,paral:1},
+ {recul:1.55,retour:.52,derive:1.45,camera:1.75,serie:.7,hasard:1.45,pose:36,calme:.48,souffle:.95,pas:2,inertie:1.45,fatigue:1.8,zoom:.2,esquive:1.3,aide:0,paral:1.3}];
 let TIR=TIRS[clamp(cfg.dif|0,0,3)];
 // un viseur sans lunette ne grossit presque pas
 const zoomR=w=>cfg.real&&!w.scope?1+(w.zoom-1)*TIR.zoom:w.zoom;
@@ -61,5 +62,13 @@ function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
  // fumée qui s'échappe du canon après une rafale
  gun.heat=max(0,gun.heat-dt*.42);if(gun.heat>.25&&me.since>.09&&me.since<1.8&&!$('scope').hidden===false&&random()<gun.heat*dt*34){const p=vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));smoke.add(p,sr()*.12,rnd(.25,.5),sr()*.12,rnd(.7,1.3),.018,rnd(.1,.2),[.86,.85,.83],.2*min(1,gun.heat),-.15,1.2)}
  gun.mc=max(0,gun.mc-dt)}
+// parallaxe : l'œil n'est jamais exactement derrière l'arme. Le cran, tout près, se décale plus que le guidon, et le guidon plus que la cible.
+// Ce n'est qu'un glissement : la direction du canon ne change pas, la balle part toujours où il pointe et le point rouge reste juste.
+const oeil={x:new Sp(95,11),y:new Sp(95,11.5)};
+function parallaxe(dt,w,v,ad,ix,iy,rl){const r=RL[me.wi]||RL[2],q=TIR.paral*(rl?1:.55)*(w.pis?1.5:1),po=rl?gun.po**1.4:0,br=(rl?gun.br:1)*(me.cr?.6:1)*(w.scope&&key.ShiftLeft&&me.breath>0?.25:1),a=(.0011+.0076*po+me.sup*.0015)*br,p=min(1,v/3),W_=.75+.25*r.w;
+ oeil.x.up(dt,clamp(((sin(tm*.83+1.3)+.5*sin(tm*1.97+.4))*a-ix*.00046*W_+sin(me.bob+.6)*.0036*p)*q,-.0125,.0125));
+ oeil.y.up(dt,clamp(((sin(tm*1.09+2.2)+.5*sin(tm*2.31))*a*.8+iy*.0004*W_-abs(cos(me.bob+.4))*.003*p-sp.dip.x*.03)*q,-.0095,.0095));if(ad<.05)oeil.x.x=oeil.y.x=oeil.x.v=oeil.y.v=0}
+// le départ du coup chasse l'arme de l'axe de l'œil
+function parKick(w){const r=RL[me.wi]||RL[2],q=TIR.paral*(cfg.real?1:.5)*min(1.6,.35+r.rk*.5);oeil.y.v+=rnd(.07,.11)*q;oeil.x.v+=sr()*.075*q}
 function magCheck(){if(!real()||me.rel||me.sw||me.dead||gun.mc>0)return;gun.mc=2.1;A.click(1100,.3,.05)}
 function magText(){const w=w_(),a=me.am[me.wi],q=a.m/w.mag,m=mode==='range'?'':a.r?`, ${Math.ceil(a.r/w.mag)} en réserve`:', plus de réserve';return `Chargeur ${q>=.97?'plein':q>.7?'presque plein':q>.5?'à plus de la moitié':q>.25?'à moins de la moitié':a.m?'presque vide':'vide'}${m}`}
