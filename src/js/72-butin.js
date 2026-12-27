@@ -67,10 +67,31 @@ const LM = {
     .add(rb(0.02, 0.1, 0.03, 0.004), gm, 0.04, 0.17, 0, 0, 0, 0.35)
     .out()
 };
-for (const k in LM)
-  LM[k].traverse(o => {
-    if (o.isMesh) o.castShadow = true;
-  });
+for (const k in LM) LM[k] = fondre(LM[k], bm);
+// halo au sol et trait de lumière des objets rares : six objets à dessiner en tout, quel que soit le butin
+const halos = rarM.map(([a, b]) =>
+  [new T.InstancedMesh(glowG, a, 200), new T.InstancedMesh(beamG, b, 200)].map(m => {
+    m.count = 0;
+    m.frustumCulled = false;
+    lootG.add(m);
+    return m;
+  })
+);
+function halo(it) {
+  const [a, b] = halos[it.rar],
+    petit = it.k === 'x',
+    {x, y, z} = it.g.position;
+  if (a.count >= 200) return;
+  _o.rotation.set(0, 0, 0);
+  _o.position.set(x, y + 0.05, z);
+  _o.scale.setScalar(petit ? 0.62 : 1);
+  _o.updateMatrix();
+  a.setMatrixAt(a.count++, _o.matrix);
+  _o.position.y = y;
+  _o.scale.set(1, petit ? 0.6 : 1, 1);
+  _o.updateMatrix();
+  b.setMatrixAt(b.count++, _o.matrix);
+}
 // au sol, chaque accessoire est un seul maillage
 const gX = {},
   enBloc = id => (gX[id] || (gX[id] = fondre(piece(id), bm))).clone();
@@ -91,17 +112,11 @@ function put(it) {
   it.sp.add(m);
   it.sp.rotation.y = rnd(6);
   g.add(it.sp);
-  if (it.k === 'w' || it.k === 'x') {
-    const [a, b] = rarM[it.rar],
-      q = new T.Mesh(glowG, a),
-      l = new T.Mesh(beamG, b);
-    q.position.y = 0.05;
-    if (it.k === 'x') {
-      q.scale.setScalar(0.62);
-      l.scale.y = 0.6;
-    }
-    g.add(q, l);
-  }
+  // l'ombre d'une balle ou d'un viseur ne se voit pas
+  if (it.k !== 'w')
+    m.traverse(o => {
+      o.castShadow = false;
+    });
   g.position.set(it.x, it.y, it.z);
   lootG.add(g);
   items.push(it);
@@ -141,6 +156,7 @@ const pickW = () => {
     return r < 0.66 ? 0 : r < 0.92 ? 1 : 2;
   };
 function clearLoot() {
+  for (const [a, b] of halos) a.count = b.count = 0;
   for (const it of [...items]) drip(it);
   if (drop) {
     scene.remove(drop.g);
@@ -652,7 +668,10 @@ function upLoot(dt) {
     it.g.visible =
       hypot(ps.x - cam.position.x, ps.z - cam.position.z) < (it.k === 'x' ? 26 : cur !== MA ? 38 : 60) &&
       (cur === MA || abs(ps.y - cam.position.y) < 7);
-    if ((it.k === 'w' || it.k === 'x') && d < 40) it.sp.rotation.y += dt * 0.9;
+    if (it.g.visible && it.rar !== undefined && (it.k === 'w' || it.k === 'x')) {
+      it.sp.rotation.y += dt * 0.9;
+      halo(it);
+    }
     if (it.pose && d > 2) it.pose = 0;
     if (me.dead || abs(it.y - me.p.y) > 1.5 || d > 2.5) continue;
     if (it.k === 'w' || it.k === 'x') {

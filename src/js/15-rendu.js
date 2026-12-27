@@ -8,6 +8,7 @@ ren.toneMappingExposure = 0.46;
 ren.shadowMap.enabled = true;
 ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.autoClear = false;
+ren.shadowMap.autoUpdate = false; // voir ombres() : une image sur deux suffit
 const scene = new T.Scene(),
   vs = new T.Scene(),
   cam = new T.PerspectiveCamera(78, 1, 0.08, 900),

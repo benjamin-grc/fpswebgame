@@ -119,6 +119,15 @@ function step(dt) {
     drawMap();
   }
 }
+// les ombres sont refaites une image sur deux, sauf si l'on vient de changer d'endroit
+const omb_ = {n: 0, p: V(1e9, 0, 0)};
+function ombres() {
+  const saut = omb_.p.distanceToSquared(sun.target.position) > 9;
+  if (!saut && ++omb_.n < [3, 2, 2][cfg.q]) return;
+  omb_.n = 0;
+  omb_.p.copy(sun.target.position);
+  ren.shadowMap.needsUpdate = true;
+}
 function draw() {
   const c = cam.position,
     fx = -sin(cam.rotation.y) * 22,
@@ -130,6 +139,7 @@ function draw() {
   else sun.target.position.set(x, 0, z);
   sun.position.copy(sun.target.position).addScaledVector(SUN, 130);
   sky.position.copy(c);
+  ombres();
   trierDecor();
   drawWorld();
   if (state === 'play' || state === 'pause') {
@@ -137,8 +147,45 @@ function draw() {
     ren.render(vs, vc);
   }
 }
+// d'ordinaire, une image par rafraîchissement de l'écran. Compteur affiché : on enchaîne sans attendre l'écran,
+// dès que la carte graphique a vraiment fini l'image, pour savoir de quoi la machine est capable
+const canal = new MessageChannel();
+let attente = null,
+  attT = 0;
+canal.port1.onmessage = () => {
+  const gl = ren.getContext(),
+    t = performance.now();
+  if (attente && t - attT < 500 && gl.getSyncParameter(attente, gl.SYNC_STATUS) !== gl.SIGNALED) return canal.port2.postMessage(0);
+  if (attente) gl.deleteSync(attente);
+  attente = null;
+  loop(t);
+};
+function suite() {
+  if (!cfg.fps || state !== 'play' || document.hidden) return requestAnimationFrame(loop);
+  const gl = ren.getContext();
+  attente = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  attT = performance.now();
+  gl.flush();
+  canal.port2.postMessage(0);
+}
+// une erreur ne doit pas figer la partie : on l'affiche en haut de l'écran et on continue
 function loop(t) {
-  requestAnimationFrame(loop);
+  try {
+    image(t);
+  } catch (e) {
+    console.error(e);
+    $('fps').hidden = false;
+    $('fps').textContent = `Erreur : ${e.message}`;
+    fA = -8;
+  }
+  suite();
+}
+cv.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  pause();
+  $('sub').textContent = "La carte graphique a lâché le jeu. Recharge la page si l'image ne revient pas.";
+});
+function image(t) {
   const raw = (t - last) / 1000;
   last = t;
   fA += raw;
@@ -146,7 +193,7 @@ function loop(t) {
   fW = max(fW, raw);
   if (fA > 0.5) {
     $('fps').hidden = !cfg.fps;
-    if (cfg.fps) $('fps').textContent = `${Math.round(fN / fA)} i/s, pire image ${Math.round(fW * 1000)} ms`;
+    if (cfg.fps) $('fps').textContent = `${Math.round(fN / fA)} i/s, pire image ${Math.round(fW * 1000)} ms, ${cv.width} × ${cv.height}`;
     fA = fN = fW = 0;
   }
   let dt = clamp(raw, 0.001, 0.05);

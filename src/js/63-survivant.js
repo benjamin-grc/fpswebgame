@@ -117,7 +117,6 @@ Bot.prototype.dress = function (i) {
     if (o.isBone) B[o.name] = o;
     if (o.isSkinnedMesh) {
       o.geometry = habit(o.geometry, i);
-      o.material = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.85, envMapIntensity: 0.5}));
       o.castShadow = o.receiveShadow = true;
       o.frustumCulled = false;
     }
@@ -144,7 +143,7 @@ Bot.prototype.dress = function (i) {
       k.setEffectiveWeight(a.name === 'Idle_Gun' ? 1 : 0);
     }
   }
-  this.mx.update(rnd(2));
+  this.mx.update(0);
   this.up.visible = false;
   for (const l of this.l) l.visible = false;
   // casque et gilet fixés aux os, arme tenue par les deux mains
@@ -208,6 +207,7 @@ Bot.prototype.dress = function (i) {
   pin(B.Chest || B.Torso, v, 1.27, tp.z + 0.02, 1);
   this.g.position.copy(sv[0]);
   this.g.rotation.y = sv[1];
+  this.mx.update(rnd(2)); // chacun à son rythme
   this.hz0 = rnd(6);
   this.ah = 0;
   this.arm(this.w ?? 0);

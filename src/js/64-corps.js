@@ -163,17 +163,65 @@ function chac(i) {
 const chairM = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.85, envMapIntensity: 0.5}));
 // le modèle a une grosse tête, de grosses mains et de gros pieds : on les ramène à des proportions plus justes
 const PROP = {Head: 0.79, WristL: 0.82, WristR: 0.82, FootL: 0.88, FootR: 0.88};
+// tout ce que porte un soldat est cousu à sa peau : un seul objet à dessiner, partagé par ceux qui ont la même tenue
+const TENUES = [];
+function tenue(i, o, rigides) {
+  i %= VTC.length;
+  if (TENUES[i]) return TENUES[i];
+  const l = [o.geometry, corps(i, o.skeleton)],
+    noms = {position: 3, normal: 3, color: 3, skinIndex: 4, skinWeight: 4},
+    n3 = new T.Matrix3();
+  for (const q of rigides) {
+    // un objet fixé à un os revient à un morceau de peau lié à ce seul os
+    q.updateMatrix();
+    const k = o.skeleton.bones.indexOf(q.parent),
+      m = new T.Matrix4().copy(o.bindMatrix).invert().multiply(o.skeleton.boneInverses[k].clone().invert()).multiply(q.matrix),
+      g = q.geometry.clone().applyMatrix4(m),
+      n = g.attributes.position.count;
+    n3.getNormalMatrix(m);
+    g.setAttribute(
+      'skinIndex',
+      new T.BufferAttribute(
+        new Uint16Array(n * 4).fill(0).map((_, j) => (j % 4 ? 0 : k)),
+        4
+      )
+    );
+    g.setAttribute(
+      'skinWeight',
+      new T.BufferAttribute(
+        new Float32Array(n * 4).map((_, j) => (j % 4 ? 0 : 1)),
+        4
+      )
+    );
+    l.push(g);
+  }
+  const g = new T.BufferGeometry(),
+    total = l.reduce((s, q) => s + q.attributes.position.count, 0);
+  for (const nom in noms) {
+    const t = noms[nom],
+      v = nom === 'skinIndex' ? new Uint16Array(total * t) : new Float32Array(total * t),
+      s = new T.BufferAttribute(v, t),
+      lire = ['getX', 'getY', 'getZ', 'getW'].slice(0, t);
+    let p = 0;
+    for (const q of l) {
+      const at = q.attributes[nom],
+        dv = at.normalized && at.array instanceof Uint8Array && at.getX(0) > 1 ? 255 : 1;
+      for (let j = 0; j < at.count; j++) for (const f of lire) v[p++] = at[f](j) / dv;
+    }
+    g.setAttribute(nom, s);
+  }
+  return (TENUES[i] = g);
+}
 Bot.prototype.habille = function () {
   for (const k in PROP) this.bn[k].scale.multiplyScalar(PROP[k]);
   let o = null;
   this.mdl.traverse(q => {
     if (q.isSkinnedMesh) o = o || q;
   });
-  const m = new T.SkinnedMesh(corps(this.vi, o.skeleton), chairM);
-  m.castShadow = m.receiveShadow = true;
-  m.frustumCulled = false;
-  o.parent.add(m);
-  m.bind(o.skeleton, o.bindMatrix);
+  o.geometry = tenue(this.vi, o, [this.vest, this.yeux]);
+  o.material = chairM;
+  for (const q of [this.vest, this.yeux]) q.parent.remove(q);
+  this.vest = this.yeux = null;
   this.hel.geometry = chac(this.vi * 5 + 3);
 };
 const dress0 = Bot.prototype.dress;

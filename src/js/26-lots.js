@@ -1,6 +1,6 @@
 /* ---------- grandes quantités : ne dessiner que ce qui se voit, et simplement ce qui est loin ---------- */
 // un lot : des centaines d'objets identiques, répartis entre plusieurs modèles selon leur distance.
-// niveaux : [{geo, max : distance où l'on passe au suivant, ombre}] ; liste : [x, y, z, sx, sy, sz, rotation, couleur]
+// niveaux : [{geo, max : distance où l'on passe au suivant (rien après le dernier), ombre}] ; liste : [x, y, z, sx, sy, sz, rotation, couleur]
 const LOTS = [],
   _v3 = V();
 class Lot {
@@ -37,6 +37,7 @@ class Lot {
       // deux mètres de marge avant de revenir au modèle précédent : rien ne clignote sur la limite
       while (k < this.niveaux.length - 1 && d > this.niveaux[k].max + (o.n > k ? -2 : 0)) k++;
       o.n = k;
+      if (d > this.niveaux[k].max) continue;
       const im = this.niveaux[k].im;
       im.setMatrixAt(im.count, o.m);
       if (o.c) im.setColorAt(im.count, o.c);
@@ -179,4 +180,10 @@ function trierDecor() {
   MC.U.cm.value.copy(p);
   for (const l of LOTS) if (l.carte === cur) l.trie(p.x, p.z);
   for (const t of TAPIS) if (t.carte === cur) t.etale(p.x, p.y, p.z);
+  // un soldat hors champ n'est pas dessiné ; cinq mètres de marge pour son ombre
+  boule_.radius = 5;
+  for (const b of bots) {
+    boule_.center.copy(b.g.position).y += 1;
+    b.b.visible = champ_.intersectsSphere(boule_);
+  }
 }

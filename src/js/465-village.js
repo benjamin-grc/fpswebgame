@@ -1107,7 +1107,7 @@ graine(1506930636);
     for (let i = 0; i <= n; i++) {
       const x = lerp(x0, x1, i / n),
         z = lerp(z0, z1, i / n);
-      if (vroad(x, z) < 1.2 || FP.some(([a, b, c, d]) => x > a - 0.6 && x < c + 0.6 && z > b - 0.6 && z < d + 0.6)) continue;
+      if (vroad(x, z) < 1.2 || dansFP(x, z, 0.6)) continue;
       haies.push([x, z, h]);
     }
   };
@@ -1298,17 +1298,21 @@ graine(1506930636);
       const x = hz_(i, 1) * 200 - 100,
         z = hz_(i, 2) * 200 - 100,
         v = vroad(x, z);
-      if (
-        v < 0.15 ||
-        v > 1 ||
-        ble(x, z) > 0.1 ||
-        MC.dep(x, z) ||
-        FP.some(([a, b, c, f]) => x > a - 0.3 && x < c + 0.3 && z > b - 0.3 && z < f + 0.3)
-      )
-        continue;
+      if (v < 0.15 || v > 1 || ble(x, z) > 0.1 || MC.dep(x, z) || dansFP(x, z, 0.3)) continue;
       const s = 0.09 + hz_(i, 3) * 0.13;
       boule(x, H(x, z) + s * 0.2, z, s * 1.3, s * 0.75, s, ['#e9dcc0', '#d2c3a3', '#c4b8a6'][i % 3]);
     }
+  }
+  // sommes-nous à moins de m mètres d'une emprise au sol (maison, voiture, potager) ?
+  const fp_ = [];
+  function dansFP(x, z, m) {
+    if (fp_.length !== FP.length * 4) {
+      fp_.length = 0;
+      for (const r of FP) fp_.push(...r);
+    }
+    for (let i = 0; i < fp_.length; i += 4)
+      if (x > fp_[i] - m && x < fp_[i + 2] + m && z > fp_[i + 1] - m && z < fp_[i + 3] + m) return true;
+    return false;
   }
   function ble(x, z) {
     // 1 dans le champ, 0 ailleurs
@@ -1320,8 +1324,7 @@ graine(1506930636);
     m *= smooth(1.16, 1.24, MC.lac(x, z));
     m *= smooth(0, 3, max(43 - x, 52 - z) + (vn(x * 0.1, z * 0.1) - 0.5) * 8);
     m *= smooth(0, 1.5, max(-47 - x, x + 27, 38 - z, z - 65));
-    if (!m) return 0;
-    for (const [a, b, c, d] of FP) if (x > a - 1 && x < c + 1 && z > b - 1 && z < d + 1) return 0;
+    if (!m || dansFP(x, z, 1)) return 0;
     const e = max(abs(x), abs(z));
     if (e > 106) m *= smooth(0.44, 0.47, lerp(0.6, vn(x * 0.031 + 7, z * 0.031 + 2), smooth(106, 114, e)));
     return m && m * smooth(0.9, 2.2, vroad(x, z));
@@ -1354,7 +1357,7 @@ graine(1506930636);
           vroad(x, z) < 1.4 ||
           MC.lac(x, z) < 1.08 ||
           MC.dep(x, z) ||
-          FP.some(([a, b, c, d]) => x > a - 1.6 && x < c + 1.6 && z > b - 1.6 && z < d + 1.6) ||
+          dansFP(x, z, 1.6) ||
           L.some(l => l.some(t => hypot(t[0] - x, t[1] - z) < 2.4))
         )
           return;
@@ -1582,7 +1585,7 @@ graine(1506930636);
       mr,
       [
         {geo: touffe(false), max: 32, ombre: false},
-        {geo: touffe(true), ombre: false}
+        {geo: touffe(true), max: 95, ombre: false}
       ],
       rs.map(([x, z]) => {
         const s = rr(0.8, 1.4);
@@ -1604,7 +1607,7 @@ graine(1506930636);
         D[o] = w;
         D[o + 1] = MC.G[j * N + i];
         let g = w > 0 || vroad(x, z) < 0.5 || MC.lac(x, z) < 1.03 || MC.dep(x, z) > 0 ? 0 : smooth(0.25, 0.55, vn(x * 0.13 + 5, z * 0.13));
-        if (g) for (const [a, b, c, d] of FP) if (x > a - 0.6 && x < c + 0.6 && z > b - 0.6 && z < d + 0.6) g = 0;
+        if (g && dansFP(x, z, 0.6)) g = 0;
         if (hypot((x + 1) * 0.8, z + 15) < 11) g = 0;
         for (const [a, b, c, d] of MC.TR) if (x > a - 1.6 && x < c + 1.6 && z > b - 1.6 && z < d + 1.6) g = 0;
         D[o + 2] = g;
