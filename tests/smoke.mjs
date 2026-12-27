@@ -179,6 +179,16 @@ const vil = await ev(`(()=>{const g=__g,m=g.me,B=g.MC,N=230,b=g.blk,seen=new Uin
  m.p.set(-23,.3,3);m.vel.set(0,0,0);g.key.KeyW=0;for(let i=0;i<40;i++)g.step(1/60);if(m.p.y<-.4)bad.push(['le sol du dessus cède',at()]);
  g.key.KeyW=0;return bad})()`);
 console.log('village, problèmes :', JSON.stringify(vil)); assert.equal(vil.length, 0);
+// s'allonger : plus bas, plus lent, plus stable ; une balle à hauteur de torse passe au-dessus ; impossible de se relever sous une table
+{await ev(`(()=>{const c=__g.cfg;window.carte1=c.map;c.map=0;__g.go('loot');__g.soft=true})()`);
+const al=await ev(`(()=>{const g=__g,m=g.me,e=g.bots[0],r={};for(const b of g.bots){b.off=1;b.g.visible=false}const pas=(n,f)=>{for(let i=0;i<n;i++){m.dead=false;f&&f();g.step(1/60)}};
+const place=()=>{m.p.set(3,g.H(3,17),17);m.vel.set(0,0,0);m.yaw=.35;m.pitch=0;m.wi=0;m.am[0]={m:30,r:90};m.inv=[0,-1]};
+const cible=(h,l=0)=>{m.hp=100;m.ar=0;g.bul.length=0;const bx=Math.sin(m.yaw),bz=Math.cos(m.yaw),d=new THREE.Vector3(-bz,0,bx),p=new THREE.Vector3(m.p.x+bx*l,m.p.y+h,m.p.z+bz*l).addScaledVector(d,-3);g.bullet(e,p,d.clone(),500,20,p.clone(),null);pas(2);const t=m.hp<100;m.hp=100;return t};
+const recul=()=>{g.inp.ads=true;pas(120,()=>{m.sw=0;g.gun.po=0});m.n=0;g.gun.ser=0;let x=0;for(let i=0;i<30;i++){g.inp.fire=true;if(!i)g.inp.q=.1;m.hp=100;g.step(1/60);x=Math.max(x,g.gun.x.x+m.tp)}g.inp.fire=g.inp.ads=false;pas(60);return x};
+place();pas(30);r.debout=[cible(1.2),cible(.2,1)];r.r0=recul();place();g.press('KeyX');pas(80);r.h=m.h;r.couche=[cible(1.2),cible(.2),cible(.2,1.2)];r.r2=recul();place();pas(60,()=>g.key.KeyW=1);r.v=Math.hypot(m.vel.x,m.vel.z);g.key.KeyW=0;
+r.loin=[(m.since=9,g.discret({})),(m.since=0,g.discret({}))];const t=g.bx.filter(b=>b.on&&b.hx>.45&&b.hz>.45&&Math.abs(b.x)<95&&Math.abs(b.z)<95&&(q=>q>.56&&q<1.15)(b.y-b.hy-g.H(b.x,b.z)));r.table=false;for(const b of t){m.p.set(b.x,g.H(b.x,b.z),b.z);pas(10);if(Math.hypot(m.p.x-b.x,m.p.z-b.z)<.15&&m.p.y<b.y){g.press('Space');if(m.co){r.table=true;break}g.poser(2);pas(50)}}
+place();pas(5);g.press('Space');pas(60);r.leve=[m.co,m.h];return r})()`.replace('const g=__g,','var g=__g,').replace("q=>q>.56","q=>q>.56"));
+console.log("s'allonger", JSON.stringify(al));assert.ok(al.h<.45&&al.v>.8&&al.v<1.5&&al.debout[0]&&!al.debout[1]&&!al.couche[0]&&al.couche[1]&&al.couche[2]&&al.r2<al.r0*.8&&al.loin[0]<al.loin[1]&&al.table&&!al.leve[0]&&al.leve[1]>1.6,"position allongée fausse");await ev('__g.cfg.map=window.carte1');}
 // caché accroupi dans le blé, visible debout
 const ble = await ev(`(()=>{const g=__g,m=g.me;return [g.MC.ble(30,60)>.5||g.MC.ble(-20,75)>.5,g.SV.animations.length]})()`); assert.ok(ble[0]);
 await go('loot'); await run(30);

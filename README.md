@@ -32,6 +32,7 @@ Ouvrir ensuite `dist/index.html` dans un navigateur (connexion nécessaire pour 
 | `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
 | `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`), **difficulté du tir** (tableau `TIRS`, un jeu de valeurs par niveau ; `paral` règle la parallaxe en visée) |
 | `src/js/48-pencher.js` | inclinaison automatique en visant près d'un bord |
+| `src/js/52-allonge.js` | s'allonger, ramper, plonger ; place au-dessus de la tête ; discrétion face aux ennemis |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |
 | `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |

@@ -18,13 +18,13 @@ function shoot(){const w=w_(),a=me.am[me.wi];if(w.melee){punch(w);return}
  // la balle part là où pointe réellement l'arme en visée
  _q.set(0,0,-1).transformDirection(w.g.matrixWorld);const kk=tan(cam.fov*deg/2)/tan(vc.fov*deg/2);
  const rl=cfg.real,sc=w.scope&&ad>.86,ga=rl?1:ad,gx=(rl?sc:w.scope)?0:-_q.x/_q.z*kk*ga,gy=(rl?sc:w.scope)?0:-_q.y/_q.z*kk*ga;
- const sd=rl?RL[me.wi].mo*deg:(lerp(w.spr[0]*(1+mv*.16+(me.ground?0:1.2))*(me.cr?.75:1),w.spr[1]*(1+mv*.35+(me.ground?0:8)),ad)+me.bloom*lerp(1,.22,ad))*deg,rar=me.rar[me.wi];
+ const sd=rl?RL[me.wi].mo*deg:(lerp(w.spr[0]*(1+mv*.16+(me.ground?0:1.2))*(me.co?.55:me.cr?.75:1),w.spr[1]*(1+mv*.35+(me.ground?0:8)),ad)+me.bloom*lerp(1,.22,ad))*deg,rar=me.rar[me.wi];
  const mz=vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));
  let dir;for(let i=0;i<(w.pel||1);i++){const an=rnd(6.283),r=sqrt(random())*sd;dir=V(gx+cos(an)*r,gy+sin(an)*r,-1).normalize().transformDirection(cam.matrixWorld);let from=cam.position.clone();if(rl){
   // la balle sort du canon ; la visée est réglée à la distance z, chute comprise
   const Z=RL[me.wi].z,aim=(sc?cam.position:cam.position.clone().lerp(mz,1-ad)).clone().addScaledVector(dir,Z);aim.y+=4.9*(Z/w.vel)**2;_p.subVectors(mz,cam.position);const l=_p.length();_p.normalize();if(!castWorld(cam.position,_p,l)){from=mz.clone();dir=aim.sub(mz).normalize()}}
   bullet(me,from,dir.clone(),w.vel,w.dmg*(1+.09*rar)*(rl?1.55:1),mz,w)}
- parKick(w);if(rl){kick(w);me.n++}else{const [rp,ry]=w.rec(me.n),st=lerp(1.15,1,ad)*(me.cr?.82:1)*(1-.12*rar);me.tp+=rp*st*deg;me.ty+=ry*st*deg;me.n++;me.bloom=min(3,me.bloom+lerp(w.bloom[0],w.bloom[1],ad));
+ parKick(w);if(rl){kick(w);me.n++}else{const [rp,ry]=w.rec(me.n),st=lerp(1.15,1,ad)*(me.co?.62:me.cr?.82:1)*(1-.12*rar);me.tp+=rp*st*deg;me.ty+=ry*st*deg;me.n++;me.bloom=min(3,me.bloom+lerp(w.bloom[0],w.bloom[1],ad));
  const vk=lerp(1,.5,ad);sp.z.v+=w.kz*36*vk;sp.rx.v+=w.kr*30*vk*(ad>.5?.34:1);sp.ry.v+=sr()*w.ky*34*vk*(ad>.5?.4:1);sp.rz.v+=(sr()*.6+.35*(me.n%2?1:-1))*w.kr*26*vk;sp.cz.v+=(me.n%2?1:-1)*w.shk*1.5+sr()*.1;me.trauma=min(1,max(me.trauma,w.shk*lerp(1,.75,ad)+.06))}me.punch=rl?.5:1;
  me.bt=w.bolt?0:1;me.cd+=60/w.rpm;rumble(w.shk*2.1,.25+w.shk*1.4,w.auto?55:w.bolt?170:90);me.fT=rl?.024:.045;w.fl.visible=w.sil?random()<.15:!rl||random()<.8;w.fl.rotation.z=rnd(6);w.fl.scale.setScalar(w.fs*(rl?.62:1)*rnd(rl?.5:.75,1.25)*lerp(1,.62,ad));w.fl.children.forEach((c,i)=>c.visible=i===0||random()<.7);
  flashL.position.copy(mz);flashL.intensity=w.sil?.6:rl?(me.indoor>.5?9:4):9;vflash.position.copy(w.g.mz).applyMatrix4(w.g.matrixWorld);vflash.intensity=2.2;

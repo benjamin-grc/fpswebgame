@@ -33,10 +33,10 @@ const zoomR=w=>cfg.real&&!w.scope?1+(w.zoom-1)*TIR.zoom:w.zoom;
 const heft=()=>(RL[me.wi]||{w:.4}).w;
 const gun={po:1,ser:0,arm:1,x:new Sp(150,14.5),y:new Sp(130,13),lx:new Sp(95,11.5),ly:new Sp(95,11.5),col:0,hd:0,heat:0,ws:0,sta:1,mc:0,ic:0,sx:0,sy:0,br:1};
 const real=()=>cfg.real&&!w_().melee;
-function kick(w){const r=RL[me.wi],gr=smooth(1,4.2,gun.ser)*(r.sp||1)*(me.cr?.7:1);gun.ser=min(9,gun.ser+1);gun.po=min(1,gun.po+.05+.16*gr);
+function kick(w){const r=RL[me.wi],gr=smooth(1,4.2,gun.ser)*(r.sp||1)*(me.co?.4:me.cr?.7:1);gun.ser=min(9,gun.ser+1);gun.po=min(1,gun.po+.05+.16*gr);
  // passé deux balles, l'épaule ne suit plus : écarts trop rapides pour être corrigés
  gun.x.v+=sr()*TIR.hasard*gr*.75;gun.y.v+=sr()*TIR.hasard*gr;if(w.scope){me.tp+=rnd(.4,1)*TIR.hasard*gr*.055;me.ty+=sr()*TIR.hasard*gr*.05}
- const q=(1+TIR.serie*gr)*TIR.recul*r.q[min(me.n,r.q.length-1)]*(me.cr?r.cr:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
+ const q=(1+TIR.serie*gr)*TIR.recul*r.q[min(me.n,r.q.length-1)]*(me.co?r.cr*.7:me.cr?r.cr:1)*(me.ads<.5?1.2:1)*(1-.12*me.rar[me.wi])*(1+(1-gun.sta)*.25);
  // dérive latérale : elle change de côté sans prévenir, impossible à apprendre par cœur
  gun.hd=clamp(gun.hd*.8+sr()*.75,-1,1);gun.x.v+=r.rk*q*rnd(.88,1.12);gun.y.v+=r.rk*q*r.lat*TIR.derive*gun.hd;
  const c=w.rec(me.n)[0]*r.cam*deg*q*TIR.camera/TIR.recul;me.tp+=c;me.ty+=c*.35*gun.hd;me.pitch=min(1.5,me.pitch+c*.42);me.yaw-=c*.2*gun.hd; // cette part ne revient pas toute seule
@@ -45,13 +45,13 @@ function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
  const sp_=me.spr>.5&&v>3;gun.sta=clamp(gun.sta+(sp_?-.11:.16)*dt,0,1);
  if(me.since>.11)gun.ser=max(0,gun.ser-dt*3.4);
  // viser fatigue les bras, baisser l'arme les repose
- gun.arm=clamp(gun.arm+(ad>.6?-dt*(.07+.045*r.w)*(me.cr?.5:1)*(abs(lean.x)>.12?.6:1):dt*.34),0,1);const fa=1+TIR.fatigue*2.4*(1-gun.arm)**2.2;
+ gun.arm=clamp(gun.arm+(ad>.6&&!me.co?-dt*(.07+.045*r.w)*(me.cr?.5:1)*(abs(lean.x)>.12?.6:1):dt*.34),0,1);const fa=1+TIR.fatigue*2.4*(1-gun.arm)**2.2;
  const hold=ad>.6&&key.ShiftLeft&&me.breath>0&&!w.scope;if(!w.scope)me.breath=clamp(me.breath+(hold?-.25:.2)*dt,0,1);gun.br=damp(gun.br,hold?.18:1,5,dt);
  // l'arme flotte après l'épaulé, un pas, un coup de souris ou un tir, puis se pose
- const lk=hypot(ix,iy)>22;if(ad<.95||v>.6)gun.po=min(1,gun.po+dt*3);else if(lk&&gun.po<.5)gun.po=min(.5,gun.po+dt*2);else gun.po=max(0,gun.po-dt*TIR.calme*(me.cr?1.6:1)*(key.ShiftLeft&&me.breath>0?1.5:1)/(.45+.55*r.w));
+ const lk=hypot(ix,iy)>22;if(ad<.95||v>.6)gun.po=min(1,gun.po+dt*3);else if(lk&&gun.po<.5)gun.po=min(.5,gun.po+dt*2);else gun.po=max(0,gun.po-dt*TIR.calme*(me.co?2.6:me.cr?1.6:1)*(key.ShiftLeft&&me.breath>0?1.5:1)/(.45+.55*r.w));
  // très ample au début, puis de plus en plus fin
  const fl=TIR.pose*gun.po**1.6*lerp(.15,1,ad);
- const a=(1+fl)*fa*TIR.souffle*(.0025+.0085*(1-gun.sta)+me.sup*.005+(100-me.hp)*.00004)*gun.br*(me.cr?.6:1)*lerp(1.7,1,ad)*(.7+.3*r.w)+min(v,5)*.0014*TIR.pas;gun.ws+=dt*(1+(1-gun.sta)*1.2+gun.po*lerp(.2,1.1,ad));const t=gun.ws;
+ const a=(1+fl)*fa*TIR.souffle*(.0025+.0085*(1-gun.sta)+me.sup*.005+(100-me.hp)*.00004)*gun.br*(me.co?.3:me.cr?.6:1)*lerp(1.7,1,ad)*(.7+.3*r.w)+min(v,5)*.0014*TIR.pas;gun.ws+=dt*(1+(1-gun.sta)*1.2+gun.po*lerp(.2,1.1,ad));const t=gun.ws;
  gun.sx=(sin(t*1.13)+.45*sin(t*2.7+1)+.2*sin(t*5.3))*a;gun.sy=(sin(t*1.71+.6)+.4*sin(t*3.3)+.15*sin(t*6.1+2))*a*.85+sin(me.bob*2)*.0026*TIR.pas*min(1,v/3)*lerp(1,.8,ad);gun.sx+=sin(me.bob)*.0042*TIR.pas*min(1,v/3)*lerp(1,.75,ad);
  // inertie : l'arme arrive après le regard et le dépasse un peu
  gun.lx.up(dt,-ix*.0028*TIR.inertie*r.w*lerp(1,.62,ad));gun.ly.up(dt,-iy*.0024*TIR.inertie*r.w*lerp(1,.62,ad));{const k=TIR.retour,d=sqrt(k);gun.x.k=r.k*k;gun.x.d=r.d*d;gun.y.k=r.k*.87*k;gun.y.d=r.d*.9*d}gun.x.up(dt);gun.y.up(dt);
@@ -65,7 +65,7 @@ function gunTick(dt,w,v,ad,ix,iy){const r=RL[me.wi]||RL[2];
 // parallaxe : l'œil n'est jamais exactement derrière l'arme. Le cran, tout près, se décale plus que le guidon, et le guidon plus que la cible.
 // Ce n'est qu'un glissement : la direction du canon ne change pas, la balle part toujours où il pointe et le point rouge reste juste.
 const oeil={x:new Sp(95,11),y:new Sp(95,11.5)};
-function parallaxe(dt,w,v,ad,ix,iy,rl){const r=RL[me.wi]||RL[2],q=TIR.paral*(rl?1:.55)*(w.pis?1.5:1),po=rl?gun.po**1.4:0,br=(rl?gun.br:1)*(me.cr?.6:1)*(w.scope&&key.ShiftLeft&&me.breath>0?.25:1),a=(.0011+.0076*po+me.sup*.0015)*br,p=min(1,v/3),W_=.75+.25*r.w;
+function parallaxe(dt,w,v,ad,ix,iy,rl){const r=RL[me.wi]||RL[2],q=TIR.paral*(rl?1:.55)*(w.pis?1.5:1),po=rl?gun.po**1.4:0,br=(rl?gun.br:1)*(me.co?.35:me.cr?.6:1)*(w.scope&&key.ShiftLeft&&me.breath>0?.25:1),a=(.0011+.0076*po+me.sup*.0015)*br,p=min(1,v/3),W_=.75+.25*r.w;
  oeil.x.up(dt,clamp(((sin(tm*.83+1.3)+.5*sin(tm*1.97+.4))*a-ix*.00046*W_+sin(me.bob+.6)*.0036*p)*q,-.0125,.0125));
  oeil.y.up(dt,clamp(((sin(tm*1.09+2.2)+.5*sin(tm*2.31))*a*.8+iy*.0004*W_-abs(cos(me.bob+.4))*.003*p-sp.dip.x*.03)*q,-.0095,.0095));if(ad<.05)oeil.x.x=oeil.y.x=oeil.x.v=oeil.y.v=0}
 // le départ du coup chasse l'arme de l'axe de l'œil

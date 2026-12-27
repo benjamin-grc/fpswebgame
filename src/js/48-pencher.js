@@ -11,6 +11,6 @@ function leanFind(){
  // accroupi derrière un muret : se redresser juste assez pour passer au-dessus
  if(best>.45&&me.cr){d.set(0,1,0);const room=castWorld(o,d,.9)?hitR.t-.15:.75;for(let a=.15;a<=min(.62,room);a+=.12){p.copy(o).addScaledVector(d,a);if(!castWorld(p,f,far)){lean.tx=0;lean.ty=min(room,a+.08);break}}}}
 function leanTick(dt,v){
- const ok=cfg.lean&&inp.ads&&!w_().melee&&!me.rel&&!me.sw&&!(me.heal>0)&&me.ground&&!(me.sl>0)&&me.spr<.4&&v<4.2;
+ const ok=cfg.lean&&inp.ads&&!w_().melee&&!me.rel&&!me.sw&&!(me.heal>0)&&me.ground&&!me.co&&!(me.sl>0)&&me.spr<.4&&v<4.2;
  if(!ok)lean.tx=lean.ty=0;else if((lean.t-=dt)<0){lean.t=.07;leanFind()}
  const k=ok?8.5:11;lean.x=damp(lean.x,lean.tx,k,dt);lean.y=damp(lean.y,lean.ty,k,dt)}

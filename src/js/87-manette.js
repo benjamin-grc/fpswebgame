@@ -33,7 +33,7 @@ function pads(dt){
  /* actions */
  if(hit('r2')){inp.fire=true;inp.q=.14}if(off('r2'))inp.fire=false;
  if(hit('l2')){inp.ads=true;A.click(700,.07,.04)}if(off('l2'))inp.ads=false;
- if(hit('x'))press('Space');if(hit('o'))press('KeyC');if(hit('t')||hit('rt'))press('swap');if(hit('lf'))cycle(-1);if(hit('r1'))press('KeyG');if(hit('dn'))press('KeyV');
+ if(hit('x'))press('Space');if(hit('o')){pad.oc=me.co;pad.oT=0;press('KeyC')}if(now[PB.o]&&!pad.oc&&(pad.oT+=dt)>.36){pad.oc=true;poser(2)}if(hit('t')||hit('rt'))press('swap');if(hit('lf'))cycle(-1);if(hit('r1'))press('KeyG');if(hit('dn'))press('KeyV');
  if(hit('c'))mode==='loot'&&look_?grab():reload();if(mode==='loot'&&(hit('l1')))heal();if(hit('up'))magCheck()}
 /* menu à la manette : croix ou stick pour se déplacer, Croix pour valider */
 function menuPad(dt,hit,now,x,y){
