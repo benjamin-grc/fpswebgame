@@ -90,7 +90,7 @@ function press(c) {
   if (/^Digit\d$/.test(c) && (!jeu.butin || (+c[5] < 4 && +c[5] > 0))) sel((+c[5] + 9) % 10);
   if (c === 'swap') cycle(1);
   if (jeu.butin) {
-    if (c === 'KeyE') grab();
+    if (c === 'KeyE') interagir();
     if (c === 'KeyF') heal();
   }
 }

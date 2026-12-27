@@ -106,7 +106,7 @@ function move(e, r, h) {
   let g = H(e.p.x, e.p.z);
   for (let it = 0; it < 2; it++)
     for (const b of cells[cid(e.p.x, e.p.z)]) {
-      if (!b.on) continue;
+      if (!b.on || b.libre) continue;
       const dx = e.p.x - b.x,
         dz = e.p.z - b.z,
         lx = dx * b.c - dz * b.s,

@@ -225,7 +225,7 @@ function pads(dt) {
   if (hit('lf')) cycle(-1);
   if (hit('r1')) press('KeyG');
   if (hit('dn')) press('KeyV');
-  if (hit('c')) jeu.butin && look_ ? grab() : reload();
+  if (hit('c')) jeu.butin && (look_ || porte_) ? interagir() : reload();
   if (jeu.butin && hit('l1')) heal();
   if (hit('up')) magCheck();
 }

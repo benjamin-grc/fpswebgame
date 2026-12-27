@@ -168,7 +168,7 @@ graine(1506930636);
   const logis = (x, z, front, nom, o = {}) => {
     const p = PLANS[nom],
       q = front % 2;
-    return maison(x, z, q ? p.D : p.L, q ? p.L : p.D, o.F || 1, {...o, front, plan: p});
+    return maison(x, z, q ? p.D : p.L, q ? p.L : p.D, o.F || 1, {...o, front, plan: p, nom});
   };
   // volée de dix marches le long du mur de droite, de la rue vers le jardin, et garde-corps autour de la trémie
   function escalier(b, I, u, f, dernier) {
@@ -236,7 +236,8 @@ graine(1506930636);
       tim = m === 'mur' && !o.hall && !o.sobre,
       TC = ['#8a5632', '#7a4a2c', '#9c5a3a', '#6e4630'][floor(hz(x, z) * 4)],
       FR = '#fff3dc',
-      ax = plan && nx === nz ? !(fr % 2) : nx >= nz,
+      // le faîtage court le long de la rue
+      ax = plan ? !(fr % 2) : nx >= nz,
       S = ax ? nz : nx,
       Lr = ax ? nx : nz,
       yT = F * 3;
@@ -253,11 +254,25 @@ graine(1506930636);
           const big = o.gate && !f && s === fr && abs(i - di) <= 1,
             // le même panneau, compté de gauche à droite vu de dehors
             cote = (s - fr + 4) % 4,
-            rang = s === 1 || s === 2 ? n - 1 - i : i,
-            signe = plan ? ouv[f][cote][rang] : '',
+            inv = s === 1 || s === 2 ? -1 : 1,
+            rang = inv < 0 ? n - 1 - i : i,
+            // ce qu'il y a dans un panneau de cette façade : . mur, f fenêtre, P porte, V vitrine
+            signeDe = i => {
+              if (i < 0 || i >= n) return '';
+              if (plan) return ouv[f][cote][inv < 0 ? n - 1 - i : i];
+              if (
+                (o.gate && !f && s === fr && abs(i - di) <= 1) ||
+                (!f && ((s === fr && i === di) || (s === bk && i === (bk % 2 ? 0 : n - 1) && !o.one)))
+              )
+                return 'P';
+              return !o.blind && (n < 4 ? i === 1 : i % 2 === (o.ph || 0)) ? 'f' : '.';
+            },
+            signe = signeDe(i),
             vit = signe === 'V',
-            door = plan ? signe === 'P' : big || (!f && ((s === fr && i === di) || (s === bk && i === (bk % 2 ? 0 : n - 1) && !o.one))),
-            win = plan ? signe === 'f' : !door && !o.blind && (n < 4 ? i === 1 : i % 2 === (o.ph || 0));
+            door = signe === 'P',
+            win = signe === 'f',
+            // un volet se rabat sur le mur d'à côté : pas devant une porte, ni dans le vide au coin de la maison
+            volets = [-1, 1].filter(t => signeDe(i + t * inv) === '.');
           const D = [],
             dc = (...a) => {
               const q = deco(...a);
@@ -340,7 +355,8 @@ graine(1506930636);
           if (win) {
             for (const t of [-1, 1]) {
               lat('wood', t * 0.94, 1.63, 0.15, 1.24, 0.14, FR, 0.045);
-              for (const q of [-0.36, 0.36]) lat('wood', t * 1.42, 1.62 + q, 0.74, 0.1, 0.05, C(vc).lerp(C('#ffffff'), 0.35), 0.09);
+              if (volets.includes(t))
+                for (const q of [-0.36, 0.36]) lat('wood', t * 1.42, 1.62 + q, 0.74, 0.1, 0.05, C(vc).lerp(C('#ffffff'), 0.35), 0.09);
             }
             lat('wood', 0, 2.27, 2.06, 0.17, 0.16, FR, 0.05);
             lat('stone', 0, 1.02, 2.12, 0.15, 0.36, '#f3e7cc', 0.12);
@@ -387,12 +403,12 @@ graine(1506930636);
             dc('wood', px, f * 3 + 2.24, pz, s % 2 ? 0.44 : 2, 0.13, s % 2 ? 2 : 0.44, '#6b4a2c');
             dc('wood', px, f * 3 + 1.62, pz, s % 2 ? 0.06 : 0.08, 1.15, s % 2 ? 0.08 : 0.06, FR);
             dc('wood', px, f * 3 + 1.7, pz, s % 2 ? 0.06 : 1.9, 0.07, s % 2 ? 1.9 : 0.06, FR);
-            for (const t of [-1, 1])
+            for (const t of volets)
               dc(
                 'wood',
-                px + ox * 0.25 + (s % 2 ? 0 : t * 1.42),
+                px + ox * 0.25 + LX[0] * t * 1.42,
                 f * 3 + 1.62,
-                pz + oz * 0.25 + (s % 2 ? t * 1.42 : 0),
+                pz + oz * 0.25 + LX[1] * t * 1.42,
                 s % 2 ? 0.06 : 0.82,
                 1.2,
                 s % 2 ? 0.82 : 0.06,
@@ -412,16 +428,7 @@ graine(1506930636);
                 s % 2 ? 0.16 : 0.48,
                 '#d9ccb0'
               );
-            deco(
-              'wood',
-              px - ox * 0.75 + (s % 2 ? 0 : 0.86),
-              1.08,
-              pz - oz * 0.75 + (s % 2 ? 0.86 : 0),
-              s % 2 ? 1.1 : 0.07,
-              2.1,
-              s % 2 ? 0.07 : 1.1,
-              vc
-            );
+            porte(b, px - ox * 0.08, 0.08, pz - oz * 0.08, [LX[0], LX[1]], [-ox, -oz], 1.78, 2.07, 2, 1, vc);
             deco('stone', px + ox * 0.6, 0.04, pz + oz * 0.6, s % 2 ? 0.9 : 1.7, 0.12, s % 2 ? 1.7 : 0.9, '#a89c85');
           }
         }
@@ -449,18 +456,19 @@ graine(1506930636);
         }
       if (plan && f) escalier(b, I, ue, f, f === fmax);
       if (o.mezz) add('wood', x + 1, sol_(f) + 0.45, z - nz + floor(nz * 0.45 + 1) * 2, nx * 2 - 3, 0.09, 0.08, '#6b4a2c', {br: 1});
+      // solives, de la rue vers le jardin ; aucune dans la travée de l'escalier, où l'on passe la tête
+      const solive = (u, v0, v1) => {
+        const [X, Z] = I.monde(u, (v0 + v1) / 2);
+        deco('wood', X, f * 3 - 0.12, Z, I.c ? 0.18 : v1 - v0, 0.22, I.c ? v1 - v0 : 0.18, '#5d3f24');
+      };
       if (f)
-        for (let k = 0; k < nx; k += 1)
-          deco(
-            'wood',
-            x + (k - (nx - 1) / 2) * 2,
-            f * 3 - 0.12,
-            z + (o.mezz ? -nz * 0.5 : 0),
-            0.18,
-            0.22,
-            o.mezz ? nz - 0.5 : nz * 2 - 0.5,
-            '#5d3f24'
-          );
+        for (let k = 0; k < b.L; k++) {
+          const u = (k - (b.L - 1) / 2) * 2,
+            d = b.D - 0.25;
+          if (plan && u === ue) continue;
+          if (o.mezz) solive(u, -d, 0);
+          else solive(u, -d, d);
+        }
     }
     // toiture
     const kn = 0.95,
@@ -633,6 +641,8 @@ graine(1506930636);
     for (const q of o.decor || []) I.meuble(0, ...q);
     I.fin(G);
     if (plan) {
+      // pour les tests : le plan, et de quoi passer de ses coordonnées à celles de la carte
+      Object.assign(b, {nom: o.nom, etages: [plan, ...Array(F - 1).fill(etage)], monde: (u, v) => I.monde(u * mir, v)});
       const [xa, za] = I.monde(ue - 1, -2.4),
         [xb, zb] = I.monde(ue + 1, 2.4);
       b.trou = [min(xa, xb), min(za, zb), max(xa, xb), max(za, zb)];
@@ -716,7 +726,7 @@ graine(1506930636);
   logis(17, -16, 3, 'cafe', {F: 2, m: 'mur', col: '#f4b9a0', vol: '#8c3b2e', store: '#a4412f', fume: 1});
   logis(8, -34, 3, 'ecole', {col: '#f7dfae', vol: '#3f8ff0'});
   // route de l'est
-  logis(30, -14, 0, 'gendarmerie', {F: 2, m: 'mur', sobre: 1, col: '#fdf3dd', vol: '#2f6fc4', roof: '#5d7fa8'});
+  logis(30, -14, 0, 'gendarmerie', {F: 2, m: 'mur', sobre: 1, sl: 0.58, col: '#fdf3dd', vol: '#2f6fc4', roof: '#5d7fa8'});
   logis(43, -12, 0, 'bourg', {F: 2, mir: -1, col: '#fbeccb', vol: '#4cbf5a'});
   logis(22, 5, 2, 'dispensaire', {m: 'mur', sobre: 1, col: '#f4fbf2', vol: '#35b07a'});
   logis(36, 6, 2, 'bourg', {m: 'mur', col: '#bfe3cf', vol: '#26b3c4'});
@@ -1156,6 +1166,7 @@ graine(1506930636);
       on = (i, j) => d(-34 + (i + 0.5) * q, -18 + (j + 0.5) * q) > 0,
       NI = 42,
       NJ = 136,
+      couvercle = [],
       wl = (x, z, w, l) => {
         const dd = d(x + (w < l ? 0.4 : 0), z + (w < l ? 0 : 0.4)) || d(x - (w < l ? 0.4 : 0), z - (w < l ? 0 : 0.4)),
           cov = dd > 2.85,
@@ -1174,6 +1185,7 @@ graine(1506930636);
         if (e(0, 1) && !(open && z > 47)) wl(x, z + q / 2 - 0.02, q + 0.02, 0.36);
         if (e(0, -1)) wl(x, z - q / 2 + 0.02, q + 0.02, 0.36);
       }
+    MC.couvercle = couvercle;
     for (const [a, b, c, e, f] of MC.TR) {
       const nx = max(1, Math.round((c - a + 3) / 2)),
         nz = max(1, Math.round((e - b + 3) / 2));
@@ -1202,6 +1214,7 @@ graine(1506930636);
             }
           if (bad) continue;
           box('stone', x, -0.18, z, w, 0.32, l, '#7f7a5c', {hard: 1});
+          couvercle.push([x, z, w / 2, l / 2]);
         }
       if (!f) deco('stone', (a + c) / 2, -3.02, (b + e) / 2, c - a, 0.1, e - b, '#6b6252');
     }
@@ -1467,18 +1480,25 @@ graine(1506930636);
   {
     const n = MC.N - 1,
       sols = [],
-      BORD = 118; // la carte s'arrête à 112 m ; au-delà, des collines qu'on ne voit que de loin
+      BORD = 118, // la carte s'arrête à 112 m ; au-delà, des collines qu'on ne voit que de loin
+      k = new T.Color(),
+      cG = C('#74b94e'),
+      cG2 = C('#9cc455'),
+      cD = C('#e0b478'),
+      cS = C('#d9a540'),
+      cM = C('#c9a468'),
+      // couleur de l'herbe, du chaume, du sable ou de la cour de ferme, rangée dans k
+      teinte = (x, z, w) => {
+        k.copy(cG).lerp(cG2, smooth(0.3, 0.7, vn(x * 0.07, z * 0.07)));
+        k.lerp(cS, w);
+        if (MC.lac(x, z) < 1.02) k.copy(cM);
+        if (x > 31 && x < 92 && z > -86 && z < -44) k.lerp(cD, 0.55 * smooth(0.3, 0.6, vn(x * 0.12, z * 0.12)));
+      };
     for (const pas of [1, 5]) {
       const g = new T.PlaneGeometry(n, n, n / pas, n / pas);
       g.rotateX(-PI / 2);
       const p = g.attributes.position,
-        c = new Float32Array(p.count * 3),
-        k = new T.Color(),
-        cG = C('#74b94e'),
-        cG2 = C('#9cc455'),
-        cD = C('#e0b478'),
-        cS = C('#d9a540'),
-        cM = C('#c9a468');
+        c = new Float32Array(p.count * 3);
       if (pas === 1) MC.B = new Float32Array(p.count); // où pousse le blé, au mètre ; sert aussi au champ
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i),
@@ -1486,10 +1506,7 @@ graine(1506930636);
         p.setY(i, pas === 1 ? MC.G[i] : MC.base(x, z) - (max(abs(x), abs(z)) < BORD + 3 ? 0.25 : 0));
         const w = ble(x, z);
         if (pas === 1) MC.B[i] = w;
-        k.copy(cG).lerp(cG2, smooth(0.3, 0.7, vn(x * 0.07, z * 0.07)));
-        k.lerp(cS, w);
-        if (MC.lac(x, z) < 1.02) k.copy(cM);
-        if (x > 31 && x < 92 && z > -86 && z < -44) k.lerp(cD, 0.55 * smooth(0.3, 0.6, vn(x * 0.12, z * 0.12)));
+        teinte(x, z, w);
         c.set([k.r, k.g, k.b], i * 3);
       }
       g.setAttribute('color', new T.BufferAttribute(c, 3));
@@ -1539,6 +1556,29 @@ graine(1506930636);
         m.receiveShadow = true;
         G.add(m);
       }
+    // au-dessus du souterrain, le même sol que partout, posé sur sa voûte
+    {
+      const P = [],
+        N = [],
+        K = [];
+      for (const [x, z, w, l] of MC.couvercle)
+        for (const [a, b] of [
+          [-1, 1],
+          [1, 1],
+          [1, -1],
+          [-1, 1],
+          [1, -1],
+          [-1, -1]
+        ]) {
+          teinte(x + a * w, z + b * l, ble(x + a * w, z + b * l));
+          P.push(x + a * w, 0, z + b * l);
+          N.push(0, 1, 0);
+          K.push(k.r, k.g, k.b);
+        }
+      const m = new T.Mesh(geom(P, N, K), ms);
+      m.receiveShadow = true;
+      G.add(m);
+    }
     // galets au bord des chemins
     for (let i = 0; i < 2600; i++) {
       const x = hz(i, 1) * 200 - 100,
@@ -1682,6 +1722,7 @@ graine(1506930636);
   }
   graine(361009558);
   finish();
+  montePortes(G);
   finishBarrels();
   for (const b of blds)
     for (const e of b.all)
@@ -1697,6 +1738,7 @@ graine(1506930636);
     poseDeco(a, 1);
     im.setColorAt(i, a[6]);
   };
+  MC.vis = Object.values(vis).flat();
   for (const k in vis) for (const im of paquets(vis[k], 1e4, new T.BoxGeometry(1, 1, 1), BM[k], poserDeco)) G.add(im);
   {
     // galets, fleurs, pots : par paquets de 30 m, avec une ombre seulement s'ils sont assez gros

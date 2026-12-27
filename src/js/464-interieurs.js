@@ -176,6 +176,7 @@ class Interieur {
     this.poser(u, v, q, sol_(etage));
     MEUBLES[nom](this, ...o);
     const l = this.solides;
+    for (const e of l) e.nom = nom;
     if (l.length) {
       this.lier(l[0], d);
       if (l.length > 1) for (const e of l) e.avec = l;
@@ -282,17 +283,30 @@ class Interieur {
         ht = y0 + 2.12;
       pan(a, g, y0, y1);
       pan(g, d, ht, y1);
-      // chambranle, et la porte rabattue contre le mur
+      // chambranle
       const bo = (x, y, w, h, e, col) => (axe ? this.bo(p, y, x, e, h, w, col) : this.bo(x, y, p, w, h, e, col));
       for (const x of [g, d]) bo(x, y0, 0.1, 2.2, ENDUIT * 2 + 0.08, cadre);
       bo(t.a, ht, t.l + 0.1, 0.1, ENDUIT * 2 + 0.08, cadre);
-      if (!t.nu && g - 1.3 > a0) {
-        const x = g - 0.64,
-          sens = hz(p, t.a, f) < 0.5 ? -1 : 1,
-          q = p + sens * (ENDUIT + 0.05),
-          col = ['#a8794c', '#6f8f86', '#b9a98a', '#8a5c3a'][floor(hz(this.b.x, p, t.a) * 4)];
-        axe ? this.bo(q, y0 + 0.01, x, 0.05, 2.06, 1.2, col) : this.bo(x, y0 + 0.01, q, 1.2, 2.06, 0.05, col);
-        axe ? this.bl(q + sens * 0.05, y0 + 1, x - 0.5, 0.035, '#d8b25a') : this.bl(x - 0.5, y0 + 1, q + sens * 0.05, 0.035, '#d8b25a');
+      if (!t.nu) {
+        // elle s'ouvre vers la pièce, pas vers le couloir, et se rabat du côté du mur le plus proche
+        const cote = (u, v) => this.pieces.find(({f: e, r}) => e === f && u > r[0] && u < r[2] && v > r[1] && v < r[3]),
+          [s0, s1] = [-0.5, 0.5].map(q => (axe ? cote(p + q, t.a) : cote(t.a, p + q))),
+          sens = s0 && s0.g === PIECES_.hall ? 1 : s1 && s1.g === PIECES_.hall ? -1 : hz(p, t.a, f) < 0.5 ? -1 : 1,
+          [X, Z] = this.monde(axe ? p : t.a, axe ? t.a : p),
+          dir = (u, v) => [u * this.c + v * this.s, -u * this.s + v * this.c];
+        porte(
+          this.b,
+          X,
+          y0 + 0.02,
+          Z,
+          axe ? dir(0, 1) : dir(1, 0),
+          axe ? dir(sens, 0) : dir(0, sens),
+          t.l - 0.1,
+          2.08,
+          1,
+          t.a - a0 < a1 - t.a ? -1 : 1,
+          ['#a8794c', '#6f8f86', '#b9a98a', '#8a5c3a'][floor(hz(this.b.x, p, t.a) * 4)]
+        );
       }
       a = d;
     }
@@ -495,6 +509,12 @@ const MEUBLES = {
     m.cy(w * 0.36, 1.24, 0.34, 0.025, 0.2, '#d8b25a', 0.02, 6);
     m.so(0, 0, 0.26, w, 1.24, 0.52, 'stone', 1);
     m.so(0, 1.24, 0.2, w * 0.74, 1.7, 0.4, 'stone', 1);
+  },
+  // le conduit de l'âtre d'en dessous
+  conduit(m, w = 1) {
+    m.bo(0, 0, 0.2, w, 2.92, 0.4, '#d9cba8');
+    m.bo(0, 0, 0.21, w + 0.06, 0.13, 0.42, BOISF);
+    m.so(0, 0, 0.2, w, 2.9, 0.4, 'stone', 1);
   },
   buffet(m, w = 1.4, haut = 0, col = BOIS) {
     m.bo(0, 0.06, 0.22, w, 0.84, 0.42, col);

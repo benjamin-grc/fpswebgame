@@ -10,7 +10,8 @@ const acces = new Uint16Array(NN * NN),
 function nav() {
   blk.fill(0);
   for (const b of bx) {
-    if (!b.on) continue;
+    // les portes ne comptent pas : les bots les ouvrent
+    if (!b.on || b.porte) continue;
     const g = H(b.x, b.z);
     if (b.y + b.hy < g + 0.55 || b.y - b.hy > g + 1.7) continue;
     const e = hypot(b.hx, b.hz) + 0.6;

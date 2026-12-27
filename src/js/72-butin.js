@@ -464,8 +464,19 @@ function heal() {
   me.heal = 2.2;
   A.click(700, 0.35, 0.12);
 }
+// la touche E : la porte qu'on regarde, sinon l'objet à ramasser
+function interagir() {
+  if (me.dead) return;
+  porte_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1) ? actionner(porte_) : grab();
+}
 function lootTip() {
   if (me.heal > 0) return `Soin en cours, ${me.heal.toFixed(1)} s`;
+  if (porte_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1))
+    return isT
+      ? porte_.but
+        ? 'Fermer la porte'
+        : 'Ouvrir la porte'
+      : `${K('E', 'Carré')} pour ${porte_.but ? 'fermer' : 'ouvrir'} la porte`;
   if (look_)
     return `${isT ? 'Prendre' : K('E', 'Carré') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
   if (tm - lootT < 14) return isT ? 'Le sac s’ouvre avec le bouton Sac' : K('Tab', 'Le pavé tactile') + ' pour ouvrir le sac';
@@ -654,6 +665,7 @@ function upLoot(dt) {
       );
     }
   }
+  viserPorte();
   /* objets proches */
   look_ = null;
   let bd = 2.5;

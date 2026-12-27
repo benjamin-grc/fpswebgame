@@ -594,6 +594,23 @@ const A = {
       for (let i = 0; i < 2; i++) this.noise(t + rnd(0.06, 0.3), 0.02, 0.14, 'bandpass', rnd(2500, 5000), 0, 4, o);
     }
   },
+  // porte : la clenche et le grincement quand elle bouge, le claquement quand elle arrive dans son cadre
+  porte(p, ouvre, fin) {
+    if (!this.c || this.nv > 90 || this.dir(p).d > 45) return;
+    const {o, t} = this.at(p, {k: 0.09, life: 1800, oc: fin ? undefined : 0});
+    if (fin) {
+      this.smp('choc_bois', o, t, 0.75, rnd(0.62, 0.74));
+      this.noise(t, 0.03, 0.3, 'bandpass', 1900, 900, 2, o);
+      this.tone(t, 0.09, 0.2, 130, 80, 'sine', o);
+      return;
+    }
+    this.smp('clic', o, t, 0.7, 0.7);
+    this.noise(t, 0.022, 1.5, 'bandpass', 2600, 1700, 3, o);
+    this.noise(t + 0.05, 0.025, 1.1, 'bandpass', 1500, 1100, 3, o);
+    const f = rnd(330, 420);
+    for (let i = 0; i < 5; i++)
+      this.tone(t + 0.09 + i * 0.055 + rnd(0, 0.02), 0.06, 0.085, f * (ouvre ? 1 + i * 0.09 : 1.4 - i * 0.08), f * 1.1, 'sawtooth', o);
+  },
   crack(p) {
     if (!this.c) return;
     const {o, t} = this.at(p, {now: 1, rev: 0.7});

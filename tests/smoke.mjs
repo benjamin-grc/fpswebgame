@@ -3,6 +3,7 @@ import {chromium} from 'playwright';
 import {readFileSync, mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {DUEL} from './duel.mjs';
+import {plans} from './plans.mjs';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
 const html = rd('dist/index.html');
@@ -535,6 +536,7 @@ const vil =
  let fr=0,ok=0;for(let j=8;j<222;j++)for(let i=8;i<222;i++)if(!b[j*N+i]){fr++;ok+=seen[j*N+i]}if(ok<fr*.97)bad.push(['zones isolées',fr,ok]);
  for(const w of g.bots){w.dead=true;w.off=1}g.bots[0].dead=false;
  const go=(x,z,n=420)=>{for(let i=0;i<n;i++){const dx=x-m.p.x,dz=z-m.p.z;if(Math.hypot(dx,dz)<.25)return true;m.yaw=Math.atan2(-dx,-dz);g.key.KeyW=1;m.hp=100;g.zone.r=400;g.step(1/60)}return false},at=()=>m.p.toArray().map(v=>v.toFixed(1)).join();
+ for(const p of g.portes)g.actionner(p,true);for(let i=0;i<40;i++)g.step(1/60);
  for(const t of B.blds){if(!t.esc)continue;const [p0]=t.esc[0];m.p.set(p0[0],.1,p0[1]);m.vel.set(0,0,0);for(const [f,e] of t.esc.entries()){if(!go(...e[1])||Math.abs(m.p.y-3.2-f*3)>.3||f<t.esc.length-1&&!(go(...e[2])&&go(...e[3])&&go(...e[0]))){bad.push(['escalier',t.x|0,t.z|0,f,at()]);break}}}
  for(const t of B.tours){const I=1.8,c=[[-I,-I],[I,-I],[I,I],[-I,I]];m.p.set(t.x-I,t.y+.1,t.z-I);m.vel.set(0,0,0);let k=0;for(;k<t.h/2.4;k++){const e=c[(k+1)%4];if(!go(t.x+e[0],t.z+e[1])||Math.abs(m.p.y-t.y-2.4*(k+1))>.45){bad.push(['tour',t.x,k,at()]);break}}}
  m.p.set(-14.75,.1,-13.6);m.vel.set(0,0,0);const pts=[[-23,-14],[-23,9],[-23,17.5],[-29.5,17.5],[-29.5,38],[-29.5,50]];for(const [i,p] of pts.entries()){if(!go(...p)){bad.push(['souterrain',i,at()]);break}if(i===1&&m.p.y>-2.7)bad.push(['pas sous terre',at()])}if(Math.abs(m.p.y)>.4)bad.push(['sortie souterrain',at()]);
@@ -542,6 +544,33 @@ const vil =
  g.key.KeyW=0;return bad})()`);
 console.log('village, problèmes :', JSON.stringify(vil));
 assert.equal(vil.length, 0);
+// maisons : entrées, fenêtres et escaliers dégagés, meubles bien rangés
+{
+  const l = await pg.evaluate(plans);
+  console.log('plans des maisons, problèmes :', l.length, l.slice(0, 8));
+  assert.equal(l.length, 0);
+}
+// portes : fermée, elle arrête le joueur et le regard ; on l'ouvre, on passe, on la referme ; on ne ferme pas sur quelqu'un ;
+// les bots les ouvrent, une explosion les emporte, et tout revient en place à la partie suivante
+{
+  const r =
+    await ev(`(()=>{const g=__g,m=g.me,V3=THREE.Vector3,o={};g.go('loot');g.soft=true;for(const b of g.bots)b.off=1;for(const i of g.items)i.y=-50;
+ const b=g.blds.find(b=>b.nom==='bourg'),[X,Z]=b.monde(2,4),p=g.portes.reduce((a,q)=>Math.hypot(q.x-X,q.z-Z)<Math.hypot(a.x-X,a.z-Z)?q:a);
+ const pas=(n,f)=>{for(let i=0;i<n;i++){m.hp=100;m.dead=false;f&&f();g.step(1/60)}},v=()=>{const [x0,z0]=b.monde(0,0),[x1,z1]=b.monde(0,1);return (m.p.x-x0)*(x1-x0)+(m.p.z-z0)*(z1-z0)};
+ const place=(u,w,cu,cv)=>{const [x,z]=b.monde(u,w),[a,c]=b.monde(cu,cv);m.p.set(x,.1,z);m.vel.set(0,0,0);m.yaw=Math.atan2(-(a-x),-(c-z));m.pitch=0};
+ const vue=()=>{const [x,z]=b.monde(2,6),[a,c]=b.monde(2,1),d=new V3(a-x,0,c-z),l=d.length();return !g.castWorld(new V3(x,1.5,z),d.normalize(),l)};
+ g.actionner(p,false);pas(40);o.vueFermee=vue();place(2,5.8,2,0);pas(60,()=>g.key.KeyW=1);g.key.KeyW=0;o.dehors=+v().toFixed(1);pas(2);o.dit=document.getElementById('tip').textContent;
+ g.press('KeyE');pas(40);o.vueOuverte=vue();pas(50,()=>g.key.KeyW=1);g.key.KeyW=0;o.dedans=+v().toFixed(1);
+ place(2,3.8,2,0);pas(2);o.dansCadre=g.actionner(p,false);place(2,2.4,2,6);pas(3);g.press('KeyE');pas(40);o.fermee=p.o;
+ const q=g.bots[0];q.off=0;q.dead=false;{const [x,z]=b.monde(2,5);q.p.set(x,.1,z);const [a,c]=b.monde(2,0);q.dir.set(a-x,0,c-z).normalize();q.up_=()=>{}}pas(30);o.bot=p.o;delete q.up_;q.off=1;
+ g.explode(new V3(p.x,1,p.z),null);pas(5);o.cassee=p.v.every(e=>!e.on);o.dit2=(g.viserPorte(),g.porte_===p);
+ g.go('loot');g.soft=true;o.remise=p.v.every(e=>e.on)&&p.o===p.o0;
+ let n=0;const av=g.portes.map(p=>p.but);for(let i=0;i<60*40;i++){m.hp=100;m.dead=false;m.p.set(0,g.H(0,100),100);g.zone.r=400;g.step(1/60)}g.portes.forEach((p,i)=>n+=p.but!==av[i]);o.parBots=n;o.total=g.portes.length;return o})()`);
+  console.log('portes', JSON.stringify(r));
+  assert.ok(!r.vueFermee && r.vueOuverte && r.dehors > 4 && r.dedans < 3 && /ouvrir la porte/.test(r.dit), 'porte : passage');
+  assert.ok(!r.dansCadre && r.fermee === 0 && r.bot === 1, 'porte : fermeture ou bots');
+  assert.ok(r.cassee && !r.dit2 && r.remise && r.parBots > 5, 'porte : casse, remise en place ou bots');
+}
 // un meuble détruit disparaît avec sa boîte, une maison écroulée emporte son décor, et la partie suivante remet tout en place
 const casse =
   await ev(`(()=>{const g=__g,m=g.me;g.go('loot');g.soft=true;const b=g.blds.find(b=>b.esc),G=b.inter.geometry.attributes.position.array,v0=G.slice();

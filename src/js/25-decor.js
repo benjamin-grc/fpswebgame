@@ -69,8 +69,10 @@ function finish() {
     WG.add(im);
   }
   for (const b of bx) {
-    const ex = abs(b.c) * b.hx + abs(b.s) * b.hz + 1.2,
-      ez = abs(b.s) * b.hx + abs(b.c) * b.hz + 1.2;
+    // une porte est inscrite partout où son battant peut aller
+    const tour = b.porte ? b.hx * 2 : 0,
+      ex = abs(b.c) * b.hx + abs(b.s) * b.hz + 1.2 + tour,
+      ez = abs(b.s) * b.hx + abs(b.c) * b.hz + 1.2 + tour;
     const s = new Set();
     for (let x = b.x - ex; x < b.x + ex + CS; x += CS)
       for (let z = b.z - ez; z < b.z + ez + CS; z += CS) s.add(cid(min(x, b.x + ex), min(z, b.z + ez)));

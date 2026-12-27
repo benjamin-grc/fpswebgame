@@ -24,6 +24,7 @@ function resetWorld() {
     b.down = 0;
     b.n = b.w.length;
   }
+  rangerPortes();
   nav();
   for (const m of [holes, scorch]) {
     _o.scale.setScalar(0);

@@ -88,6 +88,7 @@ function step(dt) {
   casings.up(dt);
   A.frame(dt);
   villageTick(dt);
+  majPortes(dt);
   upProps(dt);
   upPlates(dt);
   boomL.intensity *= exp(-9 * dt);
@@ -315,6 +316,13 @@ window.__g = {
   items,
   zone,
   grab,
+  interagir,
+  portes,
+  actionner,
+  viserPorte,
+  get porte_() {
+    return porte_;
+  },
   heal,
   addW,
   me,
