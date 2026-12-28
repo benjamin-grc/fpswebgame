@@ -245,6 +245,6 @@ function magText() {
   const w = w_(),
     a = me.am[me.wi],
     q = a.m / w.mag,
-    m = jeu.stand ? '' : a.r ? `, ${Math.ceil(a.r / w.mag)} en réserve` : ', plus de réserve';
+    m = sansFin() ? '' : a.r ? `, ${Math.ceil(a.r / w.mag)} en réserve` : ', plus de réserve';
   return `Chargeur ${q >= 0.97 ? 'plein' : q > 0.7 ? 'presque plein' : q > 0.5 ? 'à plus de la moitié' : q > 0.25 ? 'à moins de la moitié' : a.m ? 'presque vide' : 'vide'}${m}`;
 }

@@ -128,7 +128,7 @@ function shoot() {
   const sd = RL[me.wi].mo * deg,
     rar = me.rar[me.wi];
   const mz = vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));
-  let dir;
+  let dir, de;
   for (let i = 0; i < (w.pel || 1); i++) {
     const an = rnd(6.283),
       r = sqrt(random()) * sd;
@@ -147,8 +147,10 @@ function shoot() {
       from = mz.clone();
       dir = aim.sub(mz).normalize();
     }
+    de = from.clone();
     bullet(me, from, dir.clone(), w.vel, w.dmg * (1 + 0.09 * rar) * 1.55, mz, w);
   }
+  if (jeu.multi) direTir(w, de, dir);
   parKick();
   kick(w);
   me.n++;

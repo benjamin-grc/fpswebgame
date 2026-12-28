@@ -1,5 +1,6 @@
 /* ---------- parties entre amis ---------- */
 // Chacun calcule ses propres déplacements et envoie sa position vingt fois par seconde ; le serveur (serveur/index.js) la passe aux autres.
+// Il décide aussi seul de ses tirs : ce qu'on touche à l'écran est touché. Mais c'est le serveur qui compte les vies et les scores.
 // On montre les autres avec un peu de retard, pour avoir toujours deux positions entre lesquelles glisser : sinon ils avanceraient par à-coups.
 const CADENCE = 50, // ms entre deux envois
   net = {
@@ -10,15 +11,20 @@ const CADENCE = 50, // ms entre deux envois
     cle: Math.random().toString(36).slice(2) + Date.now().toString(36), // pour reprendre sa place après une coupure
     gens: new Map(), // id → joueur
     portes: new Map(), // portes touchées depuis le début de la partie
+    casse: new Set(), // objets détruits, par leur numéro dans MC.bx
+    coups: new Map(), // ce que j'ai touché pendant cette image : id → [dégâts, tête, arme, distance]
+    juge: false, // vrai pendant qu'on applique une décision du serveur
+    k: 0,
+    d: 0,
     ping: 0,
     tE: 0, // dernier envoi
     dit: '', // dernier état envoyé
     essais: 0,
-    tir: -99 // dernière fois où l'on a voulu tirer
+    gre: -99 // dernière fois où l'on a voulu lancer une grenade
   };
 // il faut être sur le site : ni un fichier ouvert sur l'ordinateur, ni la page d'essai de claude.ai n'ont de serveur en face
 const enLigne = /^http/.test(location.protocol) && window.top === window;
-// où l'on apparaît, selon sa place dans la salle : autour de la place du village, tourné vers son centre
+// le premier arrivé apparaît sur la place du village
 const MILIEU = [3, -11],
   DEPARTS = [
     [3, -1],
@@ -28,9 +34,24 @@ const MILIEU = [3, -11],
     [12.1, -16.2],
     [-7, -5.2]
   ];
+// ensuite, on revient à une quarantaine de mètres du plus proche des autres, et si possible hors de leur vue
 function depart() {
-  const [x, z] = DEPARTS[max(0, net.id) % DEPARTS.length];
-  return [x, z, atan2(x - MILIEU[0], z - MILIEU[1])];
+  const l = [...net.gens.values()].filter(j => !j.mort && j.file.length).map(j => j.file[j.file.length - 1]);
+  let lieu = DEPARTS[max(0, net.id) % DEPARTS.length],
+    note = 1e9;
+  for (let i = 0; l.length && i < 80; i++) {
+    const x = MILIEU[0] + rnd(-60, 60),
+      z = MILIEU[1] + rnd(-60, 60);
+    if (!free(x, z)) continue;
+    const o = V(x, H(x, z) + 1.5, z),
+      d = l.reduce((m, e) => min(m, hypot(e[1] - x, e[3] - z)), 1e9),
+      n = abs(d - 42) + (l.some(e => los(o, V(e[1], e[2] + 1.4, e[3]))) ? 60 : 0);
+    if (n < note) {
+      note = n;
+      lieu = [x, z];
+    }
+  }
+  return [...lieu, atan2(lieu[0] - MILIEU[0], lieu[1] - MILIEU[1])];
 }
 function envoyer(m) {
   if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m));
@@ -85,6 +106,8 @@ function quitterSalle() {
   net.essais = 0;
   net.gens.clear();
   net.portes.clear();
+  net.casse.clear();
+  net.k = net.d = 0;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   if (jeu && jeu.multi && state !== 'menu') {
     if (state === 'play') pause();
@@ -103,7 +126,7 @@ const REFUS = {
 };
 // ce que le serveur nous dit
 const RECU = {
-  bienvenue(id, l, portes) {
+  bienvenue(id, l, portes, casse, [k, d, vie, mort]) {
     clearTimeout(net.garde);
     const retour = net.etat === 'coupe',
       avant = net.gens;
@@ -113,7 +136,10 @@ const RECU = {
     net.dit = '';
     net.gens = new Map();
     net.portes = new Map(portes);
-    for (const [i, nom, e] of l) {
+    net.casse = new Set(casse);
+    net.k = k;
+    net.d = d;
+    for (const [i, nom, e, kj, dj, mj] of l) {
       // après une coupure, on garde les corps déjà en place
       const j = avant.get(i);
       if (j && j.nom === nom) net.gens.set(i, j);
@@ -121,11 +147,17 @@ const RECU = {
         if (j) debrancher(j);
         arrive(i, nom);
       }
+      Object.assign(net.gens.get(i), {k: kj, d: dj, mort: !!mj});
       if (e) RECU.e(i, ...e);
     }
     for (const [i, j] of avant) if (!net.gens.has(i)) debrancher(j);
     history.replaceState(null, '', '#' + net.code);
-    if (jeu && jeu.multi) for (const [i, v] of net.portes) porteVoulue(i, v);
+    if (jeu && jeu.multi && state !== 'menu') {
+      commeEux();
+      // pendant la coupure, on a pu revenir en jeu sans que le serveur l'apprenne
+      if (mort && !me.dead) envoyer(['r']);
+      else if (!me.dead) me.hp = vie;
+    }
     if (retour) annonce('Connexion rétablie');
     direA('');
     majAmis();
@@ -172,35 +204,176 @@ const RECU = {
     if (f.length > 40) f.shift();
   },
   p: porteVoulue,
+  // un ami tire : sa balle vole ici aussi, mais pour les yeux et les oreilles seulement
+  t(id, arme, sil, x, y, z, dx, dy, dz) {
+    const j = net.gens.get(id),
+      b = j && j.b,
+      w = W[arme];
+    if (!b || !w || w.melee) return;
+    const o = V(x, y, z),
+      d = V(dx, dy, dz).normalize();
+    for (let i = 0; i < (w.pel || 1); i++) {
+      const u = d.clone();
+      if (w.pel) u.add(V(sr(), sr(), sr()).multiplyScalar(RL[arme].mo * deg)).normalize();
+      bullet(b, o.clone(), u, w.vel, 0, o, w);
+    }
+    if (!sil) fire.add(o, 0, 0, 0, 0.05, rnd(0.5, 0.9), 0.3, [1, 0.7, 0.35], 1.3);
+    A.far(o, 0, arme, sil);
+    j.feu = tm + 0.6;
+    b.fx.v += 1.6;
+  },
+  // quelqu'un est touché, et vit encore
+  v(id, vie, par, tete) {
+    const t = par === net.id ? me : corpsDe(par);
+    if (id === net.id) {
+      if (!dansLeJeu() || me.dead) return;
+      net.juge = true;
+      hurt(me, 0, t || me, (t || me).p, tete);
+      net.juge = false;
+      me.hp = vie;
+      return;
+    }
+    const b = corpsDe(id);
+    // celui que j'ai touché a déjà réagi chez moi
+    if (!b || b.dead || t === me) return;
+    const d = t ? V(b.p.x - t.p.x, 0, b.p.z - t.p.z).normalize() : V(0, 0, 1),
+      z = tete ? 'head' : 'body';
+    splash(V(b.p.x, b.p.y + (b.ca > 0.5 ? 0.3 : tete ? 1.6 : 1.2), b.p.z), d.clone(), b, z);
+    A.flesh(b.p, tete);
+    b.flinch(z, d.multiplyScalar(4), 30);
+  },
+  // quelqu'un tombe
+  m(id, par, tete, arme, dist, k, d) {
+    const v = net.gens.get(id),
+      t = net.gens.get(par),
+      moi = id === net.id,
+      parMoi = par === net.id;
+    if (v) v.d = d;
+    if (moi) net.d = d;
+    if (t) t.k = k;
+    if (parMoi) net.k = k;
+    majAmis();
+    if (!dansLeJeu()) {
+      if (v) v.mort = true;
+      return;
+    }
+    const nom = (j, m) => `<span class="${m ? 'a' : 'f'}">${m ? 'Vous' : sur(j ? j.nom : 'Un joueur')}</span>`;
+    if (id === par) feed(`${nom(v, moi)} ${moi ? 'êtes' : 'est'} mal tombé`);
+    else feed(`${nom(t, parMoi)} ${tete ? 'tête' : '›'} ${nom(v, moi)}`);
+    if (moi && !me.dead) {
+      A.blow(1);
+      die((!parMoi && corpsDe(par)) || me);
+    }
+    if (v) tomber(v, parMoi ? me : corpsDe(par), tete);
+    if (parMoi && !moi) {
+      me.k = k;
+      kills();
+      points((tete ? 'Tir à la tête' : 'Élimination') + (dist > 1 ? `, ${Math.round(dist)} m` : ''), tete ? 150 : 100);
+      if (v && v.b) {
+        if (cfg.conf) mark(tete, true);
+        onKill(v.b, tete);
+      }
+    }
+  },
+  // il revient : ce qu'il faisait avant de tomber ne compte plus
+  r(id) {
+    const j = net.gens.get(id);
+    if (!j) return;
+    j.mort = j.corps = false;
+    j.file.length = 0;
+  },
+  c(i) {
+    net.casse.add(i);
+    const b = MC.bx[i];
+    if (b && dansLeJeu()) kill1(b, V(b.x, b.y + 1, b.z));
+  },
   i(t) {
     const d = performance.now() - t;
     net.ping = net.ping ? lerp(net.ping, d, 0.4) : d;
     majAmis();
   }
 };
+const dansLeJeu = () => !!jeu && !!jeu.multi && state !== 'menu',
+  corpsDe = id => {
+    const j = net.gens.get(id);
+    return j ? j.b : null;
+  };
 function annonce(t) {
-  if (!jeu || !jeu.multi) return;
-  const s = document.createElement('span');
-  s.textContent = t;
-  feed(s.outerHTML);
+  if (dansLeJeu()) feed(sur(t));
+}
+// portes et objets cassés : le village tel que les autres l'ont laissé
+function commeEux() {
+  for (const [i, v] of net.portes) porteVoulue(i, v);
+  for (const i of net.casse) RECU.c(i);
 }
 function porteVoulue(i, v) {
   net.portes.set(i, v);
   const p = portes[i];
-  if (!p || !jeu || !jeu.multi || !!p.but === !!v) return;
+  if (!p || !dansLeJeu() || !!p.but === !!v) return;
   p.but = v ? 1 : 0;
   A.porte(V(p.x, p.y + 1, p.z), !!v);
 }
 
+/* ce que je fais, dit aux autres */
+function direTir(w, o, d) {
+  envoyer(['t', me.wi, w.sil ? 1 : 0, ...[o.x, o.y, o.z].map(v => arrondi(v, 100)), ...[d.x, d.y, d.z].map(v => arrondi(v, 1e4))]);
+}
+function direCasse(b) {
+  const i = MC.bx.indexOf(b);
+  if (i < 0) return;
+  net.casse.add(i);
+  envoyer(['c', i]);
+}
+// hurt() passe par ici : on rassemble les plombs d'une même image avant de les envoyer
+function annoncerCoup(e, d, by, head, imp, dist) {
+  if (by !== me) return;
+  if (e === me) {
+    envoyer(['a', arrondi(min(600, d), 10)]);
+    return;
+  }
+  if (!e.net) return;
+  const z = hurt.z || (head ? 'head' : 'body'),
+    c = net.coups.get(e.net.id);
+  hurt.z = '';
+  if (me.lhs !== me.shots) {
+    me.hits++;
+    me.lhs = me.shots;
+  }
+  if (c) {
+    c[0] += d;
+    c[1] = c[1] || head ? 1 : 0;
+    return;
+  }
+  net.coups.set(e.net.id, [d, head ? 1 : 0, me.wi, arrondi(dist || 1, 10)]);
+  onHit(e, false, head);
+  e.flinch(z, imp, d);
+}
+
 /* les autres joueurs : chacun prend le corps d'un soldat, le même chez tout le monde */
 function arrive(id, nom) {
-  const j = {id, nom: String(nom).slice(0, 16), file: [], gigue: 0, ret: 120, b: null, el: null, vu: 0, tv: 0};
+  const j = {
+    id,
+    nom: String(nom).slice(0, 16),
+    file: [],
+    gigue: 0,
+    ret: 120,
+    b: null,
+    el: null,
+    vu: 0,
+    tv: 0,
+    k: 0,
+    d: 0,
+    mort: false,
+    corps: false,
+    feu: 0
+  };
   net.gens.set(id, j);
-  if (jeu && jeu.multi && state !== 'menu') brancher(j);
+  if (dansLeJeu()) brancher(j);
 }
 function brancher(j) {
   const b = (j.b = bots[j.id]);
   b.net = j;
+  b.name = j.nom;
   b.off = 0;
   b.dead = true;
   b.g.visible = false;
@@ -212,6 +385,7 @@ function debrancher(j) {
   if (j.el) j.el.remove();
   if (j.b && j.b.net === j) {
     j.b.net = null;
+    j.b.name = NOMS_BOTS[j.id];
     j.b.off = 1;
     j.b.dead = true;
     j.b.g.visible = false;
@@ -222,8 +396,25 @@ function debrancher(j) {
 function installer() {
   $('noms').textContent = '';
   for (const j of net.gens.values()) brancher(j);
-  for (const [i, v] of net.portes) porteVoulue(i, v);
   net.dit = '';
+  net.debut = tm;
+  me.k = net.k;
+  me.d = net.d;
+  kills();
+}
+// il tombe dans le sens du coup ; déjà allongé, il ne bouge plus
+function tomber(j, t, tete) {
+  const b = j.b;
+  j.mort = true;
+  if (!b || b.dead) return;
+  j.corps = true;
+  j.couche = b.ca > 0.5;
+  b.dead = true;
+  b.rt = 6;
+  if (j.couche) return;
+  const d = t ? V(b.p.x - t.p.x, 0, b.p.z - t.p.z).normalize() : V();
+  b.b.position.set(0, 0, 0);
+  b.drop(tete ? 'head' : 'body', d.multiplyScalar(4));
 }
 const angle = a => atan2(sin(a), cos(a));
 // où en était ce joueur à l'heure T de sa propre horloge
@@ -252,22 +443,38 @@ function etatA(j, T) {
 // posture (0 à 2), puis un bit par geste
 const G_VISE = 4,
   G_AIR = 8,
-  G_MORT = 16,
-  G_MENU = 32;
+  G_MENU = 16;
 Bot.prototype.suivre = function (dt) {
   const j = this.net,
     voulu = clamp(70 + j.gigue * 1.15, 90, 260);
   j.ret = damp(j.ret, voulu, voulu > j.ret ? 4 : 0.6, dt);
+  if (j.mort) {
+    this.mk.visible = false;
+    if (!j.corps) {
+      this.g.visible = false;
+      return;
+    }
+    this.rt -= dt;
+    if (!j.couche) {
+      // il tombe sur le plancher où il se tenait, pas sur le terrain en dessous
+      const y = this.p.y;
+      this.fallStep(dt);
+      this.p.y = y;
+      const sol = move(this, 0.3, 0.6);
+      this.p.y = y > sol ? max(sol, y - 9 * dt) : y;
+    }
+    this.g.position.copy(this.p);
+    if (this.rt < 1) this.g.position.y -= (1 - this.rt) * 0.7;
+    if (this.rt <= 0) j.corps = false;
+    return;
+  }
   const e = etatA(j, performance.now() - j.dec - j.ret);
   if (!e) return;
-  const [, x, y, z, yaw, pt, g, w, vx, vz] = e,
-    mort = !!(g & G_MORT);
-  if (this.dead && !mort) this.spawn(x, z);
-  this.dead = mort;
-  this.g.visible = !mort;
+  const [, x, y, z, yaw, pt, g, w, vx, vz] = e;
+  if (this.dead) this.spawn(x, z);
+  this.g.visible = true;
   this.mk.visible = false;
   j.menu = !!(g & G_MENU);
-  if (mort) return;
   // une réapparition ne se glisse pas, elle se saute
   const loin = hypot(x - this.p.x, z - this.p.z) > 4 || abs(y - this.p.y) > 4;
   this.p.x = loin ? x : damp(this.p.x, x, 45, dt);
@@ -279,26 +486,29 @@ Bot.prototype.suivre = function (dt) {
   const pose = g & 3;
   this.cr = pose === 1 ? 1 : 0;
   this.ca = damp(this.ca, pose === 2 ? 1 : 0, 8, dt);
-  this.vise = !!(g & G_VISE);
+  this.vise = !!(g & G_VISE) || j.feu > tm;
   if (w !== this.w && BW[w]) this.arm(w);
   this.b.rotation.x = -this.ca * (PI / 2);
-  this.b.position.set(0, this.ca * 0.16, this.ca * 0.85);
+  // allongé, la tête reste à l'aplomb de là où il se tient : c'est de là qu'il voit et qu'il tire
+  this.b.position.set(0, this.ca * 0.16, this.ca * 1.55);
   this.anim(dt, g & G_AIR ? 0 : hypot(vx, vz), clamp(pt, -1.1, 1.1));
 };
 
 /* à chaque image, même en pause : la partie continue pour les autres */
 const arrondi = (v, n) => Math.round(v * n) / n;
 function monEtat() {
-  const g =
-    posture() +
-    (inp.ads && me.ads > 0.3 ? G_VISE : 0) +
-    (me.ground ? 0 : G_AIR) +
-    (me.dead ? G_MORT : 0) +
-    (state === 'play' && !document.hidden ? 0 : G_MENU);
+  // penché, le corps suit l'œil : celui qui voit doit pouvoir être vu
+  const lx = lean.x * 0.85,
+    p = posture(),
+    g =
+      (p === 1 && lean.y > 0.3 ? 0 : p) +
+      (inp.ads && me.ads > 0.3 ? G_VISE : 0) +
+      (me.ground ? 0 : G_AIR) +
+      (state === 'play' && !document.hidden ? 0 : G_MENU);
   return [
-    arrondi(me.p.x, 100),
+    arrondi(me.p.x + cos(me.yaw) * lx, 100),
     arrondi(me.p.y, 100),
-    arrondi(me.p.z, 100),
+    arrondi(me.p.z - sin(me.yaw) * lx, 100),
     arrondi(angle(me.yaw), 500),
     arrondi(me.pitch, 200),
     g,
@@ -321,6 +531,8 @@ function donnerEtat(force) {
 }
 function reseauTick() {
   if (!jeu || !jeu.multi) return;
+  for (const [id, [d, tete, arme, dist]] of net.coups) envoyer(['h', id, arrondi(min(600, d), 10), tete, arme, dist]);
+  net.coups.clear();
   donnerEtat();
   // les noms, au-dessus de ceux que l'on voit vraiment
   const t = performance.now();
@@ -349,8 +561,10 @@ function reseauTick() {
   }
 }
 function multiTip() {
-  if (tm - net.tir < 2.5) return 'Entre amis, on ne tire pas encore : ça arrive bientôt';
-  return porteTip();
+  if (tm - net.gre < 2.5) return 'Entre amis, les grenades arrivent bientôt';
+  const p = porteTip();
+  if (p) return p;
+  return tm - net.debut < 9 && !isT ? K('sac') + ' pour choisir les accessoires de l’arme' : '';
 }
 setInterval(() => {
   if (net.etat === 'salle') envoyer(['i', Math.round(performance.now())]);
@@ -369,7 +583,7 @@ function codeNeuf() {
 const lien = () => `${location.origin}${location.pathname}#${net.code}`;
 function majAmis() {
   const dedans = net.etat === 'salle' || net.etat === 'coupe',
-    joue = !!jeu && !!jeu.multi && state !== 'menu',
+    joue = dansLeJeu(),
     n = net.gens.size + 1;
   $('aHors').hidden = dedans;
   $('aSalle').hidden = !dedans;
@@ -383,8 +597,24 @@ function majAmis() {
     $('zn').className = net.etat === 'coupe' ? 'out' : '';
   }
   if (!dedans) return;
-  const l = [`${propre($('aNom').value)} (vous)`, ...[...net.gens.values()].map(j => j.nom)];
-  if ($('aGens').textContent !== l.join('')) $('aGens').replaceChildren(...l.map(t => el('li', '', t)));
+  const l = [{nom: propre($('aNom').value), k: net.k, d: net.d, moi: 1}, ...net.gens.values()].sort((a, b) => b.k - a.k || a.d - b.d),
+    dit = l.map(j => [j.nom, j.k, j.d].join()).join() + joue;
+  if (dit === net.tableau) return;
+  net.tableau = dit;
+  $('aGens').replaceChildren(
+    ...l.map(j =>
+      el('li', '', j.nom + (j.moi ? ' (vous)' : '') + (joue ? `, ${j.k} kill${j.k > 1 ? 's' : ''}, ${j.d} mort${j.d > 1 ? 's' : ''}` : ''))
+    )
+  );
+  // à l'écran : le nom et les kills, du premier au dernier
+  $('sc').hidden = !joue;
+  $('sc').replaceChildren(
+    ...l.map(j => {
+      const li = el('li', j.moi ? 'moi' : '', j.nom);
+      li.append(el('b', '', String(j.k)));
+      return li;
+    })
+  );
 }
 const propre = t => t.trim().slice(0, 14) || 'Joueur';
 {

@@ -245,7 +245,7 @@ const roue = {b: 0, t: 0, o: false, x: 0, y: 0, vu: false, aide: -99, el: null},
   ANG = [-90, 150, 30];
 function grenBas() {
   if (jeu.multi) {
-    net.tir = tm;
+    net.gre = tm;
     return;
   }
   if (me.dead || roue.b || sacO) return;

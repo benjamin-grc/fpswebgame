@@ -14,7 +14,7 @@ function slow_(h, o, k, i = 1) {
   slo.T = h + o;
   slo.k = k;
   slo.i = i;
-  A.ralenti(h, o);
+  if (!jeu.multi) A.ralenti(h, o);
 }
 function slowReset() {
   slo.t = slo.T = slo.a = 0;
@@ -24,8 +24,7 @@ function slowReset() {
 }
 // transforme le temps réel d'une image en temps de jeu
 function slowTick(raw, vrai = raw) {
-  // entre amis, le temps est le même pour tous
-  if (state === 'pause' || (jeu && jeu.multi)) return raw;
+  if (state === 'pause') return raw;
   if (state !== 'play') {
     if (slo.T) slowReset();
     return raw;
@@ -38,6 +37,8 @@ function slowTick(raw, vrai = raw) {
       slo.e = tm;
     }
   } else slo.a = 0;
+  // entre amis, le temps est le même pour tous : seule l'image change, et rien que chez celui qui a tué
+  if (jeu.multi) return raw;
   slo.f = slo.k ** slo.a;
   A.vit = lerp(1, 0.6, slo.a);
   return raw * slo.f;
@@ -255,10 +256,10 @@ function onHit(e, k, h) {
     A.tick(h, k);
   }
   if (h) A.helm(e.p);
-  if (!k) {
-    rumble(0.12, 0.45, 45);
-    return;
-  }
+  if (k) onKill(e, h);
+  else rumble(0.12, 0.45, 45);
+}
+function onKill(e, h) {
   rumble(h ? 0.75 : 0.5, 0.7, h ? 150 : 110);
   me.punch = max(me.punch || 0, h ? 2.4 : 1.5);
   // éliminations enchaînées
@@ -269,7 +270,15 @@ function onHit(e, k, h) {
     vz = e.p.z - cam.position.z,
     vu = (-sin(me.yaw) * vx - cos(me.yaw) * vz) / (hypot(vx, vz) || 1) > 0.6,
     der = jeu.butin && !bots.some(b => !b.dead && b !== e);
-  der ? slow_(1.3, 0.8, 0.2) : !vu ? slow_(0.08, 0.2, 0.45, 0.35) : h || n > 2 ? slow_(0.6, 0.48, 0.24) : slow_(0.4, 0.42, 0.3);
+  jeu.multi
+    ? slow_(0.22, 0.3, 1, h ? 0.75 : 0.5)
+    : der
+      ? slow_(1.3, 0.8, 0.2)
+      : !vu
+        ? slow_(0.08, 0.2, 0.45, 0.35)
+        : h || n > 2
+          ? slow_(0.6, 0.48, 0.24)
+          : slow_(0.4, 0.42, 0.3);
   if (cfg.conf) {
     if (n > 1) apres(0.26, () => points(['', '', 'Doublé', 'Triplé', 'Quadruplé'][n] || `Série de ${n}`, 25 * n));
     A.kill(h, n);

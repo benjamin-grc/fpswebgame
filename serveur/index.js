@@ -5,7 +5,10 @@ import {DurableObject} from 'cloudflare:workers';
 const PLACES = 6, // joueurs par salle
   GARDE = 10 * 60e3, // une salle vide se rouvre pendant dix minutes : on peut recharger la page sans perdre ses amis
   MUET = 90e3, // sans nouvelles depuis ce temps, le joueur est parti sans prévenir
-  DEBIT = 60; // messages acceptés par seconde et par joueur
+  DEBIT = 120, // messages acceptés par seconde et par joueur
+  REPIT = 5000, // sans être touché pendant ce temps, on récupère
+  REPRISE = 22, // points de vie rendus par seconde
+  ABRI = 1500; // on ne peut pas être touché juste après être revenu
 
 export default {
   async fetch(req, env) {
@@ -31,18 +34,29 @@ const propre = n =>
     .slice(0, 14)
     .trim() || 'Joueur';
 
+// la vie remonte toute seule quand on est resté un moment sans être touché ; le jeu fait le même calcul de son côté
+const vieDe = f => Math.min(100, f.vie + (Math.max(0, Date.now() - f.coup - REPIT) / 1000) * REPRISE);
+
 // Messages, tous en listes JSON.
-// du jeu : ["e", heure, x, y, z, regard, hauteur du regard, posture et gestes, arme, vitesse x, vitesse z] ; ["p", porte, ouverte] ; ["i", heure]
-// vers le jeu : ["bienvenue", id, joueurs, portes] ; ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; ["e", id, …] ; ["p", …] ; ["i", heure]
+// du jeu :
+//   ["e", heure, x, y, z, regard, hauteur du regard, posture et gestes, arme, vitesse x, vitesse z] : où j'en suis
+//   ["t", arme, silencieux, x, y, z, dx, dy, dz] : je tire, d'ici, dans cette direction
+//   ["h", cible, dégâts, tête, arme, distance] : ma balle a touché ; ["a", dégâts] : je me suis fait mal tout seul
+//   ["r"] : je reviens dans la partie ; ["c", objet] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
+// vers le jeu :
+//   ["bienvenue", id, joueurs, portes, casse, moi], chaque joueur : [id, nom, état, kills, morts, à terre] ; moi : [kills, morts, vie, à terre]
+//   ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
+//   ["v", id, vie, auteur, tête] : quelqu'un est touché ; ["m", id, auteur, tête, arme, distance, kills de l'auteur, morts de la victime]
 export class Salle extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.etats = new Map(); // id → dernier état connu, pour montrer tout de suite les autres à celui qui arrive
     this.portes = new Map(); // porte → ouverte ou fermée, si quelqu'un y a touché
+    this.casse = new Set(); // objets détruits
     this.debits = new Map(); // connexion → [seconde en cours, messages reçus]
     this.vus = new Map(); // id → dernier message
     this.menage = 0;
-    // connexion → fiche du joueur {id, nom, cle, version} ; après une mise en sommeil, on les relit sur les connexions
+    // connexion → fiche du joueur {id, nom, cle, version, vie, coup : heure du dernier, abri : intouchable jusque-là, mort : heure ou 0, k, d} ; après une mise en sommeil, on les relit sur les connexions
     this.fiches = new Map();
     for (const w of ctx.getWebSockets()) {
       const f = w.deserializeAttachment();
@@ -80,12 +94,15 @@ export class Salle extends DurableObject {
       // salle neuve, ou restée vide : on repart d'un village rangé
       this.etats.clear();
       this.portes.clear();
+      this.casse.clear();
     }
     let id = 0,
-      nom = propre(q.get('nom'));
+      nom = propre(q.get('nom')),
+      fiche;
     if (ancien) {
-      // le même joueur, dont la connexion avait lâché : il reprend sa place sans que les autres le voient partir
-      ({id, nom} = ancien[1]);
+      // le même joueur, dont la connexion avait lâché : il reprend sa place, sa vie et son score sans que les autres le voient partir
+      fiche = ancien[1];
+      ({id, nom} = fiche);
       this.fiches.delete(ancien[0]);
       try {
         ancien[0].close(4001, 'remplacé');
@@ -95,13 +112,22 @@ export class Salle extends DurableObject {
       const base = nom;
       for (let k = 2; autres.some(([, f]) => f.nom === nom); k++) nom = `${base.slice(0, 12)} ${k}`;
       this.etats.delete(id);
+      fiche = {id, nom, cle, version, vie: 100, coup: 0, abri: 0, mort: 0, k: 0, d: 0};
     }
     this.ctx.acceptWebSocket(ws);
-    const fiche = {id, nom, cle, version};
     ws.serializeAttachment(fiche);
     this.fiches.set(ws, fiche);
     this.vus.set(id, Date.now());
-    ws.send(JSON.stringify(['bienvenue', id, autres.map(([, f]) => [f.id, f.nom, this.etats.get(f.id) || null]), [...this.portes]]));
+    ws.send(
+      JSON.stringify([
+        'bienvenue',
+        id,
+        autres.map(([, f]) => [f.id, f.nom, this.etats.get(f.id) || null, f.k, f.d, f.mort ? 1 : 0]),
+        [...this.portes],
+        [...this.casse],
+        [fiche.k, fiche.d, vieDe(fiche), fiche.mort ? 1 : 0]
+      ])
+    );
     if (!ancien) this.dire(['entre', id, nom], id);
     this.ctx.waitUntil(this.ctx.storage.put('vue', Date.now()));
     return new Response(null, {status: 101, webSocket: client});
@@ -131,13 +157,30 @@ export class Salle extends DurableObject {
       return;
     }
     if (!Array.isArray(m) || !m.slice(1).every(Number.isFinite)) return;
-    if (m[0] === 'e' && m.length === 11) {
-      this.etats.set(f.id, m.slice(1));
-      this.dire(['e', f.id, ...m.slice(1)], f.id);
-    } else if (m[0] === 'p' && m.length === 3 && Number.isInteger(m[1]) && m[1] >= 0 && m[1] < 500) {
-      this.portes.set(m[1], m[2] ? 1 : 0);
-      this.dire(['p', m[1], m[2] ? 1 : 0], f.id);
-    } else if (m[0] === 'i' && m.length === 2) ws.send(t);
+    const [quoi, ...a] = m,
+      numero = (n, max) => Number.isInteger(n) && n >= 0 && n < max;
+    if (quoi === 'e' && a.length === 10) {
+      this.etats.set(f.id, a);
+      this.dire(['e', f.id, ...a], f.id);
+    } else if (quoi === 't' && a.length === 8) {
+      if (!f.mort) this.dire(['t', f.id, ...a], f.id);
+    } else if (quoi === 'h' && a.length === 5) {
+      const [cible, degats, tete, arme, dist] = a;
+      // une balle partie juste avant de tomber compte encore
+      if (cible !== f.id && (!f.mort || ici - f.mort < 1000)) this.toucher(cible, degats, f, tete ? 1 : 0, arme, dist);
+    } else if (quoi === 'a' && a.length === 1) this.toucher(f.id, a[0], f, 0, -1, 0);
+    else if (quoi === 'r' && !a.length) {
+      f.vie = 100;
+      f.mort = 0;
+      f.abri = ici + ABRI;
+      this.dire(['r', f.id], f.id);
+    } else if (quoi === 'c' && a.length === 1 && numero(a[0], 1e5) && this.casse.size < 5000) {
+      if (!this.casse.has(a[0])) this.dire(['c', a[0]], f.id);
+      this.casse.add(a[0]);
+    } else if (quoi === 'p' && a.length === 2 && numero(a[0], 500)) {
+      this.portes.set(a[0], a[1] ? 1 : 0);
+      this.dire(['p', a[0], a[1] ? 1 : 0], f.id);
+    } else if (quoi === 'i' && a.length === 1) ws.send(t);
     if (ici - this.menage > 5000) {
       this.menage = ici;
       for (const [w, q] of this.fiches) {
@@ -146,6 +189,26 @@ export class Salle extends DurableObject {
         else if (ici - this.vus.get(q.id) > MUET) this.partir(w, 4002);
       }
     }
+  }
+  // le serveur seul retire de la vie : deux tireurs ne peuvent pas compter la même victime
+  toucher(cible, degats, auteur, tete, arme, dist) {
+    const ici = Date.now(),
+      l = [...this.fiches].find(([, q]) => q.id === cible);
+    if (!l || !(degats > 0) || degats > 600) return;
+    const v = l[1];
+    if (v.mort || ici < v.abri) return;
+    v.vie = vieDe(v) - degats;
+    v.coup = ici;
+    if (v.vie > 0) {
+      this.dire(['v', v.id, Math.round(v.vie * 10) / 10, auteur.id, tete]);
+      return;
+    }
+    v.vie = 0;
+    v.mort = ici;
+    v.d++;
+    if (auteur !== v) auteur.k++;
+    this.dire(['m', v.id, auteur.id, tete, arme, dist, auteur.k, v.d]);
+    for (const [w, q] of this.fiches) if (q === v || q === auteur) w.serializeAttachment(q);
   }
   partir(ws, code) {
     const f = this.fiches.get(ws);

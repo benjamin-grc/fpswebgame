@@ -587,15 +587,15 @@ Object.assign(A, {
     this.sub(t, 0.05, g.f * 0.6, 0.08);
     this.play(this.tb[In > 0.5 ? 1 : 0][floor(random() * 3)], 0.05, this.queue, t + 0.004, j);
   },
-  farReal(p, i) {
+  farReal(p, i, sil) {
     if (!this.c) return;
     const n = this.c.currentTime;
     if (n - this.last < 0.015) return;
     this.last = n;
     this.bake();
     const g = SHOTS[i] || SHOTS[0],
-      loud = g.g > 0.7,
-      lo = this.lo[i],
+      loud = g.g > 0.7 && !sil,
+      lo = !sil && this.lo[i],
       j = rnd(0.96, 1.03),
       {o, t, d, oc} = this.at(p, {k: loud ? 0.042 : 0.12, air: loud ? 75 : 40, rev: loud ? (lo ? 0.75 : 1.2) : 0.4});
     if (loud) this.tir = max(this.tir, d < 120 ? 6 : 3);
@@ -610,8 +610,8 @@ Object.assign(A, {
       }
       if (b > 0.05) this.play(lo[floor(random() * lo.length)], 1.2 * g.g * b, o, t, g.pr * j);
     } else {
-      this.play(this.prise(this.sm[i]), 1.3 * g.g, o, t, j);
-      this.play(this.tb[0][floor(random() * 3)], g.tail * min(1.7, 0.35 + d * 0.02), o, t + 0.01, rnd(0.85, 1));
+      this.play(this.prise(this.sm[i]), (sil ? 0.35 : 1.3) * g.g, o, t, j);
+      if (!sil) this.play(this.tb[0][floor(random() * 3)], g.tail * min(1.7, 0.35 + d * 0.02), o, t + 0.01, rnd(0.85, 1));
     }
     if (loud && d < 45 && oc < 0.7) this.sub(t, 0.32 * (1 - d / 45), 60, 0.14);
   },

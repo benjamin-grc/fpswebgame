@@ -274,6 +274,11 @@ function impact(p, n, m, b, big) {
   if (m !== 'dirt') decal(holes, p, n, m === 'metal' ? 0.09 : rnd(0.13, 0.2), b);
   A.mat(p, m);
 }
+// ce que ma balle casse est cassé pour tous ; le reste (rangées du dessus, meuble entier) suit pareil chez chacun
+function casser(b, p) {
+  if (jeu.multi && b.on && b.br) direCasse(b);
+  kill1(b, p);
+}
 function kill1(b, p) {
   if (!b.on || !b.br) return;
   b.on = false;

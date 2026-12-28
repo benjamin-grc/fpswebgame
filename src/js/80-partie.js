@@ -4,7 +4,7 @@
 const MODES = {
   loot: {nom: 'Dernier debout', butin: 1, carte: () => MC},
   range: {nom: 'Stand de tir', stand: 1, carte: () => MA},
-  // entre amis (78-reseau.js) : pour l'instant on se promène au village, toutes les armes en main, sans tirer
+  // entre amis (78-reseau.js) : chacun pour soi au village, toutes les armes en main ; on revient après chaque mort
   multi: {nom: 'Entre amis', multi: 1, carte: () => MC}
 };
 const SOUS_TITRE = $('sub').textContent;
@@ -95,12 +95,16 @@ function start(m) {
     b.mv = c[2];
   });
   $('lt').hidden = !!jeu.stand;
-  $('kl').hidden = !!jeu.multi;
+  $('sc').hidden = !jeu.multi;
   spawnMe();
   if (jeu.butin) startLoot();
   $('noms').textContent = '';
-  if (jeu.multi) installer();
   resume();
+  if (jeu.multi) {
+    installer();
+    commeEux();
+    majAmis();
+  }
 }
 function resume() {
   state = 'play';

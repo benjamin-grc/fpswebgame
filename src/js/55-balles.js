@@ -25,12 +25,13 @@ function bullet(o, p, d, vel, dmg, mz, w) {
 }
 function hitBot(e, o, d, mx) {
   const y = e.p.y,
-    k = e.cr ? 0.72 : 1;
+    k = e.cr ? 0.72 : 1,
+    couche = e.ca > 0.5;
   if (
     hypot(
       e.p.x - o.x - d.x * clamp((e.p.x - o.x) * d.x + (e.p.z - o.z) * d.z, 0, mx),
       e.p.z - o.z - d.z * clamp((e.p.x - o.x) * d.x + (e.p.z - o.z) * d.z, 0, mx)
-    ) > 1.2
+    ) > (couche ? 2.2 : 1.2)
   )
     return null;
   const B = {x: e.p.x, z: e.p.z, c: cos(e.yaw), s: sin(e.yaw)};
@@ -45,6 +46,13 @@ function hitBot(e, o, d, mx) {
     const t = rayBox(B, o.x, o.y, o.z, d.x, d.y, d.z, mx);
     if (t >= 0 && (!r || t < r.t)) r = {t, z};
   };
+  if (couche) {
+    // un ami allongé : la tête devant, le corps et les jambes derrière elle
+    f(0.08, 0.5, 0.2, 0.2, 'head', 0.05);
+    f(0, 0.42, 0.27, 0.42, 'body', -0.55);
+    f(0, 0.3, 0.21, 0.38, 'leg', -1.32);
+    return r;
+  }
   f(1.47, 1.9, 0.2, 0.2, 'head', 0.02);
   f(0.86, 1.49, 0.27, 0.2, 'body');
   f(0, 0.86, 0.21, 0.17, 'leg');
@@ -71,8 +79,10 @@ function upBullets(dt) {
     const wn = hitR.n.clone(),
       wm = hitR.m,
       wb = hitR.b;
+    // la balle d'un ami ne blesse et ne casse rien ici : c'est chez lui qu'elle touche, et le serveur nous le dit
+    const ami = b.o.net;
     for (const e of bots) {
-      if (e.dead || !foe(e, b.o)) continue;
+      if (ami || e.dead || !foe(e, b.o)) continue;
       const r = hitBot(e, b.p, d, end);
       if (r) {
         end = r.t;
@@ -98,13 +108,13 @@ function upBullets(dt) {
                 s: sin(me.yaw)
               }
             : {x: me.p.x, z: me.p.z, y: me.p.y + me.h * 0.52, hx: 0.27, hz: 0.27, hy: me.h * 0.52, c: 1, s: 0},
-        t = rayBox(B, b.p.x, b.p.y, b.p.z, d.x, d.y, d.z, end);
+        t = ami ? -1 : rayBox(B, b.p.x, b.p.y, b.p.z, d.x, d.y, d.z, end);
       if (t >= 0) {
         end = t;
         ent = me;
         z = 'body';
         dead = true;
-      } else if (leaning()) {
+      } else if (leaning() && !ami) {
         const c = cam.position,
           h = {x: c.x, y: c.y - 0.06, z: c.z, hx: 0.16, hy: 0.2, hz: 0.16, c: 1, s: 0},
           u = rayBox(h, b.p.x, b.p.y, b.p.z, d.x, d.y, d.z, end);
@@ -160,18 +170,18 @@ function upBullets(dt) {
       if (wb && wb.wall && b.o === me) {
         wb.hpb = (wb.hpb || 0) + (b.w && b.w.gros ? 7 : b.w && b.w.cal ? 4 : b.w && b.w.pel ? 0.7 : 1);
         if (wb.hpb > 12) {
-          kill1(wb, b.o0);
+          casser(wb, b.o0);
           A.mat(b.p, 'stone');
           A.boom_(b.p);
         }
       }
-      if (wb && wb.red) {
+      if (wb && wb.red && !ami) {
         wb.hpb = (wb.hpb || 0) + 1;
         if (wb.hpb >= 2) pop(wb, b.o, 0.05);
       }
-      if (wb && wb.m === 'wood' && wb.br) {
+      if (wb && wb.m === 'wood' && wb.br && !ami) {
         wb.hpb = (wb.hpb || 0) + (b.w && b.w.gros ? 8 : b.w && b.w.cal ? 3 : 1);
-        if (wb.hpb > 7) kill1(wb, b.o0);
+        if (wb.hpb > 7) casser(wb, b.o0);
       }
     }
     if (n < 90 && b.d > 1.5) {

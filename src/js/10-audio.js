@@ -512,8 +512,8 @@ const A = {
   shot(w) {
     if (this.c) this.real(W.indexOf(w), w.sil);
   },
-  far(p, big, i) {
-    if (this.c) this.farReal(p, i || 0);
+  far(p, big, i, sil) {
+    if (this.c) this.farReal(p, i || 0, sil);
   },
   boom(p) {
     if (!this.c) return;

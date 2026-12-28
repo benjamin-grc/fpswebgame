@@ -1,6 +1,8 @@
 /* ---------- dégâts et retours ---------- */
 function hurt(e, d, by, from, head, wn, imp, dist) {
   if (e.dead) return;
+  // entre amis, le serveur tient les vies : on lui annonce le coup, et c'est lui qui répond à tout le monde
+  if (jeu.multi && !net.juge) return annoncerCoup(e, d, by, head, imp, dist);
   if (e === me) {
     if (jeu.stand && by !== me) return;
     if (jeu.stand) d *= 0.2;
@@ -59,7 +61,9 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     e.drop(z, imp);
     if (!e.dummy) {
       dropBot(e);
-      feed(`<span class="${cls(by)}">${by ? by.name : 'La zone'}</span> ${head ? 'tête' : '›'} <span class="${cls(e)}">${e.name}</span>`);
+      feed(
+        `<span class="${cls(by)}">${by ? sur(by.name) : 'La zone'}</span> ${head ? 'tête' : '›'} <span class="${cls(e)}">${sur(e.name)}</span>`
+      );
     }
     if (by === me) {
       me.k++;
@@ -88,15 +92,21 @@ function die(by) {
   inp.fire = inp.ads = false;
   me.dy = 0;
   $('dead').hidden = false;
+  $('hpb').firstChild.style.width = 0;
+  $('tip').textContent = '';
   me.rank = bots.filter(b => !b.dead).length + 1;
   me.by = !by
     ? 'La zone vous a rattrapé'
     : by !== me
       ? `Touché par ${by.name}, à ${Math.round(by.p.distanceTo(me.p))} m`
-      : 'Votre propre explosion';
-  if (by && by !== me) feed(`<span class="f">${by.name}</span> › <span class="a">Vous</span>`);
+      : jeu.multi
+        ? 'Mauvaise chute'
+        : 'Votre propre explosion';
+  if (by && by !== me && !jeu.multi) feed(`<span class="f">${sur(by.name)}</span> › <span class="a">Vous</span>`);
   hud();
 }
+// réserve sans fin : au stand, et entre amis tant que le butin n'est pas partagé
+const sansFin = () => !!(jeu.stand || jeu.multi);
 function spawnMe() {
   // au butin, startLoot place ensuite tout le monde loin les uns des autres
   const [x, z, yaw] = jeu.stand ? [LX, 83, 0] : jeu.multi ? depart() : [0, 0, 0];
@@ -145,12 +155,15 @@ function spawnMe() {
   });
   me.p.set(x, H(x, z), z);
   me.vel.set(0, 0, 0);
-  me.am = W.map(w => ({m: w.mag, r: jeu.stand ? 999 : w.res}));
+  me.am = W.map(w => ({m: w.mag, r: sansFin() ? 999 : w.res}));
   me.rar.fill(0);
   Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1]});
   $('dead').hidden = true;
   hud();
+  if (jeu.multi) envoyer(['r']);
 }
+// un nom choisi par un joueur reste du texte, quoi qu'il contienne
+const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function feed(h) {
   const d = document.createElement('div');
   d.innerHTML = h;
