@@ -171,10 +171,14 @@ class Interieur {
     const n = this.P.length / 3 - d;
     if (n > 0) this.liens.push([e, d, n]);
   }
-  meuble(etage, nom, u, v, q = 0, ...o) {
+  meuble(etage, nom, u, v, q, ...o) {
+    this.meubleA(sol_(etage), nom, u, v, q, ...o);
+  }
+  // le même, à une hauteur quelconque
+  meubleA(y, nom, u, v, q = 0, ...o) {
     const d = this.P.length / 3;
     this.solides = [];
-    this.poser(u, v, q, sol_(etage));
+    this.poser(u, v, q, y);
     MEUBLES[nom](this, ...o);
     const l = this.solides;
     for (const e of l) e.nom = nom;

@@ -172,9 +172,14 @@ function put(it) {
   items.push(it);
   return it;
 }
-const addW = (i, x, z, rar = 0, o = {}) => put({k: 'w', i, m: BASEW[i].mag, rar, x, z, y: o.y ?? H(x, z), ...o});
-const addX = (id, x, z, o = {}) => put({k: 'x', id, rar: PIECES[id].r, x, z, y: o.y ?? H(x, z), ...o});
-const addI = (k, x, z, o = {}) => put({k, x, z, y: o.y ?? H(x, z), ...o});
+// le dessus de ce qu'il y a là : le sol, un plancher, une marche, un banc
+function solEn(x, z) {
+  const y = H(x, z);
+  return castWorld(V(x, y + 0.8, z), V(0, -1, 0), 0.8) ? max(y, y + 0.8 - hitR.t) : y;
+}
+const addW = (i, x, z, rar = 0, o = {}) => put({k: 'w', i, m: BASEW[i].mag, rar, x, z, y: o.y ?? solEn(x, z), ...o});
+const addX = (id, x, z, o = {}) => put({k: 'x', id, rar: PIECES[id].r, x, z, y: o.y ?? solEn(x, z), ...o});
+const addI = (k, x, z, o = {}) => put({k, x, z, y: o.y ?? solEn(x, z), ...o});
 // balles dans cette boîte
 const balles = it => it.q ?? AMMO[it.i];
 function drip(it) {
@@ -223,8 +228,21 @@ function pair(x, z, rar, o) {
     ra = rar ?? pickR();
   addW(i, x, z, ra, {...o, att: habiller(i, ra === 2 ? 1 + floor(rnd(2.2)) : ra === 1 && random() < 0.55 ? 1 : 0)});
   const q = V();
-  if (o && o.roof) addI('a', x + 0.8, z + 0.3, {i, ...o});
-  else if (near(x, z, 1.6, q)) addI('a', q.x, q.z, {i});
+  if (o && o.roof) {
+    // les balles à côté de l'arme, sur le même plancher : ni dans un meuble, ni au-dessus de l'escalier
+    let u = x + 0.25,
+      v = z + 0.1;
+    for (let k = 0; k < 8; k++) {
+      const a = 0.36 + (k * PI) / 4,
+        x1 = x + 0.8 * cos(a),
+        z1 = z + 0.8 * sin(a);
+      if (!castWorld(V(x1, o.y + 0.7, z1), V(0, -1, 0), 1) || abs(hitR.t - 0.7) > 0.12) continue;
+      u = x1;
+      v = z1;
+      break;
+    }
+    addI('a', u, v, {i, ...o});
+  } else if (near(x, z, 1.6, q)) addI('a', q.x, q.z, {i});
 }
 const haut = (b, f) => (f ? (b.y1 ?? 0.3) + f * 3 : (b.y0 ?? 0.14));
 // une place libre à l'étage f de cette maison
@@ -242,7 +260,9 @@ function coin(b, f) {
             e => e.on && abs(e.x - x) < e.hx + 0.35 && abs(e.z - z) < e.hz + 0.35 && e.y + e.hy > y + 0.2 && e.y - e.hy < y + 1.2
           )
         : free(x, z) &&
-          !cells[cid(x, z)].some(e => e.on && abs(e.x - x) < e.hx + 0.2 && abs(e.z - z) < e.hz + 0.2 && e.y + e.hy > 0.4 && e.y - e.hy < 1)
+          !cells[cid(x, z)].some(
+            e => e.on && abs(e.x - x) < e.hx + 0.2 && abs(e.z - z) < e.hz + 0.2 && e.y + e.hy > y + 0.12 && e.y - e.hy < 1
+          )
     )
       return [x, z];
   }
@@ -301,7 +321,15 @@ function scatter() {
         }
     }
   }
-  for (const t of cur.tours || []) pair(t.x + 0.4, t.z, random() < 0.5 ? 2 : 1, {y: t.top + 0.02, roof: {}});
+  for (const t of cur.tours || []) {
+    pair(t.x + 0.4, t.z, random() < 0.5 ? 2 : 1, {y: t.top + 0.02, roof: {}});
+    // la chambre de l'horloge et l'étage des meules
+    for (const [x, y, z] of t.etages) {
+      const o = {y: t.y + y + 0.02, roof: {}};
+      if (random() < 0.7) addX(tirer(), t.x + x, t.z + z, o);
+      if (random() < 0.5) addI(random() < 0.5 ? 'p' : sorteG(), t.x + x + 0.8, t.z + z - 0.3, o);
+    }
+  }
   if (cur === MC)
     for (const [x, z] of [
       [-23.2, 8],
@@ -588,13 +616,11 @@ function hudLoot() {
     n.textContent = t.length < 3 ? t : k + 1;
     s.append(n);
     if (i >= 0) {
-      const im = document.createElement('img');
-      im.alt = '';
-      im.src = vignette(i, me.att && me.att[i]);
-      const t = document.createElement('em');
-      t.textContent = W[i].name.split(' ').pop();
-      s.append(im, t);
-      s.style.setProperty('--r', RAR[me.rar[i]].c);
+      const o = ombre(i, me.att && me.att[i]),
+        d = el('i');
+      d.style.setProperty('--m', `url('${o.m}')`);
+      s.append(d);
+      s.style.setProperty('--r', me.rar[i] ? RAR[me.rar[i]].c : '');
       s.className = i === me.wi ? 'on' : '';
     } else s.className = 'vide';
     v.append(s);

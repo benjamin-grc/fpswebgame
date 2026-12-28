@@ -5,7 +5,7 @@ const vig_ = {},
 function vignette(i, at) {
   const k = i + signe(at);
   if (vig_[k]) return vig_[k];
-  if (!W[i].mod) return (vig_[k] = poing());
+  if (!W[i].mod) return (vig_[k] = OMBRE_POING.m);
   const g = W[i].mod.clone();
   g.traverse(o => {
     if (o.userData.mire) o.visible = !(at && at.vis);
@@ -17,7 +17,67 @@ function vignette(i, at) {
       for (const c of g.children)
         if (c.children.length && abs(c.position.y - W[i].M0.y) < 1e-4 && abs(c.position.z - W[i].M0.z) < 1e-4) c.scale.y = 1.32;
   }
-  return (vig_[k] = photo(g, 448, 208, 1));
+  return (vig_[k] = photo(g, 448, 208, 1, c => (silh_[k] = silhouette(c))));
+}
+/* silhouettes : la forme de l'arme seule, d'une couleur, pour l'affichage en jeu et le journal. {m : image, k : largeur / hauteur} */
+const silh_ = {};
+function ombre(i, at) {
+  const k = i + signe(at);
+  if (!silh_[k]) vignette(i, at);
+  return silh_[k] || OMBRE_POING;
+}
+function silhouette(c) {
+  const {width: L_, height: H_} = c,
+    p = c.getContext('2d').getImageData(0, 0, L_, H_).data;
+  let x0 = L_,
+    x1 = 0,
+    y0 = H_,
+    y1 = 0;
+  for (let y = 0; y < H_; y++)
+    for (let x = 0; x < L_; x++)
+      if (p[(y * L_ + x) * 4 + 3] > 90) {
+        x0 = min(x0, x);
+        x1 = max(x1, x);
+        y0 = min(y0, y);
+        y1 = max(y1, y);
+      }
+  const o = document.createElement('canvas');
+  o.width = max(2, x1 - x0 + 1);
+  o.height = max(2, y1 - y0 + 1);
+  o.getContext('2d').drawImage(c, -x0, -y0);
+  return {m: o.toDataURL(), k: o.width / o.height};
+}
+const trait_ = (l, h, d) => ({
+  m:
+    'data:image/svg+xml,' +
+    encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${l} ${h}">${d}</svg>`).replace(/'/g, '%27'),
+  k: l / h
+});
+const OMBRE_GREN = trait_(
+    18,
+    24,
+    '<path d="M6.5 4h6v3h-6zM4 9.5a7 7 0 0 1 11 0c1.3 1.7 1.8 4 1.3 6.3C15.5 20 12.8 23 9.5 23S3.5 20 2.7 15.8C2.2 13.5 2.7 11.2 4 9.5z"/><path d="M12.5 1.6 17 3.6v6" fill="none" stroke="#000" stroke-width="1.8"/><circle cx="4.2" cy="3.6" r="2.2" fill="none" stroke="#000" stroke-width="1.5"/>'
+  ),
+  OMBRE_POING = trait_(
+    26,
+    24,
+    [1, 6.2, 11.4, 16.6].map(x => `<rect x="${x}" y="2" width="4.4" height="11" rx="2.1"/>`).join('') +
+      '<rect x="1" y="14.2" width="15" height="5" rx="2.4"/><path d="M17.2 14.2h3.8V6.5h1.8c1.2 0 2.2 1 2.2 2.2V16c0 4-2.5 6-6 6H9v-1.8h8.200z"/>'
+  ),
+  // un casque, et le trou
+  OMBRE_TETE = trait_(
+    24,
+    24,
+    '<path fill-rule="evenodd" d="M12 2c5.8 0 10 4 10 9.6V16h-4v4.5c0 .8-.7 1.5-1.5 1.5h-9C6.7 22 6 21.3 6 20.5V16H2v-4.4C2 6 6.2 2 12 2zm0 5a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 0 0 12 7z"/>'
+  );
+// au menu, une silhouette de temps en temps : le journal n'aura pas à les fabriquer en plein combat
+let ombI = 0,
+  ombT = 0;
+function preparerOmbres(dt) {
+  if (ombI >= W.length || (ombT += dt) < 0.2) return;
+  ombT = 0;
+  if (!W[ombI].melee) ombre(ombI);
+  ombI++;
 }
 function vigPiece(id) {
   const k = 'x' + id;
@@ -27,7 +87,7 @@ function vigPiece(id) {
   return (vig_[k] = photo(g, p.w * 160, p.h * 160, 0));
 }
 // photo de profil sur fond transparent, avec l'éclairage du jeu
-function photo(g, L_, H_, profil) {
+function photo(g, L_, H_, profil, aussi) {
   const vr =
     vigR[L_ + 'x' + H_] ||
     (vigR[L_ + 'x' + H_] = (() => {
@@ -77,15 +137,8 @@ function photo(g, L_, H_, profil) {
     im = x.createImageData(L_, H_);
   for (let y = 0; y < H_; y++) im.data.set(px.subarray((H_ - 1 - y) * L_ * 4, (H_ - y) * L_ * 4), y * L_ * 4);
   x.putImageData(im, 0, 0);
+  if (aussi) aussi(cv_);
   return cv_.toDataURL();
-}
-function poing() {
-  return (
-    'data:image/svg+xml,' +
-    encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 52"><g fill="#d9a05e" stroke="#1d1430" stroke-width="3" stroke-linejoin="round"><rect x="34" y="12" width="44" height="30" rx="9"/><path d="M45 12v13M56 12v13M67 12v13"/><rect x="38" y="24" width="28" height="10" rx="5"/></g></svg>'
-    )
-  );
 }
 // dans le menu, quelques joueurs prennent la pose devant l'église
 let par_ = 0;
@@ -98,6 +151,7 @@ const POSE = [
   [-0.14, 6.6, 6, -0.25]
 ];
 function parade(dt) {
+  preparerOmbres(dt);
   const X = 3,
     Z = 17,
     y0 = H(X, Z),

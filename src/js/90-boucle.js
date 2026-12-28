@@ -234,6 +234,10 @@ window.__g = {
   donnerEtat,
   etatA,
   vignette,
+  ombre,
+  journal,
+  lireJournal: () => [...$('feed').children].map(d => d.getAttribute('aria-label') || d.innerText).join('\n'),
+  hud,
   oeil,
   PIECES,
   MONT,
@@ -258,6 +262,8 @@ window.__g = {
   },
   SORTIES,
   MAIN,
+  calage,
+  refends,
   vs,
   vc,
   rig,
@@ -363,7 +369,7 @@ window.__g = {
   }
 };
 document.fonts &&
-  document.fonts.load('9px "Ligne Pixel"').then(
+  document.fonts.load('600 15px Ligne').then(
     () => {},
     () => {}
   );

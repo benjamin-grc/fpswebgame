@@ -1,6 +1,7 @@
 /* ---------- plans des maisons du village ---------- */
 // ouv : les quatre façades (devant, droite, derrière, gauche), vues de dehors, un signe par panneau de deux mètres :
-//   . mur   f fenêtre   P porte   V vitrine
+//   . mur   f fenêtre   c fenêtre condamnée, volets clos   P porte   V vitrine
+//   et, pour les bâtiments sans plan : M moitié d'une grande porte, G baie ouverte, L vitrail
 // pieces : [u0, v0, u1, v1, ambiance] ; cloisons : [u0, v0, u1, v1, portes…] ; meubles : [nom, u, v, quart de tour, réglages…]
 // L et D : demi-longueur et demi-profondeur, en mètres ; foyer : place de l'âtre ou du poêle, donc de la cheminée.
 // L'escalier longe toujours le mur de droite et monte vers le jardin ; esc : où il commence (2,3 par défaut), 4,55 m de long.
@@ -9,13 +10,43 @@
 //   - rien devant une porte, sur 1,2 m de chaque côté, ni au départ et à l'arrivée d'un escalier ;
 //   - rien de plus haut que l'appui devant une fenêtre ; aucun meuble dans un autre ; toutes les pièces accessibles à pied ;
 //   - pour les bots : cloisons sur un nombre entier (pair si L ou D est pair), portes au milieu d'un mètre (x,5).
+// façades l'une sur l'autre (t, du bas vers le haut), cloisons qui les touchent (c, en mètres depuis le milieu) : la place libre d'un
+// côté (s) du milieu du panneau i ; puis de combien sa fenêtre se décale vers la droite pour tomber au milieu, et la largeur des volets
+const borne_ = (t, c, i, s) => {
+    const q = (i - (t[0].length - 1) / 2) * 2;
+    return min(
+      ...t.map(l => (l[i + s] === undefined || l[i + s] === 'f' ? 1 : l[i + s] === '.' ? 1.9 : l[i + s] === 'c' ? 1.35 : 0.86)),
+      ...c.map(p => s * (p - q) - 0.12).filter(d => d > 0)
+    );
+  },
+  // coincée entre une porte et l'angle, elle est un peu plus étroite
+  largeur = (t, c, i) => (borne_(t, c, i, 1) + borne_(t, c, i, -1) < 1.95 ? 1 : 1.2),
+  // il reste toujours un demi-mètre de mur à l'angle
+  calage = (t, c, i) => {
+    const n = t[0].length - 1,
+      m = 0.5 - largeur(t, c, i) / 2;
+    return clamp((borne_(t, c, i, 1) - borne_(t, c, i, -1)) / 2, i ? -0.4 : -m, i < n ? 0.4 : m);
+  },
+  // dehors, les volets n'ont que faire des cloisons
+  volet = (t, c, i) => {
+    const d = calage(t, c, i),
+      l = min(0.55, min(borne_(t, [], i, 1) - d, borne_(t, [], i, -1) + d) - largeur(t, c, i) / 2 - 0.14);
+    return l < 0.3 ? 0 : l;
+  },
+  // les cloisons d'un étage qui viennent buter contre chaque façade, de gauche à droite vu de dehors
+  refends = ({L, D, cloisons}, p = cloisons) => [
+    p.filter(([a, , b, d]) => a === b && d === D).map(([a]) => a),
+    p.filter(([, a, b, d]) => a === d && b === L).map(([, a]) => -a),
+    p.filter(([a, c, b]) => a === b && c === -D).map(([a]) => -a),
+    p.filter(([b, a, , d]) => a === d && b === -L).map(([, a]) => a)
+  ];
 const PLANS = {
   // couloir traversant ; salon sur rue, canapé face à l'âtre ; cuisine sur jardin
   bourg: {
     L: 5,
     D: 4,
     foyer: [-1, 0.3],
-    ouv: ['f.fP.', 'f...', '.P..f', '.f..'],
+    ouv: ['f.fPf', 'f..c', 'cPc.f', '.fc.'],
     pieces: [
       [-5, 0, 1, 4, 'salon'],
       [-5, -4, 1, 0, 'cuisine'],
@@ -61,7 +92,7 @@ const PLANS = {
     L: 6,
     D: 4,
     foyer: [-1.5, 0],
-    ouv: ['f..fP.', 'f...', '.Pf.P.', '.f.f'],
+    ouv: ['f.f.Pf', 'f..c', 'cPf.Pf', '.ff.'],
     pieces: [
       [-6, -4, -2, 4, 'cuisine'],
       [-2, -4, 6, 4, 'salon2']
@@ -76,15 +107,15 @@ const PLANS = {
       ['chaise', -4.5, 2.2, 3],
       ['chaise', -4.5, 3, 3],
       ['chaise', -5.2, 1.55, 0],
-      ['etagere', -3.75, 3.6, 2, 0.9, 'bocaux'],
+      ['etagere', -5.6, -2.52, 1, 0.9, 'bocaux'],
       ['lampe', -4.2, 1.2, 0, '#d8cba8'],
       ['cheminee', -1.9, 0, 1, 1.7],
       ['tapis', 0.4, 0, 1, 1.9, 1.8, '#5f7358', '#d8c49a'],
       ['canape', 2.2, 0, 3, 1.8, '#5f7358'],
       ['tableBasse', 0.7, 0, 1],
-      ['etagere', -0.28, 3.6, 2, 0.9, 'livres'],
-      ['bureau', 0.68, 3.6, 2, 1],
-      ['chaise', 0.68, 2.72, 0],
+      ['bureau', -0.25, 3.6, 2, 1],
+      ['chaise', -0.25, 2.72, 0],
+      ['etagere', 0.95, 3.6, 2, 0.9, 'livres'],
       ['table', 0.38, -3.2, 0, 1.4, 0.75],
       ['chaise', 0.05, -2.5, 2],
       ['chaise', 0.75, -2.5, 2],
@@ -102,7 +133,7 @@ const PLANS = {
     L: 4,
     D: 4,
     foyer: [-3.3, 2.5],
-    ouv: ['f.P.', 'f...', '.P.f', '..f.'],
+    ouv: ['f.Pf', 'f..c', 'cP.f', '.cf.'],
     pieces: [
       [-4, 0, 4, 4, 'cuisine'],
       [0, -4, 4, 0, 'cuisine'],
@@ -138,7 +169,7 @@ const PLANS = {
     L: 5,
     D: 4,
     foyer: [-1, 0.3],
-    ouv: ['VVPV.', 'f...', '.P.f.', '....'],
+    ouv: ['VVPVf', 'f..c', 'cPf.f', '.cc.'],
     pieces: [
       [-5, 0, 3, 4, 'boutique'],
       [3, 0, 5, 4, 'boutique'],
@@ -173,7 +204,7 @@ const PLANS = {
     L: 6,
     D: 4,
     foyer: [-4.6, -2],
-    ouv: ['VPV.f.', 'f...', '.Pf.f.', '...f'],
+    ouv: ['VPV.f.', 'f..c', 'cPf.f.', 'c..f'],
     pieces: [
       [-6, 0, 0, 4, 'boutique'],
       [-6, -4, 0, 0, 'fournil'],
@@ -214,7 +245,7 @@ const PLANS = {
     L: 6,
     D: 4,
     foyer: [2.4, -0.35],
-    ouv: ['V.PV.f', 'f...', '.P..f.', '....'],
+    ouv: ['VVPV.f', 'f..c', 'cP.f.f', '.cc.'],
     pieces: [
       [-6, -4, 2, 4, 'cafe'],
       [2, -4, 6, 4, 'cuisine']
@@ -238,7 +269,7 @@ const PLANS = {
       ['chaise', -3.2, 2.2, 0],
       ['jukebox', 1.9, 0.1, 3],
       ['affiches', 1.9, -1, 3, 0.9],
-      ['tableau', -0.8, -3.6, 0, 1, 0.6],
+      ['tableau', -2.9, -3.6, 0, 1, 0.6],
       ['lampe', -0.95, -1.65, 0, '#3f7a4c'],
       ['lampe', -2.4, 1.6],
       ['evier', 2.1, 0.55, 1, 0.9],
@@ -256,7 +287,7 @@ const PLANS = {
     L: 6,
     D: 4,
     foyer: [-3.6, -3.2],
-    ouv: ['f.f.P.', 'f...', '.P.f.f', '....'],
+    ouv: ['f.f.Pf', 'f..c', 'cP.f.f', '.cc.'],
     pieces: [
       [-6, -4, 2, 4, 'classe'],
       [2, -4, 6, 4, 'hall']
@@ -286,7 +317,7 @@ const PLANS = {
     L: 6,
     D: 4,
     foyer: [-5.1, -3.1],
-    ouv: ['f.f.P.', 'f...', '.P...f', '.f..'],
+    ouv: ['f.f.Pf', 'f..c', 'cP.c.f', '.fc.'],
     pieces: [
       [-6, 0, 2, 4, 'soins'],
       [-6, -4, -2, 0, 'soins'],
@@ -300,7 +331,7 @@ const PLANS = {
     ],
     meubles: [
       ['litSoins', -5.1, 3.6, 2],
-      ['paravent', -4.1, 2.85, 1, 1.3],
+      ['paravent', -3.9, 2.85, 1, 1.3],
       ['litSoins', -3.15, 3.6, 2, '#cfdfe4'],
       ['paravent', -2.15, 2.85, 1, 1.3],
       ['litSoins', -0.95, 3.6, 2],
@@ -330,7 +361,7 @@ const PLANS = {
     D: 6,
     esc: 1.6,
     foyer: [4, -4.6],
-    ouv: ['f.P.f', 'f.....', '.P...', '...f..'],
+    ouv: ['f.P.f', 'f.cc.c', 'cPc.c', 'c.cf.f'],
     pieces: [
       [-5, 2, 5, 6, 'poste'],
       [1, -6, 5, 2, 'poste'],
@@ -379,7 +410,7 @@ const PLANS = {
 const ETAGES = {
   // chambre des parents, chambre d'enfant, salle de bain entre l'enfant et le couloir
   '5x4': {
-    ouv: ['f.f.f', '...f', '..f.f', '.f..'],
+    ouv: ['f.f.f', 'f..f', 'c.f.f', '.ff.'],
     pieces: [
       [-5, 0, 1, 4, 'bleue'],
       [-5, -4, -1, 0, 'rose'],
@@ -419,7 +450,7 @@ const ETAGES = {
   },
   // trois chambres et une grande salle de bain
   '6x4': {
-    ouv: ['f.f..f', '...f', '.f.f.f', '.f.f'],
+    ouv: ['f.ff.f', 'f..f', 'f.ff.f', '.fc.'],
     pieces: [
       [-6, 0, -2, 4, 'bleue'],
       [-2, 0, 2, 4, 'verte'],
@@ -465,7 +496,7 @@ const ETAGES = {
   },
   // galerie d'une façade à l'autre ; bureau du capitaine sur rue, dortoir derrière, reliés entre eux
   '5x6': {
-    ouv: ['f.f.f', 'f.....', 'f..f.', 'f..f..'],
+    ouv: ['f.f.f', 'f.cc.f', 'f.f.f', 'f.ff.c'],
     pieces: [
       [-5, 2, 1, 6, 'bureau'],
       [-5, -6, 1, 2, 'reserve'],
@@ -530,6 +561,6 @@ const GRENIERS = [
 ];
 // façade vue dans un miroir : gauche et droite échangées
 const miroir_ = ([a, b, c, d]) => {
-  const r = s => [...s].reverse().join('');
+  const r = s => (typeof s === 'string' ? [...s].reverse().join('') : s.map(p => -p));
   return [r(a), r(d), r(c), r(b)];
 };

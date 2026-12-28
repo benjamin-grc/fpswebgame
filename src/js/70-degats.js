@@ -22,7 +22,7 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     gun.po = 1;
     A.blow(1);
     rumble(0.75, 0.5, 140);
-    if (e.hp <= 0) die(by);
+    if (e.hp <= 0) die(by, wn === 'Explosion', wn, head);
     return;
   }
   if (e.ar > 0) {
@@ -56,9 +56,8 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     e.drop(z, imp);
     if (!e.dummy) {
       dropBot(e);
-      feed(
-        `<span class="${cls(by)}">${by ? sur(by.name) : 'La zone'}</span> ${head ? 'tête' : '›'} <span class="${cls(e)}">${sur(e.name)}</span>`
-      );
+      if (by && by !== e) journal(by, e, armeDe(wn), head);
+      else note(`${qui(e)} ${by ? 'a sauté sur sa grenade' : 'est resté hors de la zone'}`);
     }
     if (by === me) {
       me.k++;
@@ -66,9 +65,8 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     }
   }
 }
-const cls = e => (e === me ? 'a' : 'f');
 // gre : tué par une grenade ; sans quoi, entre amis, on ne se tue soi-même qu'en tombant
-function die(by, gre) {
+function die(by, gre, wn, head) {
   me.dead = true;
   me.d++;
   me.dt = 4;
@@ -77,16 +75,16 @@ function die(by, gre) {
   me.dy = 0;
   $('dead').hidden = false;
   $('hpb').firstChild.style.width = 0;
-  $('tip').textContent = '';
+  astuce('');
   me.rank = bots.filter(b => !b.dead).length + 1;
   me.by = !by
     ? 'La zone vous a rattrapé'
     : by !== me
       ? `Touché par ${gre ? 'la grenade de ' : ''}${by.name}, à ${Math.round(by.p.distanceTo(me.p))} m`
-      : jeu.multi && !gre
-        ? 'Mauvaise chute'
-        : 'Votre propre explosion';
-  if (by && by !== me && !jeu.multi) feed(`<span class="f">${sur(by.name)}</span> › <span class="a">Vous</span>`);
+      : gre
+        ? 'Votre propre explosion'
+        : 'Mauvaise chute';
+  if (by && by !== me && !jeu.multi) journal(by, me, armeDe(wn), head);
   hud();
 }
 // réserve sans fin : au stand, et entre amis quand on a toutes les armes en main
@@ -153,12 +151,32 @@ function spawnMe() {
 }
 // un nom choisi par un joueur reste du texte, quoi qu'il contienne
 const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+/* le journal : qui a abattu qui, et avec quoi */
 function feed(h) {
   const d = document.createElement('div');
   d.innerHTML = h;
   $('feed').append(d);
   while ($('feed').children.length > 5) $('feed').firstChild.remove();
-  setTimeout(() => d.remove(), 5500);
+  setTimeout(() => d.remove(), 6500);
+  return d;
+}
+const qui = e => `<span class="${e === me ? 'a' : 'f'}">${e === me ? 'Vous' : sur(e.name || 'Un joueur')}</span>`;
+// une ligne où le joueur est nommé ressort des autres
+function note(h, ligne) {
+  const d = feed(ligne ? h : `<p>${h}</p>`);
+  d.classList.toggle('moi', h.includes('class="a"'));
+  return d;
+}
+const armeDe = nom => (nom === 'Explosion' ? GRENADE : W.findIndex(w => w.name === nom));
+// arme : son numéro, ou GRENADE. Les deux noms, et entre eux la silhouette de l'arme ; un casque percé pour un tir à la tête
+function journal(par, mort, arme, tete) {
+  const gre = arme === GRENADE,
+    w = W[arme],
+    o = gre ? OMBRE_GREN : w ? (w.melee ? OMBRE_POING : ombre(arme)) : null,
+    dessin = (o, c) => `<i class="ki${c}" style="--m:url('${o.m}');--k:${o.k}"></i>`,
+    d = note(`${qui(par)}${o ? dessin(o, '') : '<i>›</i>'}${tete ? dessin(OMBRE_TETE, ' te') : ''}${qui(mort)}`, true),
+    nom = e => (e === me ? 'Vous' : e.name || 'Un joueur');
+  d.setAttribute('aria-label', [nom(par), gre ? 'grenade' : w ? w.name : '', tete ? 'tête' : '', nom(mort)].filter(Boolean).join(', '));
 }
 // compteur de kills, en haut de l'écran ; il tressaute à chaque nouveau
 function kills() {
@@ -177,15 +195,20 @@ function hud() {
   const w = w_();
   hudLoot();
   kills();
-  const mode = w.auto || w.raf ? (me.semi ? ', coup par coup' : w.raf ? ', par ' + w.raf : ', rafale') : '';
-  $('wn').textContent = [
-    w.name + mode,
-    jeu.butin && me.med ? `${me.med} soin${me.med > 1 ? 's' : ''}` : '',
-    texteGren(),
-    me.jet ? nb(me.jet, 'jeton') : ''
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const mode = w.auto || w.raf ? (me.semi ? 'coup par coup' : w.raf ? 'par ' + w.raf : 'rafale') : '';
+  $('wn').replaceChildren(el('b', '', w.name), mode);
+  $('wo').replaceChildren(
+    ...[jeu.butin && me.med ? nb(me.med, 'soin') : '', texteGren(), me.jet ? nb(me.jet, 'jeton') : '']
+      .filter(Boolean)
+      .map(t => el('span', '', t))
+  );
+}
+// l'aide du moment ; la touche dont elle parle est dessinée comme une touche
+function astuce(t) {
+  const e = $('tip');
+  if (e.textContent === t) return;
+  const m = !isT && /^(Maintenir )?([^:]{1,16}?)( pour .*)$/.exec(t);
+  e.replaceChildren(...(m ? [m[1] || '', el('kbd', '', m[2]), m[3]] : [t]));
 }
 $('mil').setAttribute('d', [5, 10, 15, 20, 25, 30, 35].map(i => `M-1.6 ${i}h3.2M${i} -1.6v3.2M${-i} -1.6v3.2`).join(''));
 /* carte */

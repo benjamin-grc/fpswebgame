@@ -18,8 +18,8 @@ function partir_() {
 function visiter() {
   const {x, y, z} = me.p;
   if (y < -2.2 && MC.lac(x, z) > 1.1) exped.lieux.add('souterrain');
-  if (y > 13 && hypot(x + 10, z + 32) < 4) exped.lieux.add('clocher');
-  if (y > 11 && hypot(x + 70, z + 65) < 4) exped.lieux.add('moulin');
+  if (y > 13 && hypot(x + 10, z + 31.5) < 4.2) exped.lieux.add('clocher');
+  if (y > 12.5 && hypot(x + 70, z + 64.5) < 4) exped.lieux.add('moulin');
 }
 // les missions en cours : la première de chaque filière qui n'est pas encore payée
 const enCours = () => MISSIONS.map(([nom, ...l]) => [nom, l.find(m => !coffre.f.includes(m.id)), l]),

@@ -48,4 +48,4 @@ Vent, blé, cloche, eau, moulin, échos et tout le reste sont calculés par le j
 
 # Police
 
-`polices/ligne-pixel.woff2` est tirée de **Monocraft** 3.0, d'Idrees Hassan (https://github.com/IdreesInc/Monocraft), licence SIL OFL 1.1 (texte dans `polices/OFL.txt`) : lettres resserrées, i et l redessinés, sous-ensemble latin. Fabriquée par `outils/prepare_police.py`.
+`polices/sofia-sans.woff2` est **Sofia Sans Semi Condensed**, de Lettersoup (https://github.com/lettersoup/Sofia-Sans), licence SIL OFL 1.1 (texte dans `polices/OFL.txt`), sous-ensemble latin fourni par `@fontsource-variable/sofia-sans-semi-condensed`.

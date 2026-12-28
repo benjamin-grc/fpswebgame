@@ -78,44 +78,86 @@ const MEDAILLES = [
     o: 'à la boulangerie',
     b: 'boulangerie',
     c: '#d9a94f',
-    d: [0, 124, 254, 341, 511, 511, 254, 124, 0]
+    d: '<path d="M4.5 17.5C3 16 4 13.5 6 11.5l6-6c2-2 5-3 6.5-1.5s.5 4.5-1.5 6.5l-6 6c-2 2-5 2.5-6.5 1zM9 9.5l2.5 1M12 6.5l2.5 1M6.5 12.5 9 13.5"/>'
   },
-  {cle: 'epiciere', n: 'l’Épicière', o: 'à l’épicerie', b: 'epicerie', c: '#8aac62', d: [16, 40, 108, 254, 511, 511, 254, 254, 108]},
-  {cle: 'cafetier', n: 'le Cafetier', o: 'au café', b: 'cafe', c: '#a34a38', d: [84, 42, 84, 0, 508, 506, 508, 504, 240]},
-  {cle: 'instit', n: 'l’Instituteur', o: 'à l’école', b: 'ecole', c: '#5b7fa6', d: [0, 238, 341, 341, 341, 341, 341, 511, 16]},
+  {
+    cle: 'epiciere',
+    n: 'l’Épicière',
+    o: 'à l’épicerie',
+    b: 'epicerie',
+    c: '#8aac62',
+    d: '<path d="M12 8c-2-2-7-1.5-7 4 0 4 3 8 5 8 1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-4 5-8 0-5.5-5-6-7-4zM12 8c0-2.5 1-4 3-4.5"/>'
+  },
+  {
+    cle: 'cafetier',
+    n: 'le Cafetier',
+    o: 'au café',
+    b: 'cafe',
+    c: '#a34a38',
+    d: '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10.5h1.5a2.3 2.3 0 0 1 0 4.6H16M8.5 5.5v-2M12.5 5.5v-2"/>'
+  },
+  {
+    cle: 'instit',
+    n: 'l’Instituteur',
+    o: 'à l’école',
+    b: 'ecole',
+    c: '#5b7fa6',
+    d: '<path d="M12 7c-2-1.5-5-2-8-1.5V17c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5.5C17 5 14 5.5 12 7zM12 7v11.5"/>'
+  },
   {
     cle: 'gendarme',
     n: 'le Gendarme',
     o: 'à la gendarmerie',
     b: 'gendarmerie',
     c: '#3f5f8f',
-    d: [16, 56, 511, 254, 124, 254, 238, 198, 130]
+    d: '<path d="M12 3.5 19 6v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 11.5l2.2 2.2L15.5 9.5"/>'
   },
-  {cle: 'medecin', n: 'le Médecin', o: 'au dispensaire', b: 'dispensaire', c: '#e9ece6', d: [56, 56, 56, 511, 511, 511, 56, 56, 56]},
+  {
+    cle: 'medecin',
+    n: 'le Médecin',
+    o: 'au dispensaire',
+    b: 'dispensaire',
+    c: '#e9ece6',
+    d: '<path d="M9.5 4h5v5.5H20v5h-5.5V20h-5v-5.5H4v-5h5.5z"/>'
+  },
   {
     cle: 'sonneur',
     n: 'le Sonneur',
     o: 'tout en haut du clocher',
     s: [
-      [-10.5, 14.42, -31.4],
-      [-9.4, 14.42, -32.6]
+      [-11.4, 14.42, -30.2],
+      [-8.7, 14.42, -30.6]
     ],
     c: '#c9a05a',
-    d: [16, 56, 124, 124, 124, 254, 254, 511, 16]
+    d: '<path d="M6 17c1.5-2 1.5-4 1.5-7a4.5 4.5 0 0 1 9 0c0 3 0 5 1.5 7zM10.5 20h3M12 5.5v-2"/>'
   },
   {
     cle: 'meunier',
     n: 'le Meunier',
     o: 'tout en haut du moulin',
     s: [
-      [-70.5, 12.57, -64.4],
-      [-69.4, 12.57, -65.6]
+      [-71.2, 13.32, -64.2],
+      [-68.9, 13.32, -65.1]
     ],
     c: '#cbbb9c',
-    d: [257, 130, 68, 40, 16, 40, 68, 130, 257]
+    d: '<path d="M12 12 5 5M12 12l7-7M12 12l7 7M12 12l-7 7M8.5 8.5 11 6M15.5 8.5 18 11M15.5 15.5 13 18M8.5 15.5 6 13"/>'
   },
-  {cle: 'pecheur', n: 'le Pêcheur', o: 'à la cabane du lac', b: [-37.5, 58.6], c: '#6fa8b8', d: [0, 57, 125, 255, 511, 255, 125, 57, 0]},
-  {cle: 'fermier', n: 'le Fermier', o: 'dans la grange', b: [51, -75], c: '#94835d', d: [84, 84, 214, 214, 124, 56, 16, 16, 16]},
+  {
+    cle: 'pecheur',
+    n: 'le Pêcheur',
+    o: 'à la cabane du lac',
+    b: [-37.5, 58.6],
+    c: '#6fa8b8',
+    d: '<path d="M4 12c3-4.5 8-5.5 12-2l4-3v10l-4-3c-4 3.5-9 2.5-12-2zM8.5 11h.1"/>'
+  },
+  {
+    cle: 'fermier',
+    n: 'le Fermier',
+    o: 'dans la grange',
+    b: [51, -75],
+    c: '#94835d',
+    d: '<path d="M12 21V10M6.5 4v4a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V4M12 10V4"/>'
+  },
   {
     cle: 'passeur',
     n: 'le Passeur',
@@ -126,9 +168,16 @@ const MEDAILLES = [
       [-23.4, -2.98, 11.6]
     ],
     c: '#7a6a8a',
-    d: [56, 68, 68, 254, 254, 238, 238, 254, 254]
+    d: '<path d="M6.5 11h11v9h-11zM9 11V8a3 3 0 0 1 6 0v3M12 14.5v2"/>'
   },
-  {cle: 'forgeron', n: 'le Forgeron', o: 'à la forge', b: [38, 26], c: '#6a7078', d: [254, 511, 510, 254, 56, 56, 56, 56, 56]}
+  {
+    cle: 'forgeron',
+    n: 'le Forgeron',
+    o: 'à la forge',
+    b: [38, 26],
+    c: '#6a7078',
+    d: '<path d="M4 8h16c0 3-2.5 4-5.5 4.5V15l2.5 4H8l2.5-4v-2.5C7 12 5 11 4 8z"/>'
+  }
 ];
 /* les missions : trois à la fois, une par filière ; la suivante arrive quand on a touché la récompense */
 // b : but à atteindre ; j, x : jetons et expérience ; f(e) : ce que l'expédition qui vient de finir rapporte
@@ -173,46 +222,35 @@ const MISSIONS = [
     {id: 'e7', n: 'Réunir les 12 médailles', b: 12, j: 2000, x: 1000, total: 1, f: () => coffre.md.length}
   ]
 ];
-/* petits dessins au point, comme la police : une ligne par nombre, un bit par point */
+/* jetons et médailles : de petits dessins au trait, nets à toutes les tailles */
 const dessins = {};
-function dessinPoints(cle, n, fn) {
-  if (dessins[cle]) return dessins[cle];
-  const c = document.createElement('canvas');
-  c.width = c.height = n;
-  fn(c.getContext('2d'));
-  return (dessins[cle] = c.toDataURL());
-}
-const pose_ = (g, l, n, x, y, c) => {
-  g.fillStyle = c;
-  l.forEach((v, j) => {
-    for (let i = 0; i < n; i++) if ((v >> (n - 1 - i)) & 1) g.fillRect(x + i, y + j, 1, 1);
-  });
-};
-// pièce frappée d'une étoile
+const dessin_ = (cle, l, h, d) =>
+  (dessins[cle] ||=
+    'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${l} ${h}">${d}</svg>`));
+// une étoile à cinq branches, de rayon r
+const etoile = (x, y, r) =>
+  `M${Array.from({length: 10}, (_, k) => {
+    const q = k % 2 ? r * 0.42 : r,
+      a = (k * PI) / 5 - PI / 2;
+    return `${(x + q * cos(a)).toFixed(1)} ${(y + q * sin(a)).toFixed(1)}`;
+  }).join('L')}z`;
 const imgJeton = () =>
-  dessinPoints('jeton', 12, g => {
-    pose_(g, [504, 1020, 2046, 4095, 4095, 4095, 4095, 4095, 4095, 2046, 1020, 504], 12, 0, 0, '#6e4a1c');
-    pose_(g, [504, 1020, 1020, 1020, 1020, 1020, 1020, 504], 12, 0, 2, '#e8b44e');
-    pose_(g, [504, 768, 512, 512], 12, 0, 1, '#ffe19a');
-    pose_(g, [32, 112, 248, 112, 80], 9, 2, 3, '#8a5c22');
-  });
-// ruban, disque d'or et motif ; pas encore trouvée : une ombre
-const imgMedaille = (i, eue) =>
-  dessinPoints(`m${i}${+!!eue}`, 21, g => {
-    const m = MEDAILLES[i],
-      ru = [7681, 3970, 1988, 1008, 496],
-      ro = [496, 1016, 2044, 4094, 8191, 8191, 8191, 8191, 8191, 4094, 2044, 1016, 496];
-    pose_(
-      g,
-      ru.map(() => 4094 & 0x7fc),
-      13,
-      4,
-      0,
-      eue ? m.c : '#3a414d'
-    );
-    pose_(g, [64, 64, 64, 64, 64], 13, 4, 0, eue ? '#f4ead2' : '#454d5a');
-    pose_(g, ro, 13, 4, 6, eue ? '#6e4a1c' : '#23272f');
-    pose_(g, ro.slice(0, -2), 13, 4, 7, eue ? '#d9a13f' : '#3a414d');
-    pose_(g, [248, 512, 1024, 1024, 0], 13, 4, 7, eue ? '#ffe19a' : '#454d5a');
-    pose_(g, m.d, 9, 6, 8, eue ? '#5a3a14' : '#262b34');
-  });
+  dessin_(
+    'jeton',
+    24,
+    24,
+    `<circle cx="12" cy="12" r="11" fill="#e2b04f"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#b27f2b" stroke-width="1.3"/><path d="${etoile(12, 12.3, 5.4)}" fill="#8f601c"/>`
+  );
+// ruban à la couleur du métier, disque d'or et motif ; pas encore trouvée : une ombre
+const imgMedaille = (i, eue) => {
+  const m = MEDAILLES[i],
+    [ru, li, bord, or, enc] = eue
+      ? [m.c, '#f4ead2', '#a87527', '#e2b04f', '#6b4413']
+      : ['#3b424c', '#464e59', '#2a3038', '#3b424c', '#262b32'];
+  return dessin_(
+    `m${i}${+!!eue}`,
+    64,
+    76,
+    `<path d="M18 0h28v22L32 32 18 22z" fill="${ru}"/><path d="M29 0h6v30l-3 2-3-2z" fill="${li}"/><circle cx="32" cy="49" r="26" fill="${bord}"/><circle cx="32" cy="49" r="22.5" fill="${or}"/><g fill="none" stroke="${enc}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(16 33) scale(1.334)">${m.d}</g>`
+  );
+};

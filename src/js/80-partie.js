@@ -12,6 +12,11 @@ const MODES = {
   extraction: {nom: 'Extraction', multi: 1, butin: 1, sortir: 1, carte: () => MC}
 };
 const SOUS_TITRE = $('sub').textContent;
+// au menu, ouvrir un volet referme l'autre
+for (const d of document.querySelectorAll('#menu details'))
+  d.addEventListener('toggle', () => {
+    if (d.open) for (const e of document.querySelectorAll('#menu details[open]')) if (e !== d) e.open = false;
+  });
 function resetWorld() {
   for (const b of bx) {
     if ((!b.on || b.fuse) && !b.never) {

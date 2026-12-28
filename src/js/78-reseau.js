@@ -38,9 +38,6 @@ const CADENCE = 50, // ms entre deux envois
   };
 // il faut être sur le site : ni un fichier ouvert sur l'ordinateur, ni la page d'essai de claude.ai n'ont de serveur en face
 const enLigne = /^http/.test(location.protocol) && window.top === window;
-if (enLigne)
-  $('sub').textContent =
-    'Extraction : entrez au village, fouillez, et ressortez vivant avec votre butin. Dernier debout : la zone se referme, survivez aux quatorze autres.';
 // au début d'une partie, les places sont en cercle autour du village, une par joueur, et tournent d'une partie à l'autre ;
 // ensuite, on revient à une quarantaine de mètres du plus proche des autres, et si possible hors de leur vue
 const MILIEU = [3, -11];
@@ -336,12 +333,12 @@ const RECU = {
       if (v) v.mort = true;
       return;
     }
-    const nom = (j, m) => `<span class="${m ? 'a' : 'f'}">${m ? 'Vous' : sur(j ? j.nom : 'Un joueur')}</span>`;
-    const gre = arme === GRENADE;
-    if (id === par && gre) feed(`${nom(v, moi)} ${moi ? 'avez sauté sur votre' : 'a sauté sur sa'} grenade`);
-    else if (id === par) feed(`${nom(v, moi)} ${moi ? 'êtes' : 'est'} mal tombé`);
-    else feed(`${nom(t, parMoi)} ${gre ? 'grenade' : tete ? 'tête' : '›'} ${nom(v, moi)}`);
-    if (net.butin < 2 && k === net.but - 1 && id !== par) feed(`${nom(t, parMoi)} : plus qu’un kill pour gagner`);
+    const nom = (j, m) => (m ? me : {name: j && j.nom}),
+      gre = arme === GRENADE;
+    if (id === par && gre) note(`${qui(nom(v, moi))} ${moi ? 'avez sauté sur votre' : 'a sauté sur sa'} grenade`);
+    else if (id === par) note(`${qui(nom(v, moi))} ${moi ? 'êtes' : 'est'} mal tombé`);
+    else journal(nom(t, parMoi), nom(v, moi), arme, tete);
+    if (net.butin < 2 && k === net.but - 1 && id !== par) note(`${qui(nom(t, parMoi))} : plus qu’un kill pour gagner`);
     if (moi && !me.dead) {
       A.blow(1);
       die((!parMoi && corpsDe(par)) || me, gre);

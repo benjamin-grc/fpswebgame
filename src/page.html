@@ -11,7 +11,10 @@
   <div id="haut"><div id="lt" hidden><b id="alv"></b><span id="zn"></span></div><div id="kl"><b id="kn">0</b><span id="kt">kill</span></div></div>
   <div id="feed"></div><div id="pts"></div><div id="tip"></div>
   <canvas id="map" width="336" height="336"></canvas>
-  <div id="ammo"><div id="wn"></div><div id="inv" hidden></div><div id="arb" hidden><i></i></div><div id="hpb"><i></i></div><svg id="pos" class="p0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 0h3v3H7zM6 4h5v5H6zM6 9h2v7H6zM9 9h2v7H9z"/><path d="M8 3h3v3H8zM5 7h5v4H5zM9 10h4v2H9zM11 12h2v4h-2zM3 11h4v2H3zM3 13h2v3H3z"/><path d="M0 9h3v3H0zM4 10h6v3H4zM10 11h6v2h-6z"/></svg></div>
+  <div id="ammo"><div id="inv" hidden></div><div id="wn"></div>
+    <div id="vie"><svg id="pos" class="p0" viewBox="0 0 20 20" aria-hidden="true"><g><circle cx="10" cy="3" r="2.3"/><path d="M10 7v5.5M10 12.5 7.6 18.6M10 12.5l2.4 6.1M6.4 11 8 7.6h4l1.6 3.4"/></g><g><circle cx="11" cy="6.2" r="2.3"/><path d="M10.4 10 8.6 14h4.2v4.6M8.6 14 6 18.6M11.6 11.4l3 1"/></g><g><circle cx="3.6" cy="12.4" r="2.3"/><path d="M7.4 14.4 18 16.4M7.4 14.4l-1 3.4"/></g></svg>
+      <div><div id="arb" hidden><i></i></div><div id="hpb"><i></i></div></div></div>
+    <div id="wo"></div></div>
   <div id="roue" hidden><p id="rdes"></p><i id="rpt"></i></div>
   <div id="fin" hidden><b id="finT"></b><ul id="finL"></ul><span id="finS"></span></div>
   <div id="dead" hidden><b>Vous êtes à terre</b><span id="dtx"></span></div>
@@ -20,16 +23,16 @@
   <div class="pan" id="sProfil" hidden></div>
   <div class="pan" id="sArmes"></div>
   <div class="pan" id="sSac"><h2>Sac</h2><div id="sGrille"></div><div id="fiche" role="status"></div>
-    <div id="sPrep" hidden><p id="sBilan" role="status"></p>
-      <div class="bt"><button type="button" class="go" id="sEntrer">Entrer dans le village</button><button type="button" id="sRanger">Tout ranger</button></div>
-      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p>
-      <details><summary>Ma réserve sur un autre ordinateur</summary>
-        <p>Pas de compte : ce code est la clé de votre réserve. Gardez-le pour vous.</p>
-        <p><b id="sCode"></b> <button type="button" class="pt" id="sCopier">Copier</button></p>
-        <p><label>Autre code <input type="text" id="sAutre" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> <button type="button" class="pt" id="sOuvrir">Ouvrir</button></p>
-      </details></div>
-    <button type="button" id="sFermer">Refermer le sac</button></div>
+    <details id="sAilleurs"><summary>Ma réserve sur un autre ordinateur</summary>
+      <p>Pas de compte : ce code est la clé de votre réserve. Gardez-le pour vous.</p>
+      <p><b id="sCode"></b> <button type="button" class="pt" id="sCopier">Copier</button></p>
+      <p><label>Autre code <input type="text" id="sAutre" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> <button type="button" class="pt" id="sOuvrir">Ouvrir</button></p>
+    </details></div>
   <div class="pan" id="sSol"></div>
+  <div id="sPied"><button type="button" id="sFermer">Refermer le sac</button>
+    <div id="sPrep" hidden><div><p id="sBilan" role="status"></p>
+      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p></div>
+      <div class="bt"><button type="button" id="sRanger">Tout ranger</button><button type="button" class="go" id="sEntrer">Entrer dans le village</button></div></div></div>
 </div>
 <div id="fps" hidden></div>
 <div id="touch" hidden>
@@ -47,56 +50,70 @@
 </div>
 <div id="menu"><div class="in">
   <h1 id="ttl">Ligne de rupture</h1>
-  <p id="sub">Vous arrivez les mains vides, et la zone se referme. Fouillez les maisons, armez-vous et survivez aux quatorze autres.</p>
-  <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="extra" type="button" hidden>Extraction</button><button class="go" id="play" disabled>Chargement…</button><button id="range">Stand de tir</button><button id="ecran" type="button">Plein écran</button></div>
+  <p id="sub"></p>
+  <div id="mProfil" hidden></div>
+  <div class="modes">
+    <button type="button" class="go" id="res" hidden>Reprendre</button>
+    <div><button type="button" class="go" id="extra" hidden>Extraction</button><p>Fouillez le village et ressortez vivant : ce que vous ramenez est à vous.</p></div>
+    <div><button class="go" id="play" disabled>Chargement…</button><p>La zone se referme. Survivez aux quatorze autres.</p></div>
+    <details id="amis"><summary>Entre amis<small>Jusqu'à six joueurs, avec un simple lien.</small></summary>
+      <div class="volet"><h2>Entre amis</h2>
+        <div id="aIci">
+          <div id="aHors">
+            <p id="aPhrase">Créez une partie et envoyez le lien, ou entrez le code d'un ami. Six joueurs au plus.</p>
+            <label class="ch">Votre nom<input type="text" id="aNom" maxlength="14" placeholder="Joueur" autocomplete="nickname" spellcheck="false"></label>
+            <div class="ck seg" id="aMode"><label><input type="radio" name="mode" id="aExtra" checked><b>Extraction</b></label><label><input type="radio" name="mode" id="aButin"><b>Avec butin</b></label><label><input type="radio" name="mode" id="aTout"><b>Toutes les armes</b></label></div>
+            <p id="aModeDit"></p>
+            <div class="bt" id="aNeuf"><button type="button" class="go" id="aCreer">Créer une partie</button></div>
+            <label class="ch" id="aSaisie">Code d'un ami<input type="text" id="aCode" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+            <div class="bt"><button type="button" id="aJoindre">Rejoindre</button></div>
+          </div>
+          <div id="aSalle" hidden>
+            <p>Code de la partie <b id="aLeCode"></b></p>
+            <p id="aQuoi"></p>
+            <ul id="aGens"></ul>
+            <div class="bt"><button type="button" class="go" id="aEntrer">Entrer dans la partie</button><button type="button" id="aCopier">Copier le lien</button><button type="button" id="aQuitter">Quitter</button></div>
+          </div>
+          <p id="aDit" role="status"></p>
+        </div>
+        <p id="aAilleurs">Pour jouer entre amis, ouvrez le jeu sur <a href="ADRESSE" target="_blank" rel="noopener">son site</a>.</p>
+      </div></details>
+    <div><button type="button" id="range">Stand de tir</button><p>Toutes les armes, sans risque.</p></div>
+  </div>
+  <div class="liens">
+    <details id="touches"><summary>Touches</summary>
+      <div class="volet"><h2>Touches</h2>
+        <p id="tDit" role="status"></p>
+        <div class="bind" id="tClavier"></div>
+        <p>Échap met toujours en pause. Les flèches servent aussi à se déplacer.</p>
+        <h2 id="tMan" hidden>Manette</h2>
+        <div class="bind" id="tManette" hidden></div>
+        <button id="tOrigine" type="button">Rétablir les touches d'origine</button>
+      </div></details>
+    <details><summary>Réglages</summary>
+      <div class="volet"><h2>Réglages</h2>
+        <div class="set">
+          <label>Sensibilité de la souris<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>
+          <label>Sensibilité de la manette<input type="range" id="sPad" min="0.3" max="2.5" step="0.05"><output></output></label>
+          <label>Champ de vision<input type="range" id="sFov" min="60" max="105" step="1"><output></output></label>
+          <label>Qualité de l'image<input type="range" id="sQ" min="0" max="2" step="1"><output></output></label>
+        </div>
+        <div class="ck"><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label><label><input type="checkbox" id="sFps">Afficher les images par seconde : à l'écran, et possibles sans sa limite</label></div>
+      </div></details>
+    <details><summary>Son</summary>
+      <div class="volet"><h2>Son</h2>
+        <div class="set"><label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05"><output></output></label></div>
+        <div class="ck seg" id="outs"><label><input type="radio" name="out" value="0"><b>Automatique</b></label><label><input type="radio" name="out" value="1"><b>Casque 3D</b></label><label><input type="radio" name="out" value="2"><b>Stéréo</b></label><label><input type="radio" name="out" value="3"><b>Surround 5.1</b></label></div>
+        <div class="bt"><button id="essai" type="button">Tester les enceintes</button></div>
+        <p id="outi" role="status">Le test dit aussi ce que votre sortie accepte.</p>
+      </div></details>
+    <button id="ecran" type="button">Plein écran</button>
+  </div>
   <p id="ecranDit" role="status" hidden></p>
-  <div class="car" id="mProfil" hidden></div>
-  <details class="car" id="amis"><summary>Jouer entre amis</summary>
-    <div id="aIci">
-      <div id="aHors">
-        <p id="aPhrase">Créez une partie et envoyez le lien, ou entrez le code d'un ami. Six joueurs au plus.</p>
-        <label class="ch">Votre nom<input type="text" id="aNom" maxlength="14" placeholder="Joueur" autocomplete="nickname" spellcheck="false"></label>
-        <div class="ck" id="aMode"><label><input type="radio" name="mode" id="aExtra" checked>Extraction</label><label><input type="radio" name="mode" id="aButin">Avec butin</label><label><input type="radio" name="mode" id="aTout">Toutes les armes</label></div>
-        <p id="aModeDit"></p>
-        <div class="bt" id="aNeuf"><button type="button" class="go" id="aCreer">Créer une partie</button></div>
-        <label class="ch" id="aSaisie">Code d'un ami<input type="text" id="aCode" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-        <div class="bt"><button type="button" id="aJoindre">Rejoindre</button></div>
-      </div>
-      <div id="aSalle" hidden>
-        <p>Code de la partie <b id="aLeCode"></b></p>
-        <p id="aQuoi"></p>
-        <ul id="aGens"></ul>
-        <div class="bt"><button type="button" class="go" id="aEntrer">Entrer dans la partie</button><button type="button" id="aCopier">Copier le lien</button><button type="button" id="aQuitter">Quitter</button></div>
-      </div>
-      <p id="aDit" role="status"></p>
-    </div>
-    <p id="aAilleurs">Pour jouer entre amis, ouvrez le jeu sur <a href="ADRESSE" target="_blank" rel="noopener">son site</a>.</p>
-  </details>
-  <div id="pads" class="car" hidden>
+  <div id="pads" hidden>
     <p id="padn"></p>
     <div class="ck"><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>
   </div>
-  <details class="car" id="touches"><summary>Touches</summary>
-    <p id="tDit" role="status"></p>
-    <div class="bind" id="tClavier"></div>
-    <p>Échap met toujours en pause. Les flèches servent aussi à se déplacer.</p>
-    <h2 id="tMan" hidden>Manette</h2>
-    <div class="bind" id="tManette" hidden></div>
-    <button id="tOrigine" type="button">Rétablir les touches d'origine</button>
-  </details>
-  <details class="car"><summary>Réglages du jeu</summary>
-  <div class="set">
-    <label>Sensibilité souris<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>
-    <label>Sensibilité manette<input type="range" id="sPad" min="0.3" max="2.5" step="0.05"><output></output></label>
-    <label>Champ de vision<input type="range" id="sFov" min="60" max="105" step="1"><output></output></label>
-    <label>Qualité<input type="range" id="sQ" min="0" max="2" step="1"><output></output></label>
-  </div>
-  <div class="ck"><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label><label><input type="checkbox" id="sFps">Afficher les images par seconde : à l'écran, et possibles sans sa limite</label></div></details>
-  <details class="car"><summary>Son</summary>
-  <div class="set"><label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05"><output></output></label></div>
-  <div class="ck seg" id="outs"><span>Sortie</span><label><input type="radio" name="out" value="0"><b>Automatique</b></label><label><input type="radio" name="out" value="1"><b>Casque 3D</b></label><label><input type="radio" name="out" value="2"><b>Stéréo</b></label><label><input type="radio" name="out" value="3"><b>Surround 5.1</b></label></div>
-  <button id="essai" type="button">Tester les enceintes</button>
-  <p id="outi" role="status">Appuyez sur « Tester les enceintes » pour voir ce que votre sortie accepte.</p></details>
   <p id="ver">Version NUMERO</p>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>

@@ -425,7 +425,7 @@ await A.click('#aNom');
 await A.keyboard.type('Poppop');
 assert.deepEqual(await A.ev("[document.getElementById('aNom').value,!!document.fullscreenElement,__g.state]"), ['Poppop', false, 'menu']);
 await A.fill('#aNom', '<img src=x>');
-await A.click('#aTout');
+await A.click('label:has(#aTout)');
 await A.click('#aCreer');
 await A.attend("__g.net.etat==='salle'", 'la salle ne s’ouvre pas');
 const code = await A.ev('__g.net.code');
@@ -535,7 +535,7 @@ await mort(B, /^Touché par .*img src=x.*, à 7 m/);
 for (const p of [A, C]) {
   assert.deepEqual(await p.ev('(b=>[b.dead,b.g.visible,b.net.corps,b.net.d])(__g.bots[1])'), [true, true, true, 1], 'le corps');
   assert.equal(await p.ev("document.querySelector('#sc li b').textContent"), '1');
-  assert.match(await p.ev("document.getElementById('feed').innerText"), /tête.*Léo/);
+  assert.match(await p.ev('__g.lireJournal()'), /tête.*Léo/);
 }
 assert.deepEqual(await A.ev('[__g.me.k,__g.net.k,__g.slo.f]'), [1, 1, 1], 'pas de ralenti entre amis');
 assert.ok(!/Léo|\+\d/.test(await ecran(A)), 'le coup s’affiche à l’écran');
@@ -566,7 +566,7 @@ for (const p of [B, C]) await p.attend(`!__g.MC.bx[${bois}].on`, 'cassé chez l�
 await C.ev('__g.me.p.y+=26');
 await C.attend('__g.me.dead', 'une chute de 26 mètres ne fait rien');
 await mort(C, /^Mauvaise chute/);
-await A.attend('/Zoé est mal tombé/.test(document.getElementById("feed").innerText)', 'la chute n’est pas annoncée');
+await A.attend('/Zoé est mal tombé/.test(__g.lireJournal())', 'la chute n’est pas annoncée');
 await C.attend('!__g.me.dead', 'il ne revient pas de sa chute');
 
 // les grenades. lancer(p, sorte, x, y, z) : un vrai lancer ; puis, chez le lanceur seul, on la pose où l'on veut qu'elle éclate
@@ -594,7 +594,7 @@ assert.equal((await lancer(A, 'gren', 3.8, 0.1, -12))[0], 'boom');
 await A.attend(`__g.net.k===${kAvant + 1}`, 'une grenade à ses pieds ne le tue pas');
 assert.equal(await A.ev("__g.stock('gren')"), 1);
 await mort(B, /^Touché par la grenade de .*, à 10 m/);
-assert.match(await C.ev("document.getElementById('feed').innerText"), /grenade.*Léo/);
+assert.match(await C.ev('__g.lireJournal()'), /grenade.*Léo/);
 assert.deepEqual(await Promise.all([A, C].map(p => p.ev('__g.me.hp'))), [100, 100], 'blessés de trop loin');
 // dans une maison : les mêmes meubles cassés chez tous
 const [mx, mz] = await A.ev('(b=>[b.x,b.z])(__g.blds.find(b=>b.esc))');
@@ -624,7 +624,7 @@ const [cx, , cz] = await C.ev('moi');
 await lancer(C, 'gren', cx + 0.5, 0.1, cz);
 await mort(C, /^Votre propre explosion/);
 assert.equal(await C.ev('__g.net.k'), 0);
-assert.match(await A.ev("document.getElementById('feed').innerText"), /Zoé a sauté sur sa grenade/);
+assert.match(await A.ev('__g.lireJournal()'), /Zoé a sauté sur sa grenade/);
 await C.attend('!__g.me.dead', 'il ne revient pas de sa grenade');
 assert.deepEqual(await C.ev("['gren','fumi','flash'].map(__g.stock)"), [2, 1, 1]);
 
@@ -634,7 +634,7 @@ await A.ev(
 );
 await B.ev('__g.net.vite=setInterval(()=>{if(__g.me.dead)__g.me.dt=0},50)');
 await A.attend('__g.net.k===14', 'les kills ne montent pas', 60000);
-assert.match(await C.ev("document.getElementById('feed').innerText"), /plus qu’un kill/);
+assert.match(await C.ev('__g.lireJournal()'), /plus qu’un kill/);
 await C.attend("!document.getElementById('fin').hidden", 'pas d’écran de fin', 20000);
 await A.ev('clearInterval(tueur)');
 await B.ev('clearInterval(__g.net.vite)');
@@ -711,7 +711,7 @@ assert.deepEqual(await A.ev('[__g.net.etat,__g.bots.filter(b=>!b.off&&!b.dead&&!
 // 8. avec butin : le même village à fouiller pour tous
 await B.ev("document.getElementById('aQuitter').click()");
 await B.ev("document.getElementById('amis').open=true");
-await B.click('#aButin');
+await B.click('label:has(#aButin)');
 await B.click('#aCreer');
 await B.attend("__g.net.etat==='salle'", 'la partie avec butin ne s’ouvre pas');
 const code2 = await B.ev('__g.net.code');
@@ -842,7 +842,7 @@ assert.ok(!(await A.ev('__g.items.some(i=>i.n>=1e4)')));
 
 // 9. extraction : ce qu'on emporte quitte la réserve, ce qu'on sort y revient, ce qu'on perd reste au village
 for (const p of [A, P]) await p.ev("document.getElementById('aQuitter').click();document.getElementById('amis').open=true");
-await A.click('#aExtra');
+await A.click('label:has(#aExtra)');
 await A.click('#aCreer');
 await A.attend("__g.net.etat==='salle'", 'la partie d’extraction ne s’ouvre pas');
 await P.ev(`document.getElementById('aCode').value='${await A.ev('__g.net.code')}'`);
@@ -917,7 +917,7 @@ const versSortie = p =>
   p.ev('(s=>{const m=__g.me;m.p.set(s.x+1,__g.H(s.x+1,s.z)+.4,s.z);m.vel.set(0,0,0)})(__g.SORTIES[__g.net.sorties[0]])');
 await versSortie(A);
 await A.attend("/^Sortie dans/.test(document.getElementById('tip').textContent)", 'la sortie ne compte pas');
-await P.attend("/cloche sonne ! Départ/.test(document.getElementById('feed').innerText)", 'la cloche ne prévient pas');
+await P.attend('/cloche sonne ! Départ/.test(__g.lireJournal())', 'la cloche ne prévient pas');
 await A.attend('__g.prep', 'il ne sort pas', 25000);
 await pretes(A);
 assert.match(await texte(A, 'sBilan'), /^Sorti vivant ! \d+ objets? de plus/);
@@ -939,16 +939,20 @@ const carriere = p => p.ev('(c=>[c.j,c.x,c.md.join(),c.f.join(),c.s.sorties])(__
 // chez le marchand, l'arme déjà en main : elle ne quitte la réserve qu'à l'entrée
 await prendre(A, '/^MR-7/');
 await ongl(A, 'marche');
-const avantJ = (await carriere(A))[0];
-await prendre(A, '/^Grenade/');
+const avantJ = (await carriere(A))[0],
+  // on a pu en ramasser une au village : on compte
+  grenades_ = () => A.ev("__g.coffre.l.reduce((n,i)=>n+(i.k==='g'?i.nb||1:0),0)"),
+  avantG = await grenades_();
+await prendre(A, '/^Grenade(?! flash)/');
 await A.attend(`__g.coffre.j===${avantJ - 45}&&!__g.coffre.occupe`, 'l’achat ne passe pas');
-assert.match(await coffre(A), /(^| ; )g ; .*w,MR-7/);
+assert.equal(await grenades_(), avantG + 1);
+assert.match(await coffre(A), /w,MR-7/);
 await prendre(A, '/^KR-762/');
 assert.match(await texte(A, 'fiche'), /niveau 8/);
 await A.click('#sSol .sens button:nth-child(2)');
-await prendre(A, '/^Grenade/');
+await prendre(A, '/^Grenade(?! flash)/');
 await A.attend(`__g.coffre.j===${avantJ - 45 + 18}&&!__g.coffre.occupe`, 'la vente ne passe pas');
-assert.ok(!/(^| ; )g( ;|$)/.test(await coffre(A)), 'vendue, elle est encore là');
+assert.equal(await grenades_(), avantG, 'vendue, elle est encore là');
 // une mission finie se touche une fois
 await ongl(A, 'missions');
 await A.click('[data-mission=f1]');

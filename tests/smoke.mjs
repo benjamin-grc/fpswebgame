@@ -528,8 +528,8 @@ const pen =
     // droite du joueur : (cos yaw, -sin yaw)
     const s=Math.sign(lat.x*Math.cos(m.yaw)-lat.z*Math.sin(m.yaw));g.inp.ads=true;st(60);out.n++;const k=g.cam.position,ok=L.x*s>.15&&!g.castWorld(k.clone(),f,3)&&m.ads>.9;if(!ok)out.ko.push([p.x|0,p.z|0,s,L.x.toFixed(2),m.ads.toFixed(2)]);else{out[s>0?'d':'g']++;out.v=[p.clone(),f.clone(),m.yaw]}}
  g.inp.ads=false;st(30);if(Math.abs(L.x)>.03)out.ko.push('ne revient pas');m.p.set(0,g.H(0,30),30);m.yaw=0;g.inp.ads=true;st(40);if(Math.abs(L.x)+L.y>.03)out.ko.push('penché en terrain dégagé');
- // accroupi derrière un muret : on se redresse juste assez
- for(const k of g.MC.bx){const h=k.y+k.hy-g.H(k.x,k.z);const lg=k.hx>k.hz,ep=(lg?k.hz:k.hx)+.7;if(!k.on||k.ghost||k.bld||Math.max(k.hx,k.hz)<.8||h<1.2||h>1.65||k.y-k.hy>g.H(k.x,k.z)+.5)continue;const nx=lg?k.s:k.c,nz=lg?k.c:-k.s,X=k.x+nx*ep,Z=k.z+nz*ep;m.p.set(X,g.H(X,Z),Z);m.yaw=Math.atan2(nx,nz);m.pitch=0;m.cr=true;g.inp.ads=true;st(70);if(Math.hypot(m.p.x-X,m.p.z-Z)<.1&&L.y>.12){out.muret=+L.y.toFixed(2);break}}
+ // accroupi derrière un muret un peu haut pour soi (on en rehausse un de 40 cm) : on se redresse juste assez
+ for(const k of g.MC.bx){const h=k.y+k.hy-g.H(k.x,k.z)+.4;const lg=k.hx>k.hz,ep=(lg?k.hz:k.hx)+.7;if(!k.on||k.ghost||k.bld||Math.max(k.hx,k.hz)<.8||h<1.2||h>1.65||k.y-k.hy>g.H(k.x,k.z)+.5)continue;const nx=lg?k.s:k.c,nz=lg?k.c:-k.s,X=k.x+nx*ep,Z=k.z+nz*ep;k.y+=.2;k.hy+=.2;m.p.set(X,g.H(X,Z),Z);m.yaw=Math.atan2(nx,nz);m.pitch=0;m.cr=true;g.inp.ads=true;st(70);const bon=Math.hypot(m.p.x-X,m.p.z-Z)<.1&&L.y>.12;if(bon)out.muret=+L.y.toFixed(2);k.y-=.2;k.hy-=.2;if(bon)break}
  // penché, on peut être touché à la tête
  const [p,f,y]=out.v;m.cr=false;m.p.copy(p);m.yaw=y;st(70);const c=g.cam.position,b=g.bots[0],o=c.clone().addScaledVector(f,2);m.ar=0;b.dead=false;g.bullet(b,new V3(o.x,c.y-.05,o.z),f.clone().negate(),560,20,o,null);for(let i=0;i<6;i++)g.step(1/60);out.touche=m.hp<100;m.hp=100;b.off=1;st(50);g.draw();delete out.v;return out})()`);
 console.log('pencher', JSON.stringify(pen));
@@ -554,7 +554,7 @@ const vil =
  const go=(x,z,n=420)=>{for(let i=0;i<n;i++){const dx=x-m.p.x,dz=z-m.p.z;if(Math.hypot(dx,dz)<.25)return true;m.yaw=Math.atan2(-dx,-dz);g.key.avance=1;m.hp=100;g.zone.r=400;g.step(1/60)}return false},at=()=>m.p.toArray().map(v=>v.toFixed(1)).join();
  for(const p of g.portes)g.actionner(p,true);for(let i=0;i<40;i++)g.step(1/60);
  for(const t of B.blds){if(!t.esc)continue;const [p0]=t.esc[0];m.p.set(p0[0],.1,p0[1]);m.vel.set(0,0,0);for(const [f,e] of t.esc.entries()){if(!go(...e[1])||Math.abs(m.p.y-3.2-f*3)>.3||f<t.esc.length-1&&!(go(...e[2])&&go(...e[3])&&go(...e[0]))){bad.push(['escalier',t.x|0,t.z|0,f,at()]);break}}}
- for(const t of B.tours){const I=1.8,c=[[-I,-I],[I,-I],[I,I],[-I,I]];m.p.set(t.x-I,t.y+.1,t.z-I);m.vel.set(0,0,0);let k=0;for(;k<t.h/2.4;k++){const e=c[(k+1)%4];if(!go(t.x+e[0],t.z+e[1])||Math.abs(m.p.y-t.y-2.4*(k+1))>.45){bad.push(['tour',t.x,k,at()]);break}}}
+ for(const t of B.tours){const [d]=t.pts,l=[...t.pts.slice(1),...[...t.pts].reverse().slice(1)];m.p.set(t.x+d[0],t.y+d[1]+.1,t.z+d[2]);m.vel.set(0,0,0);for(const [k,e] of l.entries())if(!go(t.x+e[0],t.z+e[2],240)||Math.abs(m.p.y-t.y-e[1])>.42){bad.push(['tour',t.x,k,l.length,at(),e.map(v=>v.toFixed(1)).join()]);break}}
  m.p.set(-14.75,.1,-13.6);m.vel.set(0,0,0);const pts=[[-23,-14],[-23,9],[-23,17.5],[-29.5,17.5],[-29.5,38],[-29.5,50]];for(const [i,p] of pts.entries()){if(!go(...p)){bad.push(['souterrain',i,at()]);break}if(i===1&&m.p.y>-2.7)bad.push(['pas sous terre',at()])}if(Math.abs(m.p.y)>.4)bad.push(['sortie souterrain',at()]);
  m.p.set(-23,.3,3);m.vel.set(0,0,0);g.key.avance=0;for(let i=0;i<40;i++)g.step(1/60);if(m.p.y<-.4)bad.push(['le sol du dessus cède',at()]);
  g.key.avance=0;return bad})()`);
@@ -572,7 +572,7 @@ assert.equal(vil.length, 0);
 // maisons : entrées, fenêtres et escaliers dégagés, meubles bien rangés
 {
   const l = await pg.evaluate(plans);
-  console.log('plans des maisons, problèmes :', l.length, l.slice(0, 8));
+  console.log('plans des maisons, problèmes :', l.length, process.env.TOUT ? l.join('\n') : l.slice(0, 8));
   assert.equal(l.length, 0);
 }
 // à pied, par chaque porte d'entrée : on entre d'une traite, sans rien accrocher
@@ -629,8 +629,15 @@ await grenades({pg, ev, run, go, snap});
 await touches({pg, ev, run, go, snap});
 await go('loot');
 // compteur de kills
-await ev("__g.hurt(__g.bots.find(b=>!b.dead),999,__g.me,__g.me.p,false,'x',new THREE.Vector3(0,0,-4),14)");
-assert.equal(await ev("document.getElementById('kn').textContent+'/'+__g.me.k"), '1/1');
+// et le journal : les deux noms, l'arme entre les deux
+{
+  const nom = await ev(
+    "(b=>{__g.hurt(b,999,__g.me,__g.me.p,true,'Fusil MR-7',new THREE.Vector3(0,0,-4),14);return b.name})(__g.bots.find(b=>!b.dead))"
+  );
+  assert.equal(await ev("document.getElementById('kn').textContent+'/'+__g.me.k"), '1/1');
+  assert.equal(await ev('__g.lireJournal()'), `Vous, Fusil MR-7, tête, ${nom}`);
+  assert.deepEqual(await ev("[...document.querySelector('#feed div').children].map(e=>e.className||e.tagName)"), ['a', 'ki', 'ki te', 'f']);
+}
 // plus la lunette grossit, plus le coup se sent à l'œil
 {
   await go('range');

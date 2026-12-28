@@ -423,19 +423,20 @@ function upMe(dt) {
     const p = posture();
     if (me.pI !== p) $('pos').className.baseVal = 'p' + (me.pI = p);
   }
-  $('tip').textContent =
+  astuce(
     (jeu.butin ? lootTip() : jeu.multi ? multiTip() : aideRoue()) ||
-    (rl && gun.mc > 0 && gun.mc < 1.7
-      ? magText()
-      : me.rel || w.melee
-        ? ''
-        : rl && gun.arm < 0.35 && ad > 0.9
-          ? 'Bras fatigués, baissez l’arme un instant'
-          : rl && !w.scope
-            ? ''
-            : w.scope && ad > 0.86
-              ? me.breath <= 0.02
-                ? 'À bout de souffle'
-                : K('sprint') + ' pour retenir le souffle'
-              : '');
+      (rl && gun.mc > 0 && gun.mc < 1.7
+        ? magText()
+        : me.rel || w.melee
+          ? ''
+          : rl && gun.arm < 0.35 && ad > 0.9
+            ? 'Bras fatigués, baissez l’arme un instant'
+            : rl && !w.scope
+              ? ''
+              : w.scope && ad > 0.86
+                ? me.breath <= 0.02
+                  ? 'À bout de souffle'
+                  : K('sprint') + ' pour retenir le souffle'
+                : '')
+  );
 }

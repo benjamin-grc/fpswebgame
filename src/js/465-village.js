@@ -1,5 +1,6 @@
 /* ---------- carte « village » : maisons de pierre, blé, lac, moulin, souterrain ---------- */
 const WATER = -0.42;
+MC.butte = 6.5;
 {
   /* relief, calculé une fois au mètre */
   const N = 341,
@@ -22,6 +23,8 @@ const WATER = -0.42;
       let h = (vn(x * 0.022 + 4, z * 0.022 + 8) - 0.5) * 5 + (vn(x * 0.07, z * 0.07) - 0.5) * 0.9;
       h *= 1 - flat(x, z);
       h += (1 - smooth(5, 24, hypot(x + 70, z + 65))) * 5.4;
+      // le moulin est posé à plat au sommet de sa butte
+      h = lerp(h, MC.butte, 1 - smooth(6.5, 11, hypot(x + 70, z + 64.5)));
       const l = el(x, z, -72, 66, 31, 23) + (vn(x * 0.09, z * 0.09) - 0.5) * 0.22;
       h = lerp(h, 0, 1 - smooth(1, 1.6, l));
       h -= (1 - smooth(0.62, 1.04, l)) * 1.65;
@@ -234,6 +237,31 @@ graine(1506930636);
     rampe(e.bord, e.t0 - l / 2, l, 1);
     if (dernier) rampe(e.u, e.t0, LARGE, 0);
   }
+  // escalier d'une grange, contre le mur de gauche : de v0 (en bas) à v1, au ras de la mezzanine
+  function montee(b, I, u, v0, v1, w = 1.4) {
+    const h = sol_(1) - sol_(0),
+      n = Math.round(h / 0.24),
+      g = (v0 - v1) / n;
+    for (let k = 0; k < n - 1; k++) {
+      const t = sol_(0) + (h * (k + 1)) / n,
+        [X, Z] = I.monde(u, v0 - (k + 0.5) * g),
+        ep = k < 6 ? t : 0.34;
+      b.all.push(
+        box('wood', X, t - ep / 2, Z, I.c ? w : g + 0.04, ep, I.c ? g + 0.04 : w, k % 2 ? '#a5764a' : '#9a6c43', {br: 1, hard: 1})
+      );
+    }
+    const x = u + w / 2,
+      l = hypot(v0 - v1, h),
+      a = Math.atan2(h, v0 - v1);
+    I.poser(x, (v0 + v1) / 2, 0, sol_(0) + h / 2);
+    I.bo(0.03, -0.32, 0, 0.07, 0.36, l, '#6b4527', 0, a);
+    I.bo(0.03, 0.82, 0, 0.08, 0.08, l, '#5a3a24', 0, a);
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6;
+      I.poser(x, lerp(v0, v1, t), 0, sol_(0) + h * t);
+      I.bo(0.03, 0, 0, 0.06, 0.9, 0.06, '#7a5434');
+    }
+  }
   /* maison à pignons, tuiles de 2 m ; ridge le long du grand côté */
   function maison(x, z, nx, nz, F, o = {}) {
     const m = o.m || 'pierre',
@@ -261,8 +289,13 @@ graine(1506930636);
       },
       I = new Interieur(b, fr, mir),
       etage = plan && ETAGES[plan.L + 'x' + plan.D],
-      // façades de chaque étage, un signe par panneau
-      ouv = plan && Array.from({length: F}, (_, f) => (mir < 0 ? miroir_ : a => a)((f ? etage : plan).ouv)),
+      // façades de chaque étage, un signe par panneau ; sig : celles d'un bâtiment sans plan
+      ouv = plan ? Array.from({length: F}, (_, f) => (mir < 0 ? miroir_ : a => a)((f ? etage : plan).ouv)) : o.sig,
+      cloi = [0, 1, 2, 3].map(r =>
+        !plan
+          ? []
+          : [plan, ...(F > 1 ? [{...plan, cloisons: etage.cloisons}] : [])].flatMap(p => (mir < 0 ? miroir_ : a => a)(refends(p))[r])
+      ),
       planchers = [];
     blds.push(b);
     FP.push([x - nx, z - nz, x + nx, z + nz]);
@@ -292,46 +325,44 @@ graine(1506930636);
             oz = s === 0 ? 1 : s === 2 ? -1 : 0,
             px = s % 2 ? x + ox * (L - 0.2) : x + u,
             pz = s % 2 ? z + u : z + oz * (L - 0.2);
-          const big = o.gate && !f && s === fr && abs(i - di) <= 1,
-            // le même panneau, compté de gauche à droite vu de dehors
-            cote = (s - fr + 4) % 4,
+          // le même panneau, compté de gauche à droite vu de dehors
+          const cote = (s - fr + 4) % 4,
             inv = s === 1 || s === 2 ? -1 : 1,
             rang = inv < 0 ? n - 1 - i : i,
-            // ce qu'il y a dans un panneau de cette façade : . mur, f fenêtre, P porte, V vitrine
+            // ce qu'il y a dans un panneau de cette façade (les signes sont expliqués dans 4645-plans.js) ; sans rien dire :
+            // une porte devant et une derrière, des fenêtres entre les deux
             signeDe = i => {
               if (i < 0 || i >= n) return '';
-              if (plan) return ouv[f][cote][inv < 0 ? n - 1 - i : i];
-              // une église : l'entrée au milieu, à cheval sur deux panneaux, et un passage en face
-              if (o.centre && s % 2 === fr % 2) return abs(i - (n - 1) / 2) < 1 ? (f ? '.' : 'M') : f && s === fr ? 'f' : '.';
-              if (
-                (o.gate && !f && s === fr && abs(i - di) <= 1) ||
-                (!f && ((s === fr && i === di) || (s === bk && i === (bk % 2 ? 1 : n - 2) && !o.one)))
-              )
-                return 'P';
-              return !o.blind && (n < 4 ? i === 1 : i % 2 === (o.ph || 0)) ? 'f' : '.';
+              if (ouv) return ouv[f][cote][inv < 0 ? n - 1 - i : i];
+              if (!f && ((s === fr && i === di) || (s === bk && i === (bk % 2 ? 1 : n - 2) && !o.one))) return 'P';
+              return (n < 4 ? i === 1 : i % 2 === 0) ? 'f' : '.';
             },
             signe = signeDe(i),
+            pile = ouv && ouv.map(e => e[cote]),
+            big = signe === 'G',
             vit = signe === 'V',
-            door = signe === 'P',
+            door = signe === 'P' || big,
             win = signe === 'f',
             demi = signe === 'M',
+            aveugle = signe === 'c',
             // de quel côté la maison s'arrête, -1 à gauche, 1 à droite ; de quel côté continue une porte à cheval
             coin = [-1, 1].find(t => !signeDe(i + t * inv)) || 0,
             suite = demi ? [-1, 1].find(t => signeDe(i + t * inv) === 'M') : 0,
-            // ce qui est ouvert, de -1 à 1 : une fenêtre garde du mur de chaque côté, et s'écarte de l'angle de la maison
+            // ce qui est ouvert, de -1 à 1 : une fenêtre se cale entre ce qui l'entoure, à l'aplomb de celle du dessus
+            cale = !(win || aveugle) ? 0 : pile ? calage(pile, cloi[cote], rang) : -0.2 * coin,
+            lf = pile && (win || aveugle) ? largeur(pile, cloi[cote], rang) : 1.2,
             [o0, o1] = win
-              ? [-0.6 - 0.2 * coin, 0.6 - 0.2 * coin]
+              ? [cale - lf / 2, cale + lf / 2]
               : vit
                 ? [coin < 0 ? -0.5 : -1, coin > 0 ? 0.5 : 1]
                 : demi
                   ? [min(0, suite), max(0, suite)]
                   : [-1, 1],
-            cb = (o0 + o1) / 2,
-            lb = o1 - o0,
-            // un volet se rabat sur le mur d'à côté, jamais devant une porte ni dans le vide : deux battants, ou un seul, plus large
-            libres = [-1, 1].filter(t => signeDe(i + t * inv) === '.'),
-            vl = libres.length > 1 ? 0.58 : 0.8,
-            volets = libres.map(t => cb + t * (lb / 2 + 0.13 + vl / 2));
+            cb = aveugle ? cale : (o0 + o1) / 2,
+            lb = aveugle ? lf : o1 - o0,
+            // deux volets pareils, ou aucun quand la place manque ; fermés sur une fenêtre condamnée
+            vl = o.brut ? 0 : aveugle ? lf / 2 : pile && win ? volet(pile, cloi[cote], rang) : 0,
+            volets = !vl ? [] : [-1, 1].map(t => cb + t * (aveugle ? lf / 4 : lb / 2 + 0.1 + vl / 2));
           const D = [],
             dc = (...a) => {
               const q = deco(...a);
@@ -397,7 +428,7 @@ graine(1506930636);
           if (m === 'wood') {
             lat('wood', 0, 2.86, 2.04, 0.2, 0.1, FR, 0.03);
             if (coin) lat('wood', coin * 0.9, 1.5, 0.24, 3, 0.1, FR, 0.03);
-            if (!door && !win && !vit && (i + f) % 2) {
+            if (!door && !win && !vit && !aveugle && min(i, n - 1 - i) % 2 === 0) {
               lat('wood', 0, 1.55, 2.9, 0.14, 0.08, FR, 0.02, 0.95);
               lat('wood', 0, 1.55, 2.9, 0.14, 0.08, FR, 0.02, -0.95);
             }
@@ -406,13 +437,17 @@ graine(1506930636);
             lat('wood', 0, 2.9, 2.06, 0.22, 0.12, TC, 0.03);
             lat('wood', -1, 1.5, 0.18, 3, 0.12, TC, 0.03);
             if (bord) lat('wood', 1, 1.5, 0.18, 3, 0.12, TC, 0.03);
-            if (win) {
-              lat('wood', 0, 0.98, 2, 0.15, 0.12, TC, 0.03);
-              for (const t of [-0.36, 0.36]) lat('wood', cb + t, 0.6, 0.13, 0.7, 0.1, TC, 0.025);
+            if (win || aveugle) {
+              lat('wood', 0, 0.94, 2, 0.15, 0.12, TC, 0.03);
+              for (const t of [-0.36, 0.36]) lat('wood', cb + t, 0.6, 0.13, 0.6, 0.1, TC, 0.025);
             } else if (!door && !vit) {
-              const q = floor(hz(x + i * 3.1, z + f * 7.7, s) * 3);
-              if (q !== 1) lat('wood', 0, 1.52, 2.98, 0.16, 0.1, TC, 0.024, 0.97);
-              if (q !== 0) lat('wood', 0, 1.52, 2.98, 0.16, 0.1, TC, 0.02, -0.97);
+              // une écharpe vers chaque angle, une croix ou deux poteaux ailleurs, en miroir de part et d'autre du milieu
+              if (bord) lat('wood', 0, 1.52, 2.98, 0.16, 0.1, TC, 0.024, rang ? 0.97 : -0.97);
+              else if ((min(i, n - 1 - i) + f) % 2) for (const t of [0.97, -0.97]) lat('wood', 0, 1.52, 2.98, 0.16, 0.1, TC, 0.02, t);
+              else {
+                lat('wood', 0, 1.5, 0.16, 2.7, 0.1, TC, 0.024);
+                lat('wood', 0, 1.5, 1.9, 0.15, 0.1, TC, 0.02);
+              }
             }
           }
           if (vit) {
@@ -425,13 +460,17 @@ graine(1506930636);
           }
           if (o.store && s === fr && !f && (vit || door))
             for (let k = 0; k < 5; k++) lat('bag', (k - 2) * 0.4, 2.66, 0.4, 0.05, 1.3, k % 2 ? '#efe4ca' : o.store, 0.56, 0, 0.36);
-          if (win) {
+          if (win || aveugle) {
             for (const t of [-1, 1]) lat('wood', cb + t * (lb / 2 + 0.05), 1.63, 0.15, 1.24, 0.14, FR, 0.045);
-            for (const u of volets)
-              for (const q of [-0.36, 0.36]) lat('wood', u, 1.62 + q, vl - 0.08, 0.1, 0.05, C(vc).lerp(C('#ffffff'), 0.35), 0.09);
+            for (const u of volets) {
+              if (aveugle) lat('wood', u, 1.63, vl - 0.03, 1.18, 0.06, vc, 0.03);
+              for (const q of [-0.36, 0.36])
+                lat('wood', u, 1.62 + q, vl - 0.08, 0.1, 0.05, C(vc).lerp(C('#ffffff'), 0.35), aveugle ? 0.07 : 0.09);
+            }
             lat('wood', cb, 2.27, lb + 0.3, 0.17, 0.16, FR, 0.05);
             lat('stone', cb, 1.02, lb + 0.36, 0.15, 0.36, '#f3e7cc', 0.12);
-            if (hz(px * 1.7, pz * 1.3, f) < 0.55) {
+            // des fleurs à toutes les fenêtres de la façade sur rue
+            if (win && s === fr && !o.brut) {
               lat('wood', cb, 0.83, lb, 0.27, 0.3, '#a5683c', 0.19);
               const p = FL[floor(hz(x, z, f + 3) * FL.length)];
               for (let k = 0; k < 6; k++) {
@@ -464,7 +503,7 @@ graine(1506930636);
               lat('steel', 1.32, 2.02, 0.16, 0.24, 0.16, '#ffdc7a', 0.14);
             }
           }
-          if (!f && !door && !vit && !demi && !o.hall && hz(px * 0.9, pz * 2.3, 7) < 0.34) {
+          if (!f && signe === '.' && !o.hall && hz(px * 0.9, pz * 2.3, 7) < 0.4) {
             const u = (hz(px, pz, 9) - 0.5) * 0.8,
               r = 0.42 + hz(px, pz, 11) * 0.16;
             if (hz(px, pz, 12) < 0.5) bouquet(px + ox * 0.72 + LX[0] * u, r * 0.55, pz + oz * 0.72 + LX[1] * u, r, 5, D);
@@ -482,6 +521,7 @@ graine(1506930636);
             bar('wood', 2.24, lb + 0.2, 0.13, 0.44, '#6b4a2c');
             bar('wood', 1.62, 0.08, 1.15, 0.06, FR);
             bar('wood', 1.7, lb, 0.07, 0.06, FR);
+            if (o.brut) for (const t of [1.36, 1.98]) bar('wood', t, lb, 0.05, 0.05, FR);
             for (const u of volets)
               dc(
                 'wood',
@@ -518,7 +558,7 @@ graine(1506930636);
     const fmax = b.attic ? F : F - 1,
       vol = plan && volee(b.L, plan.esc ?? 2.3);
     if (!o.dirt) deco(o.tile ? 'stone' : 'wood', x, 0.0, z, nx * 2 - 0.5, 0.12, nz * 2 - 0.5, o.tile || '#7d5c3c');
-    for (let f = plan ? 0 : 1; f <= fmax; f++) {
+    for (let f = plan ? 0 : 1; f <= fmax && !o.nef; f++) {
       for (let i = 0; i < nx; i++)
         for (let j = 0; j < nz; j++) {
           const cx = x + (i - (nx - 1) / 2) * 2,
@@ -547,7 +587,16 @@ graine(1506930636);
           }
         }
       if (plan && f) escalier(b, I, vol, f, f === fmax);
-      if (o.mezz) add('wood', x + 1, sol_(f) + 0.45, z - nz + floor(nz * 0.45 + 1) * 2, nx * 2 - 3, 0.09, 0.08, '#6b4a2c', {br: 1});
+      if (o.mezz) {
+        // garde-corps au bord de la mezzanine ; à gauche, le haut de l'escalier
+        const v = -nz + floor(nz * 0.45 + 1) * 2 - 0.06,
+          l = nx * 2 - 2.3;
+        I.poser(0.85, v, 0, sol_(f));
+        const d = I.P.length / 3;
+        for (let k = 0; k <= 9; k++) I.bo(-l / 2 + (k * l) / 9, 0, 0, 0.09, 0.92, 0.09, '#6b4527');
+        for (const y of [0.42, 0.9]) I.bo(0, y, 0, l, 0.08, 0.07, '#7a5434');
+        I.lier(I.so(0, 0, 0, l, 0.95, 0.08), d);
+      }
       // solives, de la rue vers le jardin ; aucune dans la travée de l'escalier, où l'on passe la tête
       const solive = (u, v0, v1) => {
         const [X, Z] = I.monde(u, (v0 + v1) / 2);
@@ -712,7 +761,7 @@ graine(1506930636);
     };
     if (!o.nochim) {
       // au-dessus de l'âtre ou du poêle ; le conduit traverse le grenier
-      const [uc, vc_] = plan ? plan.foyer : [b.L - 1.1, b.D * 0.25],
+      const [uc, vc_] = plan ? plan.foyer : o.foyer || [b.L - 1.1, b.D * 0.25],
         [cx, cz] = I.monde(uc * mir, vc_),
         yc = yT + pr(ax ? cz - z : cx - x);
       deco('pierre', cx, yc + 0.6, cz, 0.85, 1.9, 0.85, '#a8916c');
@@ -728,9 +777,13 @@ graine(1506930636);
         for (const q of p.cloisons) I.cloison(f, ...q);
         for (const q of p.meubles) I.meuble(f, ...q);
       }
+    for (const q of o.pieces || []) I.piece(0, ...q);
     I.habille(b.w, planchers);
     if (plan && b.attic) for (const q of GRENIERS[floor(hz(x, z, 3) * GRENIERS.length)]) I.meuble(F, ...q);
+    for (const q of o.cloisons || []) I.cloison(0, ...q);
     for (const q of o.decor || []) I.meuble(0, ...q);
+    for (const q of o.haut || []) I.meuble(1, ...q);
+    if (o.montee) montee(b, I, ...o.montee);
     I.fin(G);
     if (plan) {
       // pour les tests : le plan, et de quoi passer de ses coordonnées à celles de la carte
@@ -747,77 +800,14 @@ graine(1506930636);
         b.monde(vol.bord - 0.7, vol.v0 + 0.7)
       ]);
     }
-    b.F = F + (b.attic ? 1 : 0);
+    b.F = o.nef ? 1 : F + (b.attic ? 1 : 0);
     b.n = b.w.length;
     return b;
   }
   const crateV = (x, z, s, y) => box('wood', x, y + s / 2, z, s, s, s, pick(['#a98a5c', '#94744a']), {br: 1, yaw: R()});
-  /* tour carrée à escaliers : clocher et moulin */
-  function tour(x, z, h, o = {}) {
-    const I = 2.35,
-      nf = Math.ceil(h / 2.4),
-      T_ = {x, z, h: nf * 2.4, I, y: o.y || 0};
-    MC.tours.push(T_);
-    const y0 = T_.y;
-    FP.push([x - 3, z - 3, x + 3, z + 3]);
-    for (let k = 0; k < nf; k++) {
-      const s = k % 4,
-        yb = y0 + k * 2.4 + (k ? 0 : 0.02),
-        n = 7,
-        run = 0.36;
-      const d = [
-        [0, -1],
-        [1, 0],
-        [0, 1],
-        [-1, 0]
-      ][s]; // côté longé
-      const along = [
-          [1, 0],
-          [0, 1],
-          [-1, 0],
-          [0, -1]
-        ][s],
-        lx = x + d[0] * (I - 0.55),
-        lz = z + d[1] * (I - 0.55);
-      for (let i = 0; i < n; i++) {
-        const u = -I + 1.25 + i * run + 0.1,
-          t = yb + (2.4 * (i + 1)) / (n + 1);
-        box(
-          'wood',
-          lx + along[0] * u,
-          t - 0.12,
-          lz + along[1] * u,
-          along[0] ? run + 0.05 : 1.1,
-          0.24,
-          along[0] ? 1.1 : run + 0.05,
-          '#76522f',
-          {hard: 1}
-        );
-      }
-      const cx = x + (d[0] + along[0]) * (I - 0.55),
-        cz = z + (d[1] + along[1]) * (I - 0.55);
-      box('wood', cx, yb + 2.4 - 0.1, cz, 1.12, 0.2, 1.12, '#86643f', {hard: 1});
-    }
-    const yt = y0 + nf * 2.4;
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++) {
-        const w = (I * 2) / 3,
-          px = i * w,
-          pz = j * w,
-          sd = (nf - 1) % 4,
-          dd = [
-            [0, -1],
-            [1, 0],
-            [0, 1],
-            [-1, 0]
-          ][sd];
-        const pos = px * dd[0] + pz * dd[1];
-        if (pos > 0.5) continue;
-        box('wood', x + px, yt - 0.1, z + pz, w, 0.2, w, '#86643f', {hard: 1});
-      }
-    T_.top = yt;
-    return T_;
-  }
+  const dehors = (MC.dehors = []);
+  // de quoi bâtir le clocher et le moulin (4647-tours.js)
+  const AT = {deco, toit, add3, FP, G, dehors};
   /* ---- le village ---- */
   // la place : église à l'ouest, école au nord, café à l'est, boulangerie et épicerie aux coins du carrefour
   logis(-13, 0, 2, 'boulangerie', {m: 'mur', col: '#f3d9a4', vol: '#8a4a34', store: '#c9803a', fume: 1});
@@ -850,22 +840,25 @@ graine(1506930636);
     m: 'wood',
     col: '#a9764a',
     hall: 1,
-    gate: 1,
-    ph: 1,
+    sig: [['.GGG.', 'f..f', '.c.P.', 'f..f']],
     tile: '#a3937a',
     attic: false,
-    nochim: 1,
+    foyer: [2.4, -3.3],
+    fume: 1,
     sl: 0.7,
     roof: '#7b6a62',
+    // le foyer au fond, l'enclume devant, les établis sur les côtés
     decor: [
-      ['etabli', -4.6, -1.7, 1, 2.2],
-      ['etabli', 4.6, -0.4, 3, 2],
-      ['bucher', 0.5, -3.6, 0, 1.4],
-      ['caisse', -4, 0.6, 0, 0.8],
-      ['caisse', -4.1, 1.5, 1, 0.6],
-      ['tonneau', -4.2, 2.8],
-      ['petrin', 0.2, -0.4, 1],
-      ['pneus', 4.1, 2.8, 0, 3]
+      ['foyer', 2.4, -3.6, 0],
+      ['enclume', 1.5, -1.1, 0],
+      ['tonneau', 3.7, -1.2],
+      ['etabli', -4.6, 0, 1, 2.2],
+      ['etabli', 4.6, 1.1, 3, 2],
+      ['bucher', 0.1, -3.6, 0, 1.4],
+      ['caisse', -4.1, 2.5, 0, 0.8],
+      ['sacs', -4, -3.2, 0, 2],
+      ['pneus', 4.1, 3, 0, 3],
+      ['table', -1.3, 0.4, 0, 1.5, 0.8, BOIS, 0]
     ]
   });
   function panneau(t, bg, x, y, z, w, yaw, croix) {
@@ -916,9 +909,15 @@ graine(1506930636);
   [['#24408e'], ['#f1efe6'], ['#c23a2c']].forEach(([c], i) => deco('steel', 35.85 + i * 0.42, 5.8, -7.4, 0.42, 0.85, 0.03, c));
   /* église */
   {
-    maison(-10, -20, 4, 8, 2, {
+    // une nef d'un seul volume, jusqu'à la charpente ; portes au sud, à l'est, et vers le clocher
+    const nef = maison(-10, -20, 4, 8, 2, {
       front: 0,
       attic: false,
+      nef: 1,
+      sig: [
+        ['.MM.', '.L.L.P..', '.MM.', '..L.L.L.'],
+        ['....', '........', '....', '........']
+      ],
       nost: 1,
       hall: 1,
       nochim: 1,
@@ -927,7 +926,6 @@ graine(1506930636);
       tile: '#b9ae98',
       col: '#f3e4c2',
       one: 1,
-      centre: 1,
       vol: '#8a5632',
       decor: [
         ...[4.4, 2.8, 1.2, -0.4, -2].flatMap(z => [
@@ -938,7 +936,7 @@ graine(1506930636);
         ['autel', 0, -5.2],
         ['vitrail', -3.6, -5, 1],
         ['vitrail', 3.6, -5, 3],
-        ['pupitre', 2.4, -3.6, 0],
+        ['pupitre', -2.3, -3.7, 0],
         ['lampe', 0, 3, 0, '#b98a3a'],
         ['lampe', 0, -1.5, 0, '#b98a3a'],
         ['chevet', -3, 6.6, 2, 0]
@@ -946,58 +944,24 @@ graine(1506930636);
     });
     for (const s of [-1, 1])
       for (let k = 0; k < (s < 0 ? 3 : 4); k++) {
-        // contreforts, entre les vitraux
-        box('pierre', -10 + s * 4.35, 1.6, -25 + k * 4, 0.7, 3.2, 0.8, '#bfae8c');
+        // contreforts, entre les vitraux, coiffés d'un glacis
+        const z = -25 + k * 4;
+        box('pierre', -10 + s * 4.35, 1.95, z, 0.8, 3.9, 0.62, '#f3e4c2');
+        box('pierre', -10 + s * 4.5, 0.45, z, 0.9, 0.9, 0.72, '#dccba4');
+        deco('stone', -10 + s * 4.36, 4.02, z, 1.05, 0.14, 0.72, '#cbbd9c', 0, 0, -s * 0.62);
       }
-    tour(-10, -32, 12.2);
-    const W = [
-      [0, -1],
-      [1, 0],
-      [0, 1],
-      [-1, 0]
-    ];
-    for (let y = 0; y < 18; y += 1.5)
-      for (const [a, b] of W)
-        for (const k of [-1, 0, 1]) {
-          const op = (k === 0 && ((y > 12.8 && y < 16.4) || y === 4.5 || y === 9)) || (b === 1 && k === 0 && y < 2);
-          if (op) continue;
-          box(
-            'pierre',
-            -10 + a * 2.65 + (b ? k * 1.87 : 0),
-            y + 0.75,
-            -32 + b * 2.65 + (a ? k * 1.87 : 0),
-            a ? 0.55 : 1.87,
-            1.5,
-            a ? 1.87 : 0.55,
-            '#f0dfba'
-          );
-        }
-    deco('stone', -10, 12.6, -32, 6.3, 0.25, 6.3, '#ddd0b4');
-    deco('stone', -10, 18.1, -32, 6.4, 0.3, 6.4, '#ddd0b4');
-    const sp = new T.Mesh(new T.ConeGeometry(4.3, 8.5, 4), BM.tuile.clone());
-    sp.material.onBeforeCompile = BM.tuile.onBeforeCompile;
-    sp.material.customProgramCacheKey = BM.tuile.customProgramCacheKey;
-    sp.material.color = C('#4f719c');
-    add3(sp, -10, 22.4, -32, PI / 4);
-    deco('steel', -10, 27.3, -32, 0.09, 1.6, 0.09, '#c9a44a');
-    deco('steel', -10, 27.5, -32, 0.8, 0.09, 0.09, '#c9a44a');
-    const bell = new Mk()
-      .add(
-        new T.LatheGeometry(
-          [
-            [0, 0.9],
-            [0.28, 0.86],
-            [0.36, 0.5],
-            [0.5, 0.1],
-            [0.66, 0]
-          ].map(p => new T.Vector2(...p)),
-          20
-        ),
-        S('#a57a35', 0.35, 0.85)
-      )
-      .out();
-    add3(bell, -10, 15.7, -32);
-    box('wood', -10, 16.75, -32, 4.8, 0.22, 0.22, '#5d3f24');
+    vitraux(AT, nef, [
+      ...[-15, -19].map(z => ['lancette', -6.2, 1.35, z, 0]),
+      ...[-15, -19, -23].map(z => ['lancette', -13.8, 1.35, z, PI]),
+      ['rose', -10, 4.75, -12.2, PI / 2]
+    ]);
+    // la charpente : un entrait, un poinçon et deux contrefiches tous les quatre mètres
+    for (const z of [-15.5, -19.5, -23.5]) {
+      deco('wood', -10, 6.1, z, 7.4, 0.26, 0.24, '#5d3f24');
+      deco('wood', -10, 8.4, z, 0.2, 4.4, 0.2, '#5d3f24');
+      for (const s of [-1, 1]) deco('wood', -10 + s * 1.15, 7.35, z, 3.2, 0.16, 0.16, '#5d3f24', 0, 0, -s * 0.8);
+    }
+    MC.tours.push(clocher(AT));
     // cimetière, entre l'église et le presbytère
     for (let k = 0; k < 6; k++)
       for (const [x, d] of [
@@ -1012,46 +976,7 @@ graine(1506930636);
         if (hz(k, d, 3) < 0.6) bouquet(x, 0.24, z + 0.3, 0.13, k);
       }
   }
-  /* moulin */
-  {
-    const mx = -70,
-      mz = -65,
-      y = 5.35;
-    tour(mx, mz, 7.2, {y});
-    const n = 10,
-      r = 3.75;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * 2 * PI + PI / n,
-        c = cos(a),
-        s = sin(a);
-      for (let k = 0; k < 7; k++) {
-        const yy = k * 1.45,
-          d = i === 2,
-          w = ((i === 0 || i === 5 || i === 7) && (k === 2 || k === 5)) || (k === 5 && i % 2 === 0);
-        if ((d && k < 2) || w) continue;
-        const q = r * (1 - k * 0.018);
-        box('pierre', mx + c * q, y + yy + 0.72, mz + s * q, 0.45, 1.46, 2.42 * (1 - k * 0.018), '#d8cbb0', {yaw: -a});
-      }
-    }
-    const cap = new T.Mesh(new T.ConeGeometry(4.3, 3, 20), BM.wood.clone());
-    cap.material.onBeforeCompile = BM.wood.onBeforeCompile;
-    cap.material.customProgramCacheKey = BM.wood.customProgramCacheKey;
-    cap.material.color = C('#5b4532');
-    add3(cap, mx, y + 11.6, mz);
-    const sails = new T.Group();
-    for (let i = 0; i < 4; i++) {
-      const k = new Mk().add(rb(0.16, 7.6, 0.14, 0.02), S('#6b4a2c', 0.9, 0), 0, 3.8, 0);
-      for (let j = 0; j < 8; j++) k.add(rb(1.5, 0.06, 0.06, 0.01), S('#6b4a2c', 0.9, 0), 0.55, 1.5 + j * 0.82, 0);
-      k.add(rb(1.25, 5.9, 0.025, 0.005), S('#d9cfb6', 0.95, 0), 0.62, 4.4, -0.04);
-      const q = k.out();
-      q.rotation.z = (i * PI) / 2;
-      sails.add(q);
-    }
-    add3(sails, mx, y + 9.6, mz + 4.6);
-    MC.sails = sails;
-    const hub = new Mk().add(cy(0.22, 1.8), S('#4b3320', 0.9, 0)).out();
-    add3(hub, mx, y + 9.6, mz + 3.9);
-  }
+  MC.tours.push(moulin(AT));
   /* ferme */
   graine(490430070);
   {
@@ -1060,46 +985,68 @@ graine(1506930636);
       m: 'wood',
       col: '#c8442f',
       hall: 1,
-      gate: 1,
+      sig: [['...GGGG...', '......', '.P........', '......']],
       mezz: 1,
-      blind: 1,
       tile: '#a8906a',
       nochim: 1,
       sl: 0.7,
       roof: '#7b6a62',
+      montee: [-9.05, 4.35, 0.05],
+      // des stalles sous la mezzanine ; le foin et l'escalier montent au grenier
       decor: [
-        ['foin', -8.6, -4.6, 0, 2],
-        ['foin', -7.4, -3.8, 0, 3],
-        ['foin', 9.1, -1.7, 1, 2],
-        ['foin', 9.1, -0.3, 1, 3],
-        ['foin', -8.6, 3.4, 1, 1],
-        ['etabli', 3.75, -5.6, 0, 2.6],
-        ['tonneau', -5, -5],
-        ['tonneau', -4.2, -5.1],
-        ['sacs', 9, 1.2, 3, 3],
-        ['sacs', 9, 2.6, 3, 2],
-        ['caisse', -8.6, 0.6, 1, 0.9],
-        ['pneus', 8.6, 4.6, 0, 2]
+        ...[-6.4, -3.4, -0.4].map(u => ['stalle', u, -5.6, 3, 2.8]),
+        ['mangeoire', -4.9, -5.6, 0, 2.3],
+        ['mangeoire', -1.9, -5.6, 0, 2.3],
+        ['foin', -8.3, -4.9, 0, 2],
+        ['poteau', -8.2, -0.12],
+        ['poteau', -4.1, -0.12],
+        ['poteau', 4.1, -0.12],
+        ['poteau', 8.4, -0.12],
+        ['foin', 9.1, 1.6, 1, 3],
+        ['foin', 9.1, 3.3, 1, 2],
+        ['foin', 7.7, 1.9, 1, 2],
+        ['foin', 5.6, 4.9, 2, 1],
+        ['etabli', 3, -5.6, 0, 2.6],
+        ['tonneau', 5.1, -5],
+        ['sacs', 9, -1.4, 3, 3],
+        ['caisse', 9, -3, 3, 0.9],
+        ['pneus', 8.9, 5.1, 0, 2]
+      ],
+      haut: [
+        ['foin', 8.8, -2.2, 1, 2],
+        ['foin', 8.8, -3.8, 1, 1],
+        ['sacs', 4.6, -4.4, 0, 3],
+        ['caisse', 0.4, -3.9, 0, 0.8],
+        ['caisse', -0.6, -3.8, 1, 0.6, 1],
+        ['foin', -4.6, -3.4, 0, 2],
+        ['matelas', -8.3, -3.2, 1]
       ]
     });
     maison(75, -71, 6, 10, 1, {
       front: 3,
       col: '#f1dcae',
       hall: 1,
-      gate: 1,
+      sig: [['.f.fGGf.f.', '.f..f.', '.f.f..f.P.', '.f..f.']],
+      brut: 1,
       tile: '#a8906a',
       nochim: 1,
       attic: false,
       sl: 0.6,
-      // étable : stalles de part et d'autre d'une allée
+      // étable : une rangée de stalles au fond, l'allée devant, de quoi s'abriter contre la façade
       decor: [
-        ...[-4.4, -1, 2.4, 5.8].flatMap(x => [
-          ['table', x, -4.2, 1, 2.4, 0.12, BOIS, 0],
-          ['foin', x + 1.7, -5, 0, 1]
-        ]),
-        ['etagere', 9.6, 2.5, 3, 1.6, 'boites'],
-        ['tonneau', -9, 4.6],
-        ['sacs', -9.6, 1.5, 1, 3],
+        ...[-4.6, -1.6, 1.4, 4.4, 7.4].map(u => ['stalle', u, -5.6, 3, 3]),
+        ['mangeoire', -0.1, -5.6, 0, 2.3],
+        ['mangeoire', 5.9, -5.6, 0, 2.3],
+        ['foin', -3.1, -5, 0, 1],
+        ['foin', 2.9, -5, 0, 2],
+        ['foin', 8.7, -4.8, 0, 3],
+        ['abreuvoir', 5.2, 5.1, 0, 2.4],
+        ['sacs', -9.4, 1.4, 1, 3],
+        ['etagere', 9.6, 2.2, 3, 1.6, 'boites'],
+        ['tonneau', -9.1, 4.8],
+        ['tonneau', -9.1, 3.9],
+        ['foin', -5.2, 4.9, 2, 2],
+        ['brouette', -6.6, 0.8, 1],
         ['balai', -9.2, -5.6, 0]
       ]
     });
@@ -1185,7 +1132,8 @@ graine(1506930636);
       m: 'mur',
       col: '#e9f1f4',
       hall: 1,
-      gate: 1,
+      sig: [['f.GGGG.f', 'f.f.f', '.P.f.f.f', 'f.f.f']],
+      brut: 1,
       attic: false,
       nost: 1,
       nochim: 1,
@@ -1195,16 +1143,27 @@ graine(1506930636);
       vol: '#e2553f',
       decor: [
         ['etabli', -5.4, -4.6, 0, 3],
-        ['etabli', 1.95, -4.6, 0, 2.2],
-        ['casiers', -1, -4.6, 0, 3],
-        ['moteur', -4.4, -1.2, 1],
+        ['casiers', -2.2, -4.6, 0, 3],
+        ['etabli', 1.6, -4.6, 0, 2.4],
+        ['moteur', 1.6, -1.6, 1],
         ['pneus', -7, 0.6, 0, 5],
         ['pneus', -7, 1.5, 0, 3],
         ['pneus', 7, 3.6, 0, 4],
         ['tonneau', 7, 2.4],
-        ['etagere', 7.6, -1.4, 3, 1.8, 'boites'],
+        ['tonneau', 6.2, 3.8],
         ['affiches', -7.6, -2.4, 1, 1.2],
-        ['bureau', 7.6, 0.6, 3, 1.1]
+        ['table', -0.6, 2.4, 0, 1.6, 0.8, FER, 0],
+        // le bureau du patron, une pièce dans le coin, avec sa porte sur l'arrière
+        ['bureau', 7.6, -2.3, 3, 1.1],
+        ['chaise', 6.75, -2.3, 1],
+        ['etagere', 4.1, -1.75, 1, 0.8, 'boites'],
+        ['plante', 7.2, -4.3],
+        ['lampe', 6, -2.6, 0, EMAIL]
+      ],
+      pieces: [[4, -5, 8, -1, 'bureau']],
+      cloisons: [
+        [4, -5, 4, -1, [-2.6, 1.5]],
+        [4, -1, 8, -1, [5.5, 1.6]]
       ]
     });
     panneau('GARAGE DU LAC', '#8c2f1f', 76, 3.05, -11.86, 6, 0);
@@ -1443,11 +1402,24 @@ graine(1506930636);
   }
   graine(1107323330);
   /* murets, haies, puits, potagers, linge, voitures */
-  const dehors = (MC.dehors = []);
   const muret = (x0, z0, x1, z1, h = 1, m = 'pierre', c = '#d8c8a6', w = 0.45) => {
     const L = hypot(x1 - x0, z1 - z0),
       n = max(1, Math.round(L / 2)),
       y = atan2(-(z1 - z0), x1 - x0);
+    if (m === 'pierre')
+      for (const [x, z] of [
+        [x0, z0],
+        [x1, z1]
+      ]) {
+        if (vroad(x, z) < 0.6 || MC.dep(x, z)) continue;
+        // un pilier à chaque bout ; il ne décale pas les tirages du village
+        const suivant = seed,
+          y0 = H(x, z);
+        box(m, x, y0 + (h + 0.3) / 2, z, 0.56, h + 0.3, 0.56, c, {yaw: y});
+        seed = suivant;
+        deco('stone', x, y0 + h + 0.34, z, 0.72, 0.1, 0.72, '#cbbd9d', y);
+        deco('stone', x, y0 + h + 0.43, z, 0.46, 0.1, 0.46, '#d8ccb0', y);
+      }
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) / n,
         x = lerp(x0, x1, t),
@@ -1478,7 +1450,7 @@ graine(1506930636);
   // jardins de l'ouest
   muret(-50.5, -21, -50.5, -28);
   muret(-50.5, -28, -41, -28);
-  muret(-38.5, -28, -31.5, -28);
+  muret(-38.5, -28, -32.8, -28);
   muret(-39.5, 4.5, -39.5, 13.8);
   muret(-39.5, 13.8, -32.5, 13.8);
   // cour derrière la boulangerie et la grand-rue
@@ -1538,34 +1510,9 @@ graine(1506930636);
     box('stone', 5.5, 0.48, -16, 1.9, 0.96, 1.9, '#000', {ghost: 1});
     FP.push([4, -17.5, 7, -14.5]);
   }
-  {
-    box('stone', 4.6, 0.3, -24, 2.6, 0.6, 2.6, '#b5ab96');
-    box('stone', 4.6, 1.7, -24, 1, 2.4, 1, '#c4bba6');
-    deco('stone', 4.6, 3.4, -24, 0.6, 1.4, 0.6, '#cfc6b2');
-    FP.push([3, -26, 6, -22]);
-  }
   for (const [x, z] of [
-    [-35.6, 7.4],
-    [-16.2, 12],
-    [-15.9, 31],
-    [-44.5, -25.4],
-    [20, 14.6],
-    [36, 12.4],
-    [44, -20.6],
-    [22.5, 38]
-  ]) {
-    for (let i = 0; i < 4; i++) {
-      deco('paille', x, 0.05, z + i * 1.05, 5, 0.2, 0.55, '#5b4028');
-      for (let k = 0; k < 9; k++)
-        deco('bag', x - 2.2 + k * 0.55, 0.26, z + i * 1.05, 0.34, 0.3, 0.34, pick(['#5f8a3a', '#7a9a44', '#4d7a3f']));
-    }
-    FP.push([x - 2.8, z - 0.6, x + 2.8, z + 3.8]);
-  }
-  for (const [x, z] of [
-    [-34.6, -24.6],
-    [32, -23.6],
-    [-16.2, 25],
-    [50, 11.4]
+    [-16.4, 27.2],
+    [27.4, 34.3]
   ]) {
     for (const s of [-1, 1]) deco('wood', x + s * 2.4, 1, z, 0.1, 2, 0.1, '#6b4a2c');
     deco('steel', x, 1.92, z, 4.8, 0.02, 0.02, '#ddd');
@@ -1577,9 +1524,11 @@ graine(1506930636);
     const b = {x: 0, z: 0, L: 0, D: 0, all: []},
       I = new Interieur(b);
     for (const q of [
+      // la place
+      ['monument', 4.6, -24.2],
       ['marche', 7.5, -11, 2, '#a4412f', 1],
       ['marche', 0.9, -21, 1, '#4f7a5c', 3],
-      ['marche', 8.3, -21.6, 3, '#c9803a', 0],
+      ['marche', 8.6, -20.4, 3, '#c9803a', 0],
       ['parasol', 11, -18.6],
       ['gueridon', 11, -18.6],
       ['chaise', 11, -19.4],
@@ -1589,39 +1538,126 @@ graine(1506930636);
       ['chaise', 11, -13.4],
       ['chaise', 11, -11.8, 2],
       ['banc', 2.6, -14.4, 1, 1.6],
-      ['banc', 3.6, -26.6, 0, 1.6],
+      ['banc', 0.6, -26.6, 0, 1.6],
       ['banc', -5.4, -14.5, 1, 1.6],
+      ['caisse', 13.4, -9, 0, 0.7, 1],
       ['lavoir', -44, 1.2, 0],
       ['bucher', -12, -49.7, 2, 2.4],
-      ['bucher', 44.4, -16.7, 2, 2.4],
-      ['bucher', 24, 9.8, 0, 2.6],
-      ['bucher', -28.4, 4.5, 0, 2],
-      ['banc', 14.6, -39.4, 0, 2],
-      ['banc', 18.4, -39.4, 0, 2],
+      // derrière les maisons de l'ouest : le potager du premier, la tonnelle du second
+      ['potager', -45.2, -25.2, 0, 3],
+      ['tournesols', -45.2, -27.5, 0, 9],
+      ['cabanon', -49.1, -26.4, 1],
+      ['dalles', -40.6, -23.6, 0, 5.4],
+      ['brouette', -42.2, -22.8, 0],
+      ['cloture', -37.3, -25.6, 1, 4.2],
+      ['tonnelle', -34, -25.2],
+      ['table', -34, -25.2, 0, 1.7, 0.8],
+      ['banc', -34, -26, 0, 1.6],
+      ['banc', -34, -24.4, 0, 1.6],
+      // au sud de la route : ruches et légumes
+      ['potager', -36.6, 8.9, 0, 3],
+      ['ruches', -37.6, 12.9, 2],
+      ['epouvantail', -33.6, 9],
+      ['dalles', -31, 8.4, 0, 6.8],
+      ['cloture', -29.4, 13.8, 0, 3],
+      ['bucher', -27.3, 0, 1, 2],
+      // cour de la boulangerie et jardins de la grand-rue
+      ['cabanon', -18.4, 6.5, 1, '#7d6a52'],
       ['tonneau', -14, 5.2],
-      ['tonneau', -14.8, 5],
-      ['caisse', 13.4, -9, 0, 0.7, 1],
-      ['caisse', 14.6, 9.2, 0, 0.8, 2],
-      ['caisse', 14.4, 10, 1, 0.6, 4],
+      ['tonneau', -13.2, 5],
+      ['potager', -16.5, 13, 0, 3, 4],
+      ['arrosoir', -14.1, 11.2],
+      ['cloture', -17.6, 17.2, 0, 3.6],
+      ['poulailler', -17.3, 22.4],
+      ['cloture', -17.7, 30.3, 0, 3.4],
+      ['potager', -16.3, 35.6, 0, 3, 4],
+      ['compost', -18.6, 32, 0],
+      ['tournesols', -14.4, 38, 2, 6],
+      // cour de l'école
+      ['preau', 17.4, -40.4, 0, 5.6],
+      ['balancoire', 17.6, -34.8, 0],
+      ['marelle', 15.6, -30.8, 1],
+      ['banc', 14.4, -27.4, 2, 1.8],
+      // derrière le café, la gendarmerie et la maison d'à côté
       ['tonneau', 22.4, -19.2],
       ['tonneau', 22.4, -18.4],
-      ['table', 46, 12, 0, 2, 0.9],
-      ['banc', 46, 11.2, 0, 2],
-      ['banc', 46, 12.8, 0, 2],
-      ['table', 24.6, 13.4, 0, 1.8, 0.85],
-      ['banc', 24.6, 14.2, 0, 1.8],
-      ['sacs', 34.4, 21.4, 2, 3],
+      ['caisse', 23.4, -20.6, 0, 0.8, 2],
+      ['preau', 31.4, -26.8, 0, 5.4],
+      ['cabanon', 25.9, -25.8, 0, '#6f7f86', '#5d6a72'],
+      ['potager', 44.6, -20.2, 0, 3],
+      ['bucher', 48.7, -18.6, 3, 2.2],
+      ['brouette', 40.4, -20.2, 0],
+      // jardins de l'est
+      ['bucher', 24.6, 9.8, 0, 2.4],
+      ['caisse', 14.7, 9.4, 0, 0.8, 2],
+      ['potager', 19.6, 14.6, 0, 3],
+      ['tonnelle', 24.6, 13.6],
+      ['table', 24.6, 13.6, 0, 1.8, 0.85],
+      ['banc', 24.6, 14.4, 0, 1.8],
+      ['banc', 24.6, 12.8, 0, 1.8],
+      ['serre', 27.4, 17.1, 0, 3.2],
+      ['ruches', 17.6, 19.2, 0, 2],
+      ['dalles', 34, 13.4, 0, 5],
+      ['potager', 38.6, 14.2, 0, 3],
+      ['poulailler', 31.6, 14.6, 1],
+      ['tonnelle', 49, 12.4, 0, 3.4],
+      ['table', 49, 12.4, 0, 2, 0.9],
+      ['banc', 49, 11.6, 0, 2],
+      ['banc', 49, 13.2, 0, 2],
+      ['balancoire', 53.4, 13, 1],
+      ['cloture', 55.4, 12, 1, 5.4],
+      // chemin de derrière et forge
+      ['sacs', 32.4, 21, 2, 3],
       ['foin', 43.9, 27, 1, 2],
-      ['foin', 43.9, 24.8, 1, 1]
+      ['foin', 43.9, 24.8, 1, 1],
+      ['tournesols', 21, 35.3, 2, 8],
+      ['potager', 21.6, 38.6, 0, 3],
+      ['epouvantail', 24.8, 38.6],
+      ['cabanon', 28.2, 38.4, 0],
+      // la ferme
+      ['abreuvoir', 65.4, -66.4, 1, 2.6],
+      ['poulailler', 59.4, -52.6, 1],
+      ['cloture', 61.4, -48.2, 1, 5.6],
+      ['brouette', 63.6, -72.4, 1],
+      ['foin', 66, -78, 1, 2],
+      ['sacs', 40, -69.6, 1, 3]
     ])
       I.meuble(0, ...q);
+    // rien ne pousse dedans, aucun arbre dessus
     for (const [x, z, u, w] of [
+      [4.6, -24.2, 2.1, 2.1],
       [7.5, -11, 1.4, 0.7],
       [0.9, -21, 0.7, 1.4],
-      [8.3, -21.6, 0.7, 1.4],
+      [8.6, -20.4, 0.7, 1.4],
       [11, -18.6, 1, 1.4],
       [11, -12.6, 1, 1.4],
-      [-44, 1.2, 2.8, 2]
+      [-44, 1.2, 2.8, 2],
+      [-45.2, -25.2, 2.4, 2.4],
+      [-49.1, -26.4, 1.2, 1.4],
+      [-34, -25.2, 1.8, 1.6],
+      [-36.6, 8.9, 2.4, 2.2],
+      [-37.6, 12.9, 1.5, 0.6],
+      [-18.4, 6.5, 1.2, 1.4],
+      [-16.5, 13, 2.2, 2.2],
+      [-17.3, 22.4, 1.9, 0.9],
+      [-16.3, 35.6, 2.2, 2.2],
+      [17.4, -39, 3.1, 1.6],
+      [17.6, -34.8, 1.9, 1],
+      [15.6, -30.8, 2.2, 0.9],
+      [31.4, -25.4, 3, 1.6],
+      [25.9, -25.8, 1.4, 1.2],
+      [44.6, -20.2, 2.4, 2.2],
+      [19.6, 14.6, 2.4, 2.2],
+      [24.6, 13.6, 1.8, 1.6],
+      [27.4, 17.1, 1.6, 2],
+      [38.6, 14.2, 2.4, 2.2],
+      [31.6, 14.6, 0.9, 2],
+      [49, 12.4, 2, 1.6],
+      [53.4, 13, 1, 1.9],
+      [21.6, 38.6, 2.4, 2.2],
+      [28.2, 38.4, 1.4, 1.2],
+      [59.4, -52.6, 0.9, 2],
+      [65.4, -66.4, 0.7, 1.7]
     ])
       FP.push([x - u, z - w, x + u, z + w]);
     I.fin(G);
@@ -1656,8 +1692,8 @@ graine(1506930636);
   bags(42, -0.6, 0, 4);
   bags(3.4, 9.6, PI / 2, 3);
   for (const [x, z, s] of [
-    [-14.4, 17.4, 1],
-    [-17, 28.4, 1],
+    [-13.7, 17.1, 0.9],
+    [-13.9, 29.1, 1],
     [36.8, -14.6, 1.1],
     [40.5, -46.8, 1],
     [31.6, 30.6, 1]
@@ -2409,7 +2445,10 @@ graine(1506930636);
     }
     for (const t of MC.tours) {
       g.fillStyle = '#ddd0b4';
-      g.fillRect(u(t.x - 3), u(t.z - 3), 24, 24);
+      g.beginPath();
+      if (t.rond) g.arc(u(t.x), u(t.z), t.r * k, 0, 7);
+      else g.rect(u(t.x - t.r), u(t.z - t.r), t.r * 2 * k, t.r * 2 * k);
+      g.fill();
     }
     for (const [x, , z] of cars) {
       g.fillStyle = '#d8d2c4';

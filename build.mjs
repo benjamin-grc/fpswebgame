@@ -34,7 +34,7 @@ const html = texte('src/page.html')
   .replace('NUMERO', version)
   .replace('ADRESSE', SITE)
   .replace('<!-- STYLE -->\n', () => {
-    const css = texte('src/style.css').replace('POLICE', () => 'data:font/woff2;base64,' + base64('assets/polices/ligne-pixel.woff2'));
+    const css = texte('src/style.css').replace('POLICE', () => 'data:font/woff2;base64,' + base64('assets/polices/sofia-sans.woff2'));
     return `<style>\n${css}</style>\n`;
   })
   .replace('<!-- SCRIPT -->\n', () => {

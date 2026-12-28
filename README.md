@@ -45,11 +45,14 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 ## Organisation
 | Fichier | Contenu |
 |---|---|
-| `src/page.html`, `src/style.css` | menu, HUD, commandes tactiles |
+| `src/page.html`, `src/style.css` | **interface** : menu, affichage en jeu, sac, commandes tactiles. Du texte posé sur l'image, presque pas de cadres ; cinq tailles de lettres et un seul bleu, en tête de `style.css`. Dans le menu, chaque `details` ouvre son volet à côté |
+| `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
 | `src/js/46-cartes.js` | les **cartes** (`MA` : stand de tir, `MC` : village) et `useMap`, qui passe de l'une à l'autre |
-| `src/js/465-village.js` | **village** : relief, rues, murs et toits des maisons, place, église, moulin, ferme, lac, souterrain, blé. Dans une façade, une fenêtre garde toujours du mur de chaque côté et s'écarte de l'angle. Le souterrain est éclairé d'avance, dans les couleurs de ses murs : allumer et éteindre de vraies lumières fige le jeu |
+| `src/js/465-village.js` | **village** : relief, rues, murs et toits des maisons, place, église, moulin, ferme, lac, souterrain, blé. Une façade est une suite de signes (`. f c P V G M`, expliqués au-dessus de `maison`), un par panneau ; `calage`, `largeur` et `volet` écartent les fenêtres des angles et des cloisons. Le souterrain est éclairé d'avance, dans les couleurs de ses murs : allumer et éteindre de vraies lumières fige le jeu |
+| `src/js/4647-tours.js` | **clocher et moulin** : leurs murs, leurs étages et leurs escaliers, montés marche par marche (`npm test` les fait gravir et redescendre) |
+| `src/js/4643-dehors.js` | **meubles de dehors** : potagers, clôtures, cabanons, tonnelles, poulailler, stalles, forge… ; ils se placent dans `465-village.js`, comme les autres meubles |
 | `src/js/463-portes.js` | **portes** : gonds, ouverture par le joueur et les bots, balles et explosions |
 | `src/js/4645-plans.js` | **plans des maisons** (tableau `PLANS`) : façades, pièces, cloisons, meubles ; étages (`ETAGES`) et greniers |
 | `src/js/464-interieurs.js` | **meubles** (tableau `MEUBLES`), papiers peints et sols (`PIECES_`), et l'atelier qui réunit tout l'intérieur d'une maison en un seul maillage |

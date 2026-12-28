@@ -281,6 +281,7 @@ function ouvreRoue() {
   roue.o = roue.vu = true;
   roue.x = roue.y = 0;
   roue.el || faireRoue();
+  viserRoue(0, 0);
   $('roue').hidden = false;
   dessineRoue();
   A.click(1200, 0.3, 0.05);
@@ -306,6 +307,7 @@ function viserRoue(x, y) {
   roue.x = x * k;
   roue.y = y * k;
   $('rpt').style.transform = `translate(${roue.x}px,${roue.y}px)`;
+  $('rpt').style.opacity = l < 14 ? 0 : 1;
   if (l < 20) return;
   const u = SORTES.map((_, i) => (x * cos(ANG[i] * deg) + y * sin(ANG[i] * deg)) / l);
   choisir(SORTES[u.indexOf(max(...u))]);

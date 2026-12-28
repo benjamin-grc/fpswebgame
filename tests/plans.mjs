@@ -15,6 +15,7 @@ export const plans = () => {
     if (!b.etages) continue;
     const {L, D} = b.etages[0],
       nb = b.F,
+      cloi = [0, 1, 2, 3].map(r => b.etages.flatMap(e => g.refends({L, D, cloisons: e.cloisons})[r])),
       dit = (f, ...a) => pb.push([b.nom, b.x, b.z, 'étage ' + f, ...a].join(' ')),
       // obstacles d'un étage entre deux hauteurs
       entre = (f, h0, h1) =>
@@ -37,7 +38,16 @@ export const plans = () => {
         // portes et fenêtres des façades
         p.ouv.forEach((t, r) =>
           [...t].forEach((s, i) => {
-            const q = (i - (t.length - 1) / 2) * 2,
+            // une fenêtre n'est pas toujours au milieu de son panneau
+            const q =
+                (i - (t.length - 1) / 2) * 2 +
+                (s === 'f'
+                  ? g.calage(
+                      b.etages.map(e => e.ouv[r]),
+                      cloi[r],
+                      i
+                    )
+                  : 0),
               [u, v] = [
                 [q, D],
                 [L, -q],
@@ -69,7 +79,7 @@ export const plans = () => {
               buts.push([u + du * 0.9, v + dv * 0.9, 'porte ' + u + ',' + v]);
             }
             if (s === 'f' || s === 'V') {
-              const o = rect(haut, 0.75, 0.45, 0.9);
+              const o = rect(haut, s === 'f' ? 0.55 : 0.75, 0.45, 0.9);
               if (o.length) dit(f, 'fenêtre bouchée', u, v, o);
             }
           })
