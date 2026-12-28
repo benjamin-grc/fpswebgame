@@ -31,9 +31,11 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 - `src/js/78-reseau.js` : connexion, menu, corps et nom des autres joueurs. Chacun envoie sa position vingt fois par seconde ; on montre les autres avec un dixième de seconde de retard, un peu plus si la liaison est irrégulière, pour qu'ils glissent au lieu de sauter.
 - Les tirs : chacun décide de ce qu'il touche, sur son écran, et l'annonce ; le serveur seul retire de la vie, compte les kills et les morts, et protège un instant celui qui revient. La balle d'un ami vole aussi chez les autres, mais elle n'y blesse et n'y casse rien. Ce que l'un casse est cassé pour tous.
 - Les grenades (deux explosives, un fumigène et un flash par vie) : elles volent chez tout le monde, mais c'est chez celui qui l'a lancée qu'une grenade éclate ; il annonce l'endroit exact, qui elle a touché et ce qu'elle a cassé. Le nuage de fumée a la même forme pour tous, et chacun calcule son propre éblouissement.
+- Deux sortes de parties, au choix de celui qui la crée : avec butin (mode `fouille`) ou toutes les armes en main (mode `multi`).
+- `src/js/79-butin-commun.js`, le butin partagé : le serveur tire un nombre au hasard, et chaque jeu sème le même village à partir de lui ; on n'échange ensuite que ce qui change. Pour ramasser, on demande au serveur, qui sert le premier. On part avec un pistolet et une trousse (`kitDeBase`), et celui qui tombe ou s'en va laisse sur place tout ce qu'il portait (`viderPoches`). Le serveur tient aussi l'armure et les soins ; la vie ne revient pas toute seule.
 - Le premier à quinze kills gagne (`VICTOIRE`, en tête de `serveur/index.js`) ; dix secondes plus tard, le serveur remet tout à zéro et relance une partie.
 - La liste des messages est en tête de la classe `Salle`. Deux versions différentes du jeu ne se mélangent pas dans une salle : changer le numéro de version dans `package.json` à chaque mise en ligne.
-- Fait : se voir, portes et objets cassés, tirs, scores, grenades. À venir : butin et zone communs, extraction.
+- Fait : se voir, portes et objets cassés, tirs, scores, grenades, butin. À venir : extraction.
 
 ## Organisation
 | Fichier | Contenu |
@@ -65,6 +67,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
 | `src/js/62-reactions.js` | impacts sur les ennemis, chutes, confirmations, cibles d'acier |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
+| `src/js/79-butin-commun.js` | butin partagé entre amis (voir plus haut) |
 | `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
 | `src/js/06-touches.js` | **touches** : actions et touches d'origine (tables `CLAVIER` et `MANETTE`), menu pour les changer, noms affichés (`K('agit')` donne la touche à montrer) |
 | `src/js/85-commandes.js` | clavier, souris, écran tactile, plein écran ; ce que fait chaque action (tables `APPUI` et `RELACHE`) |

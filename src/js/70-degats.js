@@ -106,8 +106,8 @@ function die(by, gre) {
   if (by && by !== me && !jeu.multi) feed(`<span class="f">${sur(by.name)}</span> › <span class="a">Vous</span>`);
   hud();
 }
-// réserve sans fin : au stand, et entre amis tant que le butin n'est pas partagé
-const sansFin = () => !!(jeu.stand || jeu.multi);
+// réserve sans fin : au stand, et entre amis quand on a toutes les armes en main
+const sansFin = () => !jeu.butin && !!(jeu.stand || jeu.multi);
 function spawnMe() {
   // au butin, startLoot place ensuite tout le monde loin les uns des autres
   const [x, z, yaw] = jeu.stand ? [LX, 83, 0] : jeu.multi ? depart() : [0, 0, 0];
@@ -160,6 +160,7 @@ function spawnMe() {
   me.am = W.map(w => ({m: w.mag, r: sansFin() ? 999 : w.res}));
   me.rar.fill(0);
   Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1]});
+  if (jeu.multi && jeu.butin) kitDeBase();
   $('dead').hidden = true;
   hud();
   if (jeu.multi) envoyer(['r']);
@@ -257,7 +258,7 @@ function drawMap() {
     g.arc(c.p.x - me.p.x, c.p.z - me.p.z, 3.8 * min(1, c.d), 0, 7);
     g.fill();
   }
-  if (jeu.butin) mapLoot(g);
+  if (zone.on) mapLoot(g);
   g.fillStyle = '#ff5b46';
   for (const b of bots) {
     if (b.dead || !b.g.visible || (b.spot <= 0 && !b.dummy && !(b.bu > 0))) continue;

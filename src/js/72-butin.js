@@ -118,6 +118,11 @@ function halo(it) {
 const gX = {},
   enBloc = id => (gX[id] || (gX[id] = fondre(piece(id), bm))).clone();
 function put(it) {
+  // entre amis, ce qu'on pose passe par le serveur, qui lui donne un numéro et le montre à tous (79-butin-commun.js)
+  if (jeu.multi && it.n === undefined) {
+    if (semis < 0) return direPose(it);
+    it.n = semis++;
+  }
   const g = (it.g = new T.Group());
   const m = it.k === 'x' ? enBloc(it.id) : (it.k === 'w' ? gM[it.i] : LM[it.k]).clone();
   if (it.k === 'w') {
@@ -147,6 +152,8 @@ function put(it) {
 const addW = (i, x, z, rar = 0, o = {}) => put({k: 'w', i, m: BASEW[i].mag, rar, x, z, y: o.y ?? H(x, z), ...o});
 const addX = (id, x, z, o = {}) => put({k: 'x', id, rar: PIECES[id].r, x, z, y: o.y ?? H(x, z), ...o});
 const addI = (k, x, z, o = {}) => put({k, x, z, y: o.y ?? H(x, z), ...o});
+// balles dans cette boîte
+const balles = it => it.q ?? AMMO[it.i];
 function drip(it) {
   lootG.remove(it.g);
   const i = items.indexOf(it);
@@ -435,6 +442,7 @@ function grab(q) {
     prendre(it);
     return;
   }
+  if (demander(it, () => grab(it))) return;
   // déjà la même arme : on garde les munitions, et ses accessoires vont dans le sac
   if (me.inv.includes(i)) {
     me.rar[i] = max(me.rar[i], it.rar);
@@ -594,7 +602,8 @@ function startLoot() {
   wallM.visible = true;
   hud();
 }
-function upLoot(dt) {
+// la zone, le largage et ses blessés : en solo seulement
+function upZone(dt) {
   const p = PH[min(zone.ph, PH.length - 1)];
   bfsN = 0;
   zone.t -= dt;
@@ -690,6 +699,44 @@ function upLoot(dt) {
     }
   }
   viserPorte();
+}
+function survivants(dt) {
+  const n = bots.filter(b => !b.dead).length + (me.dead ? 0 : 1);
+  $('alv').textContent = `${n} survivant${n > 1 ? 's' : ''}`;
+  const z = $('zn'),
+    s = Math.ceil(zone.t),
+    out = outside(me.p) && !me.dead;
+  z.className = out ? 'out' : '';
+  z.textContent = out ? 'Hors zone, revenez dans le cercle' : zone.mv ? `La zone se referme, ${s} s` : `Fermeture dans ${s} s`;
+  if (!me.dead && n === 1 && (winT += dt) > 1.6) endLoot(true);
+}
+// ce qui se ramasse en marchant dessus : ça me sert, et j'ai la place
+const utile = it => it.k === 'a' || (PARK[it.k] ? !!place_(PARK[it.k]) : it.k === 'p' && me.ar < 100);
+function ramasser(it) {
+  let t = '';
+  if (it.k === 'a') {
+    me.am[it.i].r += balles(it);
+    t = `+${balles(it)} munitions, ${W[it.i].name}`;
+  } else if (PARK[it.k] && ranger(PARK[it.k])) {
+    t = `${inf(PARK[it.k]).n}, dans le sac`;
+    premiere(PARK[it.k]);
+  } else if (it.k === 'p' && me.ar < 100) {
+    blinder();
+    t = 'Plaque de blindage';
+  }
+  if (!t) return;
+  drip(it);
+  gain(t);
+  A.click(1900, 0.3, 0.04);
+  hud();
+}
+// entre amis, le serveur tient aussi l'armure et les soins
+function blinder() {
+  me.ar = min(100, me.ar + 50);
+  if (jeu.multi) envoyer(['s', 1]);
+}
+function upLoot(dt) {
+  if (zone.on) upZone(dt);
   /* objets proches */
   look_ = null;
   let bd = 2.5;
@@ -717,24 +764,7 @@ function upLoot(dt) {
       }
       continue;
     }
-    if (d > 1.35 || it.pose) continue;
-    let t = '';
-    if (it.k === 'a') {
-      me.am[it.i].r += AMMO[it.i];
-      t = `+${AMMO[it.i]} munitions, ${W[it.i].name}`;
-    } else if (PARK[it.k] && ranger(PARK[it.k])) {
-      t = `${inf(PARK[it.k]).n}, dans le sac`;
-      premiere(PARK[it.k]);
-    } else if (it.k === 'p' && me.ar < 100) {
-      me.ar = min(100, me.ar + 50);
-      t = 'Plaque de blindage';
-    }
-    if (t) {
-      drip(it);
-      gain(t);
-      A.click(1900, 0.3, 0.04);
-      hud();
-    }
+    if (d < 1.35 && !it.pose && utile(it) && !demander(it, () => ramasser(it))) ramasser(it);
   }
   if (me.heal > 0) {
     if (inp.fire || me.spr > 0.5) me.heal = 0;
@@ -744,17 +774,12 @@ function upLoot(dt) {
         me.heal = 0;
         me.med--;
         me.hp = min(100, me.hp + 50);
+        if (jeu.multi) envoyer(['s', 0]);
         A.click(1400, 0.35, 0.06);
         hud();
       }
     }
   }
   $('arb').firstChild.style.width = me.ar + '%';
-  const n = bots.filter(b => !b.dead).length + (me.dead ? 0 : 1);
-  $('alv').textContent = `${n} survivant${n > 1 ? 's' : ''}`;
-  const z = $('zn'),
-    s = Math.ceil(zone.t);
-  z.className = out ? 'out' : '';
-  z.textContent = out ? 'Hors zone, revenez dans le cercle' : zone.mv ? `La zone se referme, ${s} s` : `Fermeture dans ${s} s`;
-  if (!me.dead && n === 1 && (winT += dt) > 1.6) endLoot(true);
+  if (zone.on) survivants(dt);
 }

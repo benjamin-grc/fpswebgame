@@ -5,7 +5,9 @@ const MODES = {
   loot: {nom: 'Dernier debout', butin: 1, carte: () => MC},
   range: {nom: 'Stand de tir', stand: 1, carte: () => MA},
   // entre amis (78-reseau.js) : chacun pour soi au village, toutes les armes en main ; on revient après chaque mort
-  multi: {nom: 'Entre amis', multi: 1, carte: () => MC}
+  multi: {nom: 'Entre amis', multi: 1, carte: () => MC},
+  // la même chose, mais on fouille pour s'armer, et celui qui tombe laisse tout ce qu'il portait (79-butin-commun.js)
+  fouille: {nom: 'Entre amis, avec butin', multi: 1, butin: 1, carte: () => MC}
 };
 const SOUS_TITRE = $('sub').textContent;
 function resetWorld() {
@@ -49,7 +51,7 @@ const CIBLES = [
 ];
 function start(m) {
   // une partie en solo ne se joue pas en restant chez ses amis
-  if (m !== 'multi' && net.etat !== 'hors') quitterSalle();
+  if (!MODES[m].multi && net.etat !== 'hors') quitterSalle();
   fermer(1);
   me.monte = null;
   plusTard.length = 0;
@@ -81,7 +83,7 @@ function start(m) {
   bots.forEach((b, i) => {
     b.dummy = b.mv = 0;
     b.net = null;
-    if (jeu.butin) return b.spawn(0, 0);
+    if (jeu.butin && !jeu.multi) return b.spawn(0, 0);
     const c = jeu.stand && CIBLES[i];
     if (!c) {
       Object.assign(b, {dead: true, off: 1});
@@ -98,7 +100,7 @@ function start(m) {
   $('sc').hidden = !jeu.multi;
   $('fin').hidden = true;
   spawnMe();
-  if (jeu.butin) startLoot();
+  if (jeu.butin) jeu.multi ? semer() : startLoot();
   $('noms').textContent = '';
   resume();
   if (jeu.multi) {

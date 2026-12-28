@@ -16,15 +16,16 @@ const libre = (x, y, w, h, sauf) =>
   x + w <= SW &&
   y + h <= SH &&
   !me.sac.some(o => o !== sauf && x < o.x + inf(o.id).w && o.x < x + w && y < o.y + inf(o.id).h && o.y < y + h);
-function ranger(id) {
+// première place où l'objet tiendrait
+function place_(id) {
   const p = inf(id);
-  for (let y = 0; y < SH; y++)
-    for (let x = 0; x < SW; x++)
-      if (libre(x, y, p.w, p.h)) {
-        me.sac.push({id, x, y});
-        return true;
-      }
-  return false;
+  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) if (libre(x, y, p.w, p.h)) return {id, x, y};
+  return null;
+}
+function ranger(id) {
+  const o = place_(id);
+  if (o) me.sac.push(o);
+  return !!o;
 }
 // soins et grenades sont de vrais objets du sac ; le reste du jeu continue de les compter
 for (const [k, id] of [['med', 'soin'], ...SORTES.map(id => [GREN[id].c, id])])
@@ -82,21 +83,14 @@ function fixer(i, id) {
 function prendre(it) {
   const id = it.k === 'x' ? it.id : PARK[it.k] || null;
   if (!id) {
-    if (it.k === 'a') {
-      me.am[it.i].r += AMMO[it.i];
-      gain(`+${AMMO[it.i]} munitions, ${W[it.i].name}`);
-    } else if (it.k === 'p') {
-      if (me.ar >= 100) return;
-      me.ar = min(100, me.ar + 50);
-      gain('Plaque de blindage');
+    if (utile(it) && !demander(it, () => prendre(it))) {
+      look_ = null;
+      ramasser(it);
     }
-    drip(it);
-    look_ = null;
-    A.click(1900, 0.3, 0.04);
-    hud();
     return;
   }
   const i = PIECES[id] ? pourArme(id, 1) : undefined;
+  if ((i !== undefined || place_(id)) && demander(it, () => prendre(it))) return;
   if (i !== undefined) {
     drip(it);
     look_ = null;
@@ -238,8 +232,8 @@ const pres = () =>
   items
     .filter(it => hypot(it.x - me.p.x, it.z - me.p.z) < 3.2 && abs(it.y - me.p.y) < 1.6)
     .sort((a, b) => hypot(a.x - me.p.x, a.z - me.p.z) - hypot(b.x - me.p.x, b.z - me.p.z))
-    .slice(0, 14);
-const NOMS = {a: it => `${AMMO[it.i]} balles ${court(it.i)}`, p: () => 'Plaque de blindage'};
+    .slice(0, 24);
+const NOMS = {a: it => `${balles(it)} balles ${court(it.i)}`, p: () => 'Plaque de blindage'};
 function sol() {
   const s = $('sSol'),
     l = jeu.butin ? pres() : Object.keys(PIECES);
@@ -323,10 +317,19 @@ function sortir(q) {
     monter(q.i, me.att[q.i]);
   } else if (q.it) drip(q.it);
 }
+// l'accessoire q va-t-il sur l'arme ou l'emplacement v ?
+function monterait(q, v) {
+  const i = v.t === 'em' ? v.i : jeu.butin ? me.inv[v.k] : me.wi;
+  return PIECES[q.id] && i >= 0 && va(i, q.id) && (v.t === 'arme' || PIECES[q.id].s === v.s) && !(q.t === 'em' && q.i === i) ? i : -1;
+}
 // déplace un objet vers un emplacement d'arme, une case du sac ou le sol
 function deplacer(q, v) {
-  const id = q.id;
+  const id = q.id,
+    arme = v.t === 'em' || v.t === 'arme';
   let ok = false;
+  // à terre : on le demande, sauf s'il n'irait pas là
+  if (q.it && v.t !== 'sol' && (id ? !arme || monterait(q, v) >= 0 : q.it.k !== 'w' || v.t === 'arme'))
+    if (demander(q.it, () => deplacer(q, v))) return true;
   if (q.it && q.it.k === 'w') {
     if (v.t === 'arme' && jeu.butin) {
       if (me.inv[v.k] >= 0 && !me.inv.includes(-1) && !me.inv.includes(q.it.i)) {
@@ -342,9 +345,9 @@ function deplacer(q, v) {
       prendre(q.it);
       ok = true;
     }
-  } else if (v.t === 'em' || v.t === 'arme') {
-    const i = v.t === 'em' ? v.i : jeu.butin ? me.inv[v.k] : me.wi;
-    if (PIECES[id] && i >= 0 && va(i, id) && (v.t === 'arme' || PIECES[id].s === v.s) && !(q.t === 'em' && q.i === i)) {
+  } else if (arme) {
+    const i = monterait(q, v);
+    if (i >= 0) {
       sortir(q);
       fixer(i, id);
       ok = true;
@@ -382,7 +385,7 @@ function agir(b) {
     deplacer(q, {t: 'arme', k: max(0, me.inv.indexOf(me.wi))});
     return;
   }
-  if (q.it && !q.id) {
+  if (q.it && (!q.id || jeu.multi)) {
     prendre(q.it);
     dessiner();
     return;

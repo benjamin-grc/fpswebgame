@@ -1,0 +1,135 @@
+/* ---------- butin partagé entre amis ---------- */
+// Le village est semé de la même façon chez tout le monde, à partir d'un nombre tiré par le serveur : on ne se dit ensuite que ce qui change.
+// Ramasser, c'est demander : le serveur sert le premier et prévient les autres. Poser passe aussi par lui, qui numérote l'objet.
+const NEUFS = 10000, // numéros des objets posés par les joueurs ; en dessous, ceux que le village avait au départ
+  SORTES_SOL = 'wxampgfl', // toutes les sortes d'objets au sol (72-butin.js), dans un ordre fixe
+  IDS = Object.keys(PIECES),
+  KIT = 2; // l'arme qu'on a en revenant : le pistolet
+let semis = -1; // pendant qu'on sème : nombre d'objets déjà posés
+// un objet, en liste de nombres : sorte, arme ou accessoire, balles, rareté, x, y, z, déjà servi, accessoires montés
+const enListe = it => [
+  SORTES_SOL.indexOf(it.k),
+  it.k === 'x' ? IDS.indexOf(it.id) : (it.i ?? 0),
+  it.k === 'a' ? balles(it) : (it.m ?? 0),
+  it.rar ?? 0,
+  ...auCm(it),
+  it.old ? 1 : 0,
+  ...Object.values(it.att || {}).map(id => IDS.indexOf(id))
+];
+function poserRecu(n, [s, v, m, rar, x, y, z, old, ...att]) {
+  const k = SORTES_SOL[s],
+    o = {n, y};
+  if (k === 'x') return IDS[v] && addX(IDS[v], x, z, o);
+  if (k === 'w') {
+    if (!gM[v] || !RAR[rar]) return;
+    o.att = {};
+    for (const id of att.map(a => IDS[a])) if (id && va(v, id)) o.att[PIECES[id].s] = id;
+    return addW(v, x, z, rar, {...o, m, old});
+  }
+  if (k && (k !== 'a' || AMMO[v])) return addI(k, x, z, {...o, i: v, q: m});
+}
+function semer() {
+  look_ = null;
+  lootT = tm;
+  semis = 0;
+  alea = tirage(net.graine);
+  try {
+    scatter();
+  } finally {
+    alea = Math.random;
+    semis = -1;
+  }
+  accorder();
+}
+// ne laisse au sol que ce que le serveur y connaît : en arrivant en cours de partie, ou après une coupure
+function accorder() {
+  for (const it of [...items]) if (it.n < NEUFS ? net.pris.has(it.n) : !net.poses.has(it.n)) drip(it);
+  const la = new Set(items.map(it => it.n));
+  for (const [n, l] of net.poses) if (!la.has(n)) poserRecu(n, l);
+}
+// vrai s'il faut d'abord demander l'objet ; f : ce qu'on en fera une fois servi. En solo, il est tout de suite à nous
+function demander(it, f) {
+  if (!jeu.multi || it.mien) return false;
+  if (!(tm - it.dem < 1)) {
+    it.dem = tm;
+    it.suite = f;
+    envoyer(['q', it.n]);
+  }
+  return true;
+}
+// pendant une coupure, on garde ce qu'on a posé pour le dire au retour
+function direPose(it) {
+  const m = ['o', ...enListe(it)];
+  net.etat === 'coupe' ? net.aDire.push(m) : envoyer(m);
+}
+function servir(it) {
+  // en train de changer d'arme : l'objet attend que la main soit libre
+  if (it.k === 'w' && me.sw > 0 && !me.dead) return apres(0.1, () => servir(it));
+  it.mien = 1;
+  if (it.suite && !me.dead) it.suite();
+  // plus de place, ou tombé entre-temps : on le rend
+  if (items.includes(it)) {
+    drip(it);
+    direPose(it);
+  }
+  if (sacO) dessiner();
+}
+Object.assign(RECU, {
+  // quelqu'un a pris cet objet
+  q(n, id) {
+    n < NEUFS ? net.pris.add(n) : net.poses.delete(n);
+    const it = dansLeJeu() && items.find(e => e.n === n);
+    if (!it) return;
+    if (look_ === it) look_ = null;
+    if (id === net.id) servir(it);
+    else drip(it);
+  },
+  // quelqu'un en a posé un
+  o(n, id, ...l) {
+    net.poses.set(n, l);
+    const it = dansLeJeu() && poserRecu(n, l);
+    // ce que je viens de poser ne revient pas tout seul dans mes poches
+    if (it && id === net.id && !me.dead) it.pose = tm;
+  },
+  // ma vie et mon armure, après un soin ou une plaque
+  s(vie, ar) {
+    if (!dansLeJeu() || me.dead) return;
+    me.hp = vie;
+    me.ar = ar;
+  }
+});
+// de quoi se défendre le temps de trouver mieux
+function kitDeBase() {
+  me.am = W.map(w => ({m: w.melee ? 1 : 0, r: 0}));
+  me.am[KIT] = {m: BASEW[KIT].mag, r: BASEW[KIT].mag * 2};
+  me.inv = [KIT, -1];
+  me.wi = KIT;
+  me.sac = [];
+  me.med = 1;
+}
+// tout ce qu'on portait tombe autour de soi, à la portée de celui qui nous a eu ; le pistolet de départ n'intéresse personne
+function viderPoches() {
+  const o = V(me.p.x, me.p.y + 0.9, me.p.z),
+    y = castWorld(o, V(0, -1, 0), 30) ? o.y - hitR.t : me.p.y;
+  let k = 0;
+  // en spirale, sans traverser les murs
+  const la = () => {
+      const a = k * 2.4,
+        d = V(cos(a), 0, sin(a)),
+        r = 0.5 + 0.3 * sqrt(k++),
+        l = castWorld(o, d, r + 0.3) ? max(0, hitR.t - 0.3) : r;
+      return [o.x + d.x * l, o.z + d.z * l];
+    },
+    neuf = i => i === KIT && !me.rar[i] && !Object.keys(me.att[i]).length;
+  for (const i of me.inv) if (i >= 0 && !neuf(i)) addW(i, ...la(), me.rar[i], {m: me.am[i].m, att: {...me.att[i]}, old: 1, y});
+  for (const {id} of me.sac) PIECES[id] ? addX(id, ...la(), {y}) : addI(sorteDe(id), ...la(), {y});
+  me.am.forEach((a, i) => {
+    if (a.r > (i === KIT ? BASEW[i].mag * 2 : 0) && !W[i].melee) addI('a', ...la(), {i, q: a.r, y});
+  });
+  for (let n = floor(me.ar / 50); n > 0; n--) addI('p', ...la(), {y});
+  me.inv = [-1, -1];
+  me.wi = FIST;
+  me.sac = [];
+  me.ar = 0;
+  hud();
+}

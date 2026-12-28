@@ -12,6 +12,11 @@ const CADENCE = 50, // ms entre deux envois
     cle: Math.random().toString(36).slice(2) + Date.now().toString(36), // pour reprendre sa place après une coupure
     gens: new Map(), // id → joueur
     portes: new Map(), // portes touchées depuis le début de la partie
+    butin: 0, // 1 : on fouille pour s'armer ; 0 : toutes les armes en main
+    graine: 1, // d'où vient le butin du village, le même pour tous
+    pris: new Set(), // objets du départ déjà ramassés
+    poses: new Map(), // objets posés par les joueurs : numéro → liste
+    aDire: [], // objets posés pendant une coupure
     casse: new Set(), // objets détruits, par leur numéro dans MC.bx
     briser: [], // ce que j'ai cassé pendant cette image
     souffles: new Map(), // où a éclaté la dernière grenade de chacun : c'est de là que vient le coup
@@ -61,7 +66,7 @@ function appeler(mode, code) {
   raccrocher();
   net.etat = mode === 'retour' ? 'coupe' : 'appel';
   net.code = code;
-  const q = new URLSearchParams({mode, nom: $('aNom').value, cle: net.cle, v: VERSION});
+  const q = new URLSearchParams({mode, nom: $('aNom').value, cle: net.cle, v: VERSION, butin: +$('aButin').checked});
   const ws = (net.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/salle/${code}?${q}`));
   ws.onmessage = e => {
     if (ws !== net.ws) return;
@@ -101,15 +106,23 @@ function perdu() {
   majAmis();
 }
 function quitterSalle() {
+  // en partant, on laisse sur place ce qu'on portait
+  if (dansLeJeu() && jeu.butin && !me.dead) viderPoches();
   raccrocher();
   net.etat = 'hors';
   net.essais = 0;
   net.gens.clear();
   net.portes.clear();
   net.casse.clear();
+  net.pris.clear();
+  net.poses.clear();
+  net.aDire.length = 0;
   net.k = net.d = 0;
   net.fin = null;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  // l'invitation a servi : on peut créer sa propre partie
+  $('aHors').className = '';
+  $('aPhrase').textContent = PHRASE;
   if (jeu && jeu.multi && state !== 'menu') {
     if (state === 'play') pause();
     state = 'menu';
@@ -127,14 +140,18 @@ const REFUS = {
 };
 // ce que le serveur nous dit
 const RECU = {
-  bienvenue(id, l, portes, casse, [k, d, vie, mort], [but, tour, fin]) {
+  bienvenue(id, l, portes, casse, [k, d, vie, mort, ar], [but, tour, fin, butin, graine], [pris, poses]) {
     clearTimeout(net.garde);
     const retour = net.etat === 'coupe',
       avant = net.gens;
     net.id = id;
     net.etat = 'salle';
     // une autre partie a commencé pendant la coupure
-    if (dansLeJeu() && net.tour !== tour) RECU.n(tour);
+    net.butin = butin;
+    if (dansLeJeu() && (net.tour !== tour || net.graine !== graine)) RECU.n(tour, graine);
+    net.graine = graine;
+    net.pris = new Set(pris);
+    net.poses = new Map(poses.map(([n, ...o]) => [n, o]));
     net.essais = 0;
     net.dit = '';
     net.gens = new Map();
@@ -160,9 +177,11 @@ const RECU = {
     history.replaceState(null, '', '#' + net.code);
     if (jeu && jeu.multi && state !== 'menu') {
       commeEux();
+      if (jeu.butin) accorder();
+      for (const m of net.aDire.splice(0)) envoyer(m);
       // pendant la coupure, on a pu revenir en jeu sans que le serveur l'apprenne
       if (mort && !me.dead) envoyer(['r']);
-      else if (!me.dead) me.hp = vie;
+      else if (!me.dead) Object.assign(me, {hp: vie, ar});
     }
     if (retour) annonce('Connexion rétablie');
     direA('');
@@ -247,7 +266,7 @@ const RECU = {
     eclater(SORTES[s], p, b, n && n.m);
   },
   // quelqu'un est touché, et vit encore
-  v(id, vie, par, tete, arme) {
+  v(id, vie, par, tete, arme, ar) {
     const t = par === net.id ? me : corpsDe(par),
       o = vientDe(par, arme, t);
     if (id === net.id) {
@@ -256,6 +275,7 @@ const RECU = {
       hurt(me, 0, t || me, o || me.p, tete);
       net.juge = false;
       me.hp = vie;
+      me.ar = ar;
       return;
     }
     const b = corpsDe(id);
@@ -291,6 +311,7 @@ const RECU = {
     if (moi && !me.dead) {
       A.blow(1);
       die((!parMoi && corpsDe(par)) || me, gre);
+      if (jeu.butin) viderPoches();
     }
     if (v) tomber(v, vientDe(par, arme, parMoi ? me : corpsDe(par)), tete, gre);
     if (parMoi && !moi) {
@@ -317,9 +338,13 @@ const RECU = {
     majAmis();
   },
   // tout le monde repart de zéro
-  n(tour) {
+  n(tour, graine) {
     net.fin = null;
     net.tour = tour;
+    net.graine = graine;
+    net.pris.clear();
+    net.poses.clear();
+    net.aDire.length = 0;
     net.neuve = true;
     net.k = net.d = 0;
     net.portes.clear();
@@ -333,9 +358,11 @@ const RECU = {
       fermer(1);
       bul.length = plusTard.length = 0;
       viderGren();
+      clearLoot();
       resetWorld();
       me.k = me.d = 0;
       spawnMe();
+      if (jeu.butin) semer();
       kills();
       $('feed').innerHTML = '';
       annonce(`Nouvelle partie : premier à ${net.but} kills`);
@@ -675,6 +702,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => donnerEtat(true));
 
 /* ---------- menu ---------- */
+const PHRASE = $('aPhrase').textContent;
 const direA = t => ($('aDit').textContent = t);
 // cinq consonnes : facile à dicter, et jamais un vrai mot
 function codeNeuf() {
@@ -682,6 +710,10 @@ function codeNeuf() {
     r = crypto.getRandomValues(new Uint32Array(5));
   return Array.from(r, v => a[v % a.length]).join('');
 }
+const QUOI = {
+  1: 'Avec butin : on part avec un pistolet, on fouille les maisons, et celui qui tombe laisse tout ce qu’il portait.',
+  0: 'Toutes les armes : chacun a tout en main, avec des munitions sans fin.'
+};
 const lien = () => `${location.origin}${location.pathname}#${net.code}`;
 // du premier au dernier : le plus de kills, puis le moins de morts
 const classement = () =>
@@ -695,6 +727,7 @@ function majAmis() {
   $('aSalle').hidden = !dedans;
   $('aCreer').disabled = $('aJoindre').disabled = net.etat === 'appel';
   $('aLeCode').textContent = net.code;
+  $('aQuoi').textContent = QUOI[net.butin];
   $('aEntrer').hidden = joue;
   $('alv').textContent = `${n} joueur${n > 1 ? 's' : ''}`;
   if (joue) {
@@ -747,6 +780,9 @@ const propre = t => t.trim().slice(0, 14) || 'Joueur';
     appeler('creer', codeNeuf());
   };
   $('aJoindre').onclick = joindre;
+  const quoi = () => ($('aModeDit').textContent = QUOI[+$('aButin').checked]);
+  $('aButin').onchange = $('aTout').onchange = quoi;
+  quoi();
   for (const id of ['aCode', 'aNom'])
     $(id).onkeydown = e => {
       if (e.key === 'Enter' && $('aCode').value) joindre();
@@ -759,7 +795,7 @@ const propre = t => t.trim().slice(0, 14) || 'Joueur';
       direA(`Copiez ce lien : ${lien()}`);
     }
   };
-  $('aEntrer').onclick = () => go('multi');
+  $('aEntrer').onclick = () => go(net.butin ? 'fouille' : 'multi');
   $('aQuitter').onclick = () => {
     direA('');
     quitterSalle();

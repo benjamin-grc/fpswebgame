@@ -199,9 +199,11 @@ Bot.prototype.drop = function (z, imp) {
     this.hel.visible = false;
     fling(this.hel.geometry, this.hel, V(imp.x * 0.7 + sr(), rnd(2.6, 4.2), imp.z * 0.7 + sr()), 9);
   }
-  if (!jeu.butin && this.gun.visible) {
+  if (this.gun.visible) {
     this.gun.visible = false;
-    fling(this.gun0 || this.gun.geometry, this.gun, V(imp.x * 0.35 + sr() * 1.4, rnd(1, 2.4), imp.z * 0.35 + sr() * 1.4), 9);
+    // au butin, l'arme se ramasse : elle est posée à côté du corps
+    if (!jeu.butin)
+      fling(this.gun0 || this.gun.geometry, this.gun, V(imp.x * 0.35 + sr() * 1.4, rnd(1, 2.4), imp.z * 0.35 + sr() * 1.4), 9);
   }
 };
 Bot.prototype.fallStep = function (dt) {
@@ -269,7 +271,7 @@ function onKill(e, h) {
   const vx = e.p.x - cam.position.x,
     vz = e.p.z - cam.position.z,
     vu = (-sin(me.yaw) * vx - cos(me.yaw) * vz) / (hypot(vx, vz) || 1) > 0.6,
-    der = jeu.butin && !bots.some(b => !b.dead && b !== e);
+    der = zone.on && !bots.some(b => !b.dead && b !== e);
   jeu.multi
     ? slow_(0.22, 0.3, 1, h ? 0.75 : 0.5)
     : der

@@ -6,7 +6,10 @@ if (!window.THREE) {
 const $ = id => document.getElementById(id),
   T = THREE,
   V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-const {sin, cos, abs, min, max, PI, random, floor, sqrt, exp, atan2, tan} = Math;
+const {sin, cos, abs, min, max, PI, floor, sqrt, exp, atan2, tan} = Math;
+// le hasard du jeu ; entre amis, on le remplace un instant par une suite connue, pour semer le même butin chez tous
+let alea = Math.random;
+const random = () => alea();
 // Math.hypot est dix fois plus lent, et on s'en sert des milliers de fois par image
 const hypot = (a, b, c = 0) => sqrt(a * a + b * b + c * c);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
