@@ -54,6 +54,9 @@ writeFileSync(
   new URL('dist/_headers', root),
   '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n'
 );
+// adresse du site : les messageries veulent une adresse complète pour afficher l'image du lien (outils/partage.mjs la refait)
+const SITE = 'https://ligne-de-rupture.garcia31benjamin03.workers.dev/';
+copyFileSync(new URL('assets/partage.jpg', root), new URL('dist/partage.jpg', root));
 const phrase = 'Un jeu de tir en 3D dans le navigateur : arrivez les mains vides, fouillez le village, survivez aux quatorze autres.',
   icone = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#21252d"/><path d="M4 21h7l4-10 4 13 3-8h6" fill="none" stroke="#d9a94f" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 // le titre et les métadonnées vont dans l'en-tête, le reste dans le corps
@@ -71,6 +74,13 @@ ${tete}<meta name="description" content="${phrase}">
 <meta property="og:title" content="Ligne de rupture">
 <meta property="og:description" content="${phrase}">
 <meta property="og:type" content="website">
+<meta property="og:url" content="${SITE}">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="${SITE}partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Six joueurs armés devant l'église du village">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#21252d">
 <link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icone)}">
 </head>

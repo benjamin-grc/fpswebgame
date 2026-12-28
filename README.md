@@ -22,6 +22,7 @@ Le site est servi par Cloudflare Workers, en fichiers statiques : `wrangler.json
 Cloudflare surveille la branche `main` sur GitHub : tout ce qui y arrive est mis en ligne tout seul en une ou deux minutes.
 On travaille donc sur une autre branche, et on ne fusionne dans `main` que ce qu'on veut montrer. `dist/contenu.html` n'est pas mis en ligne.
 Pour essayer comme en ligne, sur son ordinateur : `npx wrangler dev`.
+L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `node outils/partage.mjs` la refait. Si l'adresse du site change, la corriger dans `build.mjs` (`SITE`).
 
 ## Organisation
 | Fichier | Contenu |
