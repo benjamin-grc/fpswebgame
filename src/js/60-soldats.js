@@ -77,32 +77,6 @@ const NOMS_BOTS = [
   'Novak',
   'Reiss'
 ];
-// repère rouge au-dessus d'un ennemi qu'on vient de toucher
-const mkM = new T.SpriteMaterial({
-  depthTest: false,
-  sizeAttenuation: false,
-  toneMapped: false,
-  fog: false,
-  map: tex(32, g => {
-    g.clearRect(0, 0, 32, 32);
-    g.fillStyle = '#ff5b46';
-    g.strokeStyle = 'rgba(0,0,0,.6)';
-    g.lineWidth = 2;
-    g.beginPath();
-    g.moveTo(5, 9);
-    g.lineTo(27, 9);
-    g.lineTo(16, 24);
-    g.closePath();
-    g.fill();
-    g.stroke();
-  })
-});
-const mk = () => {
-  const s = new T.Sprite(mkM);
-  s.scale.setScalar(0.017);
-  s.renderOrder = 20;
-  return s;
-};
 // comportement des bots selon leur arme : rafale, cadence, pause, dégâts, erreur, portée, distance voulue
 const BW = [
   {b: [3, 6], c: 0.095, p: [0.5, 1.15], d: 24, e: 1, r: 95, pr: 32, z: 1},
@@ -157,14 +131,10 @@ class Bot {
     });
     this.up.castShadow = true;
     this.b.add(this.up);
-    this.mk = mk();
-    this.mk.position.y = 2.15;
-    this.g.add(this.mk);
     scene.add(this.g);
     this.fx = new Sp(160, 13);
     this.fz = new Sp(160, 13);
     this.ph = rnd(6);
-    this.spot = 0;
     this.dead = true;
     this.net = null; // l'ami qui habite ce corps, en partie entre amis
     this.rt = 0;
@@ -188,7 +158,6 @@ class Bot {
     this.ca = 0; // allongé, de 0 à 1
     this.vise = false;
     this.ag = 0;
-    this.spot = 0;
     this.yaw = rnd(2 * PI);
     this.ar = 0;
     this.rar = 0;
@@ -247,13 +216,11 @@ class Bot {
       this.rt -= dt;
       this.fallStep(dt);
       this.g.position.copy(this.p);
-      this.mk.visible = false;
       if (this.rt < 1) this.g.position.y -= (1 - this.rt) * 0.7;
       if (this.rt <= 0) respawnBot(this);
       return;
     }
     this.alert = max(0, (this.alert || 0) - dt);
-    this.spot -= dt;
     this.stg = max(0, (this.stg || 0) - dt);
     this.limp = max(0, (this.limp || 0) - dt);
     if (this.av > 0) this.etoiles(dt);
@@ -390,7 +357,6 @@ class Bot {
     }
     this.g.position.copy(this.p);
     this.g.rotation.y = this.yaw;
-    this.mk.visible = this.spot > 0;
   }
   fire(t, d) {
     const o = V(

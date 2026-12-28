@@ -29,7 +29,7 @@ L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `n
 Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name ligne-de-rupture-essai` crée un second site, à part.
 
 - `serveur/index.js` : une salle par code (un « Durable Object »), six joueurs au plus. Il donne les places, passe les messages, garde l'état des portes, et rend sa place à celui dont la connexion a lâché.
-- `src/js/78-reseau.js` : connexion, menu, corps et nom des autres joueurs. Chacun envoie sa position vingt fois par seconde ; on montre les autres avec un dixième de seconde de retard, un peu plus si la liaison est irrégulière, pour qu'ils glissent au lieu de sauter.
+- `src/js/78-reseau.js` : connexion, menu, corps des autres joueurs. Chacun envoie sa position vingt fois par seconde ; on montre les autres avec un dixième de seconde de retard, un peu plus si la liaison est irrégulière, pour qu'ils glissent au lieu de sauter.
 - Les tirs : chacun décide de ce qu'il touche, sur son écran, et l'annonce ; le serveur seul retire de la vie, compte les kills et les morts, et protège un instant celui qui revient. La balle d'un ami vole aussi chez les autres, mais elle n'y blesse et n'y casse rien. Ce que l'un casse est cassé pour tous.
 - Les grenades (deux explosives, un fumigène et un flash par vie) : elles volent chez tout le monde, mais c'est chez celui qui l'a lancée qu'une grenade éclate ; il annonce l'endroit exact, qui elle a touché et ce qu'elle a cassé. Le nuage de fumée a la même forme pour tous, et chacun calcule son propre éblouissement.
 - Trois sortes de parties, au choix de celui qui la crée : extraction (mode `extraction`), avec butin (mode `fouille`) ou toutes les armes en main (mode `multi`).
@@ -69,7 +69,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/51-grenades.js` | **grenades** (tableau `GREN`) : explosive, fumigène, flash, et la roue pour les choisir. La fumée est une liste de boules, dessinée dans `16-image.js` et lue par les ennemis avec `voile(a, b)` |
 | `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
-| `src/js/62-reactions.js` | impacts sur les ennemis, chutes, confirmations, cibles d'acier |
+| `src/js/62-reactions.js` | impacts sur les ennemis, chutes, ralenti après un kill, cibles d'acier |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
 | `src/js/79-butin-commun.js`, `795-extraction.js` | butin partagé entre amis ; extraction et réserve (voir plus haut) |
 | `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
@@ -85,6 +85,7 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Un nouveau mode** : une ligne dans `MODES` (`80-partie.js`), un bouton dans `page.html`. Le reste du code demande `jeu.butin` ou `jeu.stand`, jamais le nom du mode.
 - **Les cartes sont identiques chez tout le monde** : tout hasard de construction passe par `R()`, relancé par `graine(…)` au début de chaque partie de la carte. `Math.random` est réservé à ce qui bouge pendant le jeu. `npm test` compare deux chargements.
 - **Ennemis ou amis** : une seule fonction en décide, `foe(a, b)` dans `50-joueur.js`.
+- **Rien ne confirme une balle à l'écran** : ni croix, ni chiffre, ni repère sur la carte ou au-dessus de la tête, ni flèche vers celui qui nous touche, ni pseudo au-dessus des joueurs. On se fie à la poussière, au son et à la réaction du corps. Un kill, lui, se voit au ralenti, au compteur et à la liste en haut à droite.
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte. Pour que ça se joue bien : deux sorties par pièce, un passage ouvert plutôt qu'une porte là où l'on court, le pied de l'escalier visible depuis l'entrée.
 - **Un objet déjà rangé doit rester lisible** : la réserve garde les noms courts des armes et les clés de `PIECES`. En renommer ou en retirer une fait disparaître l'objet des réserves.

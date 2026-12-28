@@ -60,7 +60,6 @@ function start(m) {
   par_ = 0;
   for (const b of bots) {
     b.off = 0;
-    b.mk.visible = true;
   }
   A.init();
   inp.fire = inp.ads = false;
@@ -79,7 +78,7 @@ function start(m) {
   viderGren();
   bul.length = 0;
   roue.aide = jeu.butin ? -99 : tm + (jeu.multi ? 9 : 0);
-  Object.assign(me, {k: 0, d: 0, score: 0, shots: 0, hits: 0, wi: 0});
+  Object.assign(me, {k: 0, d: 0, shots: 0, hits: 0, wi: 0});
   $('feed').innerHTML = '';
   $('pts').innerHTML = '';
   bots.forEach((b, i) => {
@@ -103,7 +102,6 @@ function start(m) {
   $('fin').hidden = true;
   spawnMe();
   if (jeu.butin) jeu.multi ? semer() : startLoot();
-  $('noms').textContent = '';
   resume();
   if (jeu.multi) {
     installer();

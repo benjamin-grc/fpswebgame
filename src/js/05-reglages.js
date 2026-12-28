@@ -8,12 +8,10 @@ const BORNES = {
   pad: [1, 0.3, 2.5],
   aide: [1, 0, 1],
   vib: [1, 0, 1],
-  conf: [1, 0, 1],
   lean: [1, 0, 1],
   q: [1, 0, 2],
   fps: [0, 0, 1],
-  out: [0, 0, 3],
-  ral: [1, 0, 2]
+  out: [0, 0, 3]
 };
 const cfg = {};
 {
@@ -39,7 +37,6 @@ for (const [id, k, f] of [
   ['sSens', 'sens', v => v.toFixed(2)],
   ['sFov', 'fov', v => v + '°'],
   ['sPad', 'pad', v => v.toFixed(2)],
-  ['sRal', 'ral', v => ['aucun', 'court', 'long'][v]],
   ['sQ', 'q', v => ['bas', 'moyen', 'élevé'][v]],
   ['sVol', 'vol', v => Math.round(v * 100) + ' %']
 ]) {
@@ -55,7 +52,6 @@ for (const [id, k, f] of [
   };
 }
 for (const [id, k] of [
-  ['sConf', 'conf'],
   ['sLean', 'lean'],
   ['sFps', 'fps'],
   ['sAide', 'aide'],

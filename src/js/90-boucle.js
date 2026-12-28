@@ -99,22 +99,6 @@ function step(dt) {
       nav();
     }
   }
-  if (hmT > 0) {
-    hmT -= dt;
-    hmS = damp(hmS, 1, 18, dt);
-  }
-  $('hit').style.opacity = hmT > 0 ? min(1, hmT * 9) : 0;
-  $('hit').style.transform = `scale(${hmS})`;
-  for (const i of [...$('dirs').children]) {
-    i.t -= dt;
-    if (i.t <= 0 || me.dead) {
-      i.remove();
-      continue;
-    }
-    const a = atan2(i.w[0] - me.p.x, -(i.w[1] - me.p.z)) + me.yaw;
-    i.style.opacity = min(1, i.t * 1.4);
-    i.style.transform = `rotate(${a}rad) translateY(-${min(innerHeight, innerWidth) * 0.27}px)`;
-  }
   if (state === 'play' && (mT -= dt) < 0) {
     mT = 0.05;
     drawMap();

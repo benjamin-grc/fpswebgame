@@ -2,8 +2,7 @@
 // ralenti sur une élimination. h : durée tenue, o : retour, en secondes réelles ; k : vitesse au plus lent ; a : intensité de 0 à 1 ; f : vitesse du moment
 const slo = {t: 0, T: 0, h: 0, k: 1, a: 0, f: 1, e: -9, i: 1}; // i : force de l'effet à l'image
 function slow_(h, o, k, i = 1) {
-  if (!cfg.ral) return;
-  const m = cfg.ral > 1 ? 1.9 : 1,
+  const m = 1.5, // la longueur du ralenti, la même pour tout le monde
     q = tm - slo.e < 1.6 ? 0.6 : 1;
   h *= m * q;
   o *= m;
@@ -250,16 +249,11 @@ Bot.prototype.fallStep = function (dt) {
   move(this, 0.3, 0.6);
   this.p.y = damp(this.p.y, H(this.p.x, this.p.z), 14, dt);
 };
-/* confirmation côté joueur */
+/* côté joueur : rien à l'écran ni dans la manette ne dit qu'une balle a touché, il faut le voir et l'entendre ; seul un kill se remarque */
 function onHit(e, k, h) {
   A.flesh(e.p, h);
-  if (cfg.conf) {
-    mark(h, k);
-    A.tick(h, k);
-  }
   if (h) A.helm(e.p);
   if (k) onKill(e, h);
-  else rumble(0.12, 0.45, 45);
 }
 function onKill(e, h) {
   rumble(h ? 0.75 : 0.5, 0.7, h ? 150 : 110);
@@ -281,10 +275,7 @@ function onKill(e, h) {
         : h || n > 2
           ? slow_(0.6, 0.48, 0.24)
           : slow_(0.4, 0.42, 0.3);
-  if (cfg.conf) {
-    if (n > 1) apres(0.26, () => points(['', '', 'Doublé', 'Triplé', 'Quadruplé'][n] || `Série de ${n}`, 25 * n));
-    A.kill(h, n);
-  }
+  A.kill(h, n);
 }
 function splash(p, d, e, z, big) {
   // poussière du tissu, voile bref, étincelles sur une plaque
@@ -420,15 +411,7 @@ function ring(p, b, d, w) {
   const q = b.p.clone();
   for (let i = 0; i < 14; i++)
     fire.add(q, sr() * 5, sr() * 4 + 1, -d.z * rnd(1, 6), rnd(0.12, 0.4), 0.05, 0.01, [1, 0.75, 0.4], 1.5, 11, 1);
-  if (b.o === me) {
-    me.hits++;
-    rumble(0.3, 0.7, 70);
-    if (cfg.conf) {
-      mark(p.c, false);
-      if (tm - (p.l || -9) > 0.25) gain(`Acier${p.c ? ', plein centre' : ''}, ${Math.round(b.d)} m`);
-      p.l = tm;
-    }
-  }
+  if (b.o === me) me.hits++;
 }
 function upPlates(dt) {
   for (const p of plates) {
@@ -481,13 +464,6 @@ Object.assign(A, {
     g.connect(this.mix);
     s.start(t + h * 0.6);
     s.stop(t + h + o);
-  },
-  tick(h, k) {
-    if (!this.c || (!k && this.c.currentTime - (this.lk || 0) < 0.03)) return;
-    const t = (this.lk = this.c.currentTime),
-      o = this.gun;
-    this.noise(t + 0.03, 0.022, 0.3, 'bandpass', h ? 3600 : 2300, 1500, 4, o);
-    this.tone(t + 0.03, 0.03, 0.16, h ? 1500 : 900, 500, 'triangle', o);
   },
   kill(h, n) {
     if (!this.c) return;

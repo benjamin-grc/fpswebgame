@@ -399,22 +399,20 @@ assert.ok(fat[1] > fat[0] * 1.5 && fat[2] > 0.9);
 await go('loot');
 await run(20);
 const ral = await ev(`(()=>{const g=__g,m=g.me,out={};for(const w of g.bots){w.off=1}
- const essai=(nom,dx,dz,tete,seul,ral)=>{g.cfg.ral=ral;const vivants=g.bots.filter(b=>!b.dead),b=vivants[0];if(seul)for(const q of vivants)if(q!==b)q.dead=true;b.off=0;b.think=()=>{};m.hp=100;m.p.set(0,g.H(0,30),30);m.yaw=0;m.vel.set(0,0,0);for(let i=0;i<200;i++){m.hp=100;g.zone.r=400;g.slowTick(1/60);g.step(1/60)}
+ const essai=(nom,dx,dz,tete,seul)=>{const vivants=g.bots.filter(b=>!b.dead),b=vivants[0];if(seul)for(const q of vivants)if(q!==b)q.dead=true;b.off=0;b.think=()=>{};m.hp=100;m.p.set(0,g.H(0,30),30);m.yaw=0;m.vel.set(0,0,0);for(let i=0;i<200;i++){m.hp=100;g.zone.r=400;g.slowTick(1/60);g.step(1/60)}
   b.p.set(dx,g.H(dx,30+dz),30+dz);const f0=g.cam.fov;m.shots++;g.hurt(b,999,m,m.p.clone(),tete,'MR-7',new THREE.Vector3(0,0,-4),15);let reel=0,jeu=0,bas=1,fov=f0,n=0;const v0=m.yaw;while(n<60*6){const q=g.slowTick(1/60);n++;bas=Math.min(bas,g.slo.f);m.hp=100;if(g.state!=='play')break;g.step(q);fov=Math.min(fov,g.cam.fov);if(!g.slo.T)break;reel+=1/60;jeu+=q}
   delete b.think;out[nom]={reel:+reel.toFixed(2),jeu:+jeu.toFixed(2),bas:+bas.toFixed(2),zoom:+(fov/f0).toFixed(2),fin:[g.slo.a,g.slo.f,g.A.vit].join()}};
- essai('corps',0,-15,false,false,1);essai('tete',0,-15,true,false,1);essai('long',0,-15,true,false,2);essai('dos',0,14,false,false,1);essai('aucun',0,-15,true,false,0);essai('dernier',0,-15,false,true,1);g.cfg.ral=1;return out})()`);
+ essai('corps',0,-15,false,false);essai('tete',0,-15,true,false);essai('dos',0,14,false,false);essai('dernier',0,-15,false,true);return out})()`);
 console.log('ralenti', JSON.stringify(ral));
 assert.ok(
-  ral.corps.reel > 0.6 &&
-    ral.corps.reel < 1 &&
+  ral.corps.reel > 1.1 &&
+    ral.corps.reel < 1.4 &&
     ral.corps.bas < 0.35 &&
     ral.tete.jeu > 0.35 &&
     ral.corps.zoom < 0.93 &&
     ral.tete.reel > ral.corps.reel &&
-    ral.long.reel > ral.tete.reel * 1.5 &&
-    ral.dernier.reel > 1.6 &&
-    ral.dos.reel < 0.35 &&
-    ral.aucun.reel === 0
+    ral.dernier.reel > 2.6 &&
+    ral.dos.reel < 0.5
 );
 for (const k in ral) assert.equal(ral[k].fin, '0,1,1', 'ralenti bloqué : ' + k);
 // soldats : un corps entier, à la bonne taille

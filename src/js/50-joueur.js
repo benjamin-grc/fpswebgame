@@ -16,7 +16,6 @@ const me = {
   h: 1.68,
   k: 0,
   d: 0,
-  score: 0,
   shots: 0,
   hits: 0,
   rp: 0,

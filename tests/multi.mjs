@@ -410,7 +410,7 @@ await A.attend(`${autres}.join()==='Léo'`, 'l’invité n’apparaît pas dans 
 await A.entrer();
 await B.entrer();
 await A.attend('__g.bots[1].g.visible', 'l’ami est invisible');
-assert.equal(await A.ev("document.querySelectorAll('#menu img,#hud #feed img,#noms img').length"), 0, 'un nom est lu comme du code');
+assert.equal(await A.ev("document.querySelectorAll('#menu img,#hud #feed img').length"), 0, 'un nom est lu comme du code');
 assert.deepEqual(await A.ev('__g.bots.filter(b=>!b.off).length'), 1, 'des bots traînent');
 
 // 3. ce que fait l'un, l'autre le voit : place, regard, postures, arme
@@ -434,7 +434,10 @@ await A.ev(
   `(()=>{const g=__g,b=g.bots[1].p,m=g.me;m.p.set(b.x+1.6,g.H(b.x+1.6,b.z+1.6),b.z+1.6);m.yaw=Math.atan2(1.6,1.6);m.pitch=-.5;m.vel.set(0,0,0)})()`
 );
 await dors(500);
-assert.equal(await A.ev("document.querySelector('#noms span').style.opacity"), '1', 'pas de nom au-dessus de l’ami');
+// rien ne trahit l'autre joueur : son nom n'est que dans la liste des scores
+const ecran = p =>
+  p.ev("[...document.getElementById('hud').children].filter(e=>!['sc','feed'].includes(e.id)).map(e=>e.innerText||'').join(' ')");
+assert.ok(!/Léo/.test(await ecran(A)), 'son pseudo se lit à l’écran');
 await A.ev('__g.draw()');
 await A.screenshot({path: fileURLToPath(new URL('captures/30-entre-amis.png', import.meta.url)), timeout: 90000});
 // la roue des grenades : deux explosives, un fumigène, un flash ; la refermer ne lance rien
@@ -505,6 +508,7 @@ for (const p of [A, C]) {
   assert.match(await p.ev("document.getElementById('feed').innerText"), /tête.*Léo/);
 }
 assert.deepEqual(await A.ev('[__g.me.k,__g.net.k,__g.slo.f]'), [1, 1, 1], 'pas de ralenti entre amis');
+assert.ok(!/Léo|\+\d/.test(await ecran(A)), 'le coup s’affiche à l’écran');
 assert.equal(await A.ev("document.querySelectorAll('#hud img:not(#inv img,#roue img)').length"), 0);
 // il revient seul, en vie, loin de celui qui l'a eu
 await B.attend('!__g.me.dead', 'il ne revient pas');
@@ -568,19 +572,16 @@ await lancer(A, 'gren', mx, 0.6, mz);
 const enMorceaux = await Promise.all([A, B, C].map(p => p.ev('__g.MC.bx.map((b,i)=>b.on?-1:i).filter(i=>i>=0).join()')));
 assert.ok(enMorceaux[0].split(',').length > 4, 'rien de cassé : ' + enMorceaux[0]);
 assert.ok(enMorceaux[1] === enMorceaux[0] && enMorceaux[2] === enMorceaux[0], 'maison différente : ' + enMorceaux.join(' | '));
-// la fumée : le même nuage pour tous, qui cache aussi les noms
+// la fumée : le même nuage pour tous, où qu'il soit
 await B.attend('!__g.me.dead', 'il ne revient pas de la grenade');
 await place(B, 3, -12, 3, -2);
 await dors(600);
-const nomB = "[...document.querySelectorAll('#noms span')].find(e=>/^Léo/.test(e.textContent)).style.opacity";
-assert.equal(await A.ev(nomB), '1');
 await lancer(A, 'fumi', 3, 0.1, -7);
 await dors(1600);
 const nuages = await Promise.all(
   [A, B, C].map(p => p.ev('__g.nuees.map(c=>c.b.map(b=>[b.r,...b.v.toArray()].map(v=>v.toFixed(2)).join()).join(";")).join("/")'))
 );
 assert.ok(nuages[0].length > 200 && nuages[1] === nuages[0] && nuages[2] === nuages[0], 'nuages différents');
-assert.equal(await A.ev(nomB), '0', 'on lit le nom à travers la fumée');
 // le flash : il m'aveugle si je regarde, et les autres me voient sonné
 await place(B, 12, -12, 12, -7);
 await dors(300);
@@ -637,10 +638,9 @@ for (const [i, j] of [
 ])
   assert.ok(Math.hypot(pos[i][0] - pos[j][0], pos[i][1] - pos[j][1]) > 25, 'deux joueurs repartent côte à côte : ' + pos.join(' '));
 
-// 5. Échap : la partie continue, on voit les autres bouger et ils nous savent au menu
+// 5. Échap : la partie continue, et on voit les autres bouger
 await A.keyboard.press('Escape');
 assert.equal(await A.ev('__g.state'), 'pause');
-await B.attend('[...__g.net.gens.values()][0].menu', 'on ne sait pas que l’ami est au menu');
 await B.ev('__g.me.cr=__g.me.co=false;__g.me.p.set(3,__g.H(3,-4),-4);__g.me.yaw=0;__g.key.avance=1');
 await dors(400);
 const x0 = await A.ev('__g.bots[1].p.toArray()');
@@ -667,19 +667,16 @@ await A.attend("__g.net.etat==='salle'", 'la connexion ne revient pas');
 assert.deepEqual(await A.ev('[__g.net.id,__g.net.k,__g.net.tour]'), [0, 1, 1], 'place ou score perdus');
 await memePlace();
 assert.deepEqual(await C.ev('partis'), []);
-// un ami s'en va : son corps et son nom disparaissent
+// un ami s'en va : son corps disparaît
 await C.ev("document.getElementById('aQuitter').click()");
 await A.attend(`${autres}.join()==='Léo'`, 'l’ami parti reste là');
-assert.deepEqual(await A.ev("[__g.bots[2].g.visible,document.querySelectorAll('#noms span').length]"), [false, 1]);
+assert.equal(await A.ev('__g.bots[2].g.visible'), false);
 assert.deepEqual(await C.ev("[__g.state,location.hash,document.getElementById('hud').hidden]"), ['menu', '', true]);
 
 // 7. passer au solo quitte la salle, avec ses quatorze bots ; en sortir ne laisse rien
 await A.ev("__g.soft=true;__g.go('loot');__g.soft=true");
 await B.attend(`${autres}.length===0`, 'parti en solo, il reste dans la salle');
-assert.deepEqual(
-  await A.ev("[__g.net.etat,__g.bots.filter(b=>!b.off&&!b.dead&&!b.net).length,document.getElementById('noms').childElementCount]"),
-  ['hors', 14, 0]
-);
+assert.deepEqual(await A.ev('[__g.net.etat,__g.bots.filter(b=>!b.off&&!b.dead&&!b.net).length]'), ['hors', 14]);
 
 // 8. avec butin : le même village à fouiller pour tous
 await B.ev("document.getElementById('aQuitter').click()");

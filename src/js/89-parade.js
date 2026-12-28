@@ -120,7 +120,6 @@ function parade(dt) {
       b.arm(p[2]);
       b.v.set(0, 0, 0);
       b.tg = null;
-      b.mk.visible = false;
       b.sa = rnd(2, 7);
     });
   }
@@ -145,7 +144,6 @@ function parade(dt) {
     b.g.position.set(b.p.x, H(b.p.x, b.p.z) + h, b.p.z);
     b.g.rotation.y = b.yaw;
     b.anim(dt, 0, 0);
-    b.mk.visible = false;
   });
   me.yaw = sy;
 }

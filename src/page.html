@@ -6,11 +6,8 @@
 <div id="hud" hidden>
   <div id="vig"></div><div id="hurt"></div><div id="eclat" hidden></div>
   <div id="scope" hidden><svg viewBox="-100 -100 200 200" stroke="#050a0b" fill="none"><path stroke-width="2.4" d="M-112 0H-40M40 0H112M0 40V112"/><path stroke-width=".55" d="M-40 0H40M0 -100V40"/><path id="mil" stroke-width=".7"/><circle r="1" fill="#ff3b22" stroke="none"/></svg><i id="omb"></i><i id="tub"></i></div>
-  <div id="dirs"></div>
-  <div id="noms"></div>
   <ul id="sc" hidden></ul>
   <div id="cross"><i></i><i></i><i></i><i></i><i></i></div>
-  <svg id="hit" viewBox="-22 -22 44 44"><path d="M-17 -17L-7 -7M17 -17L7 -7M-17 17L-7 7M17 17L7 7"/></svg>
   <div id="haut"><div id="lt" hidden><b id="alv"></b><span id="zn"></span></div><div id="kl"><b id="kn">0</b><span id="kt">kill</span></div></div>
   <div id="feed"></div><div id="pts"></div><div id="tip"></div>
   <canvas id="map" width="336" height="336"></canvas>
@@ -88,11 +85,10 @@
   <div class="set">
     <label>Sensibilité souris<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>
     <label>Sensibilité manette<input type="range" id="sPad" min="0.3" max="2.5" step="0.05"><output></output></label>
-    <label>Ralenti au kill<input type="range" id="sRal" min="0" max="2" step="1"><output></output></label>
     <label>Champ de vision<input type="range" id="sFov" min="60" max="105" step="1"><output></output></label>
     <label>Qualité<input type="range" id="sQ" min="0" max="2" step="1"><output></output></label>
   </div>
-  <div class="ck"><label><input type="checkbox" id="sConf">Confirmer les touches et les éliminations</label><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label><label><input type="checkbox" id="sFps">Afficher les images par seconde : à l'écran, et possibles sans sa limite</label></div></details>
+  <div class="ck"><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label><label><input type="checkbox" id="sFps">Afficher les images par seconde : à l'écran, et possibles sans sa limite</label></div></details>
   <details class="car"><summary>Son</summary>
   <div class="set"><label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05"><output></output></label></div>
   <div class="ck seg" id="outs"><span>Sortie</span><label><input type="radio" name="out" value="0"><b>Automatique</b></label><label><input type="radio" name="out" value="1"><b>Casque 3D</b></label><label><input type="radio" name="out" value="2"><b>Stéréo</b></label><label><input type="radio" name="out" value="3"><b>Surround 5.1</b></label></div>

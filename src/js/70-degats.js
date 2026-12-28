@@ -20,10 +20,6 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     gun.x.v += rnd(0.4, 1.1);
     gun.y.v += sr() * 1.3;
     gun.po = 1;
-    const i = document.createElement('i');
-    i.w = [from.x, from.z];
-    i.t = 1.1;
-    $('dirs').append(i);
     A.blow(1);
     rumble(0.75, 0.5, 140);
     if (e.hp <= 0) die(by);
@@ -50,7 +46,6 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
       me.hits++;
       me.lhs = me.shots;
     }
-    e.spot = 3;
     onHit(e, k, head);
   }
   if (!k) e.flinch(z, imp, d);
@@ -68,22 +63,10 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     if (by === me) {
       me.k++;
       kills();
-      points(
-        (head ? 'Tir à la tête' : wn === 'Explosion' ? 'Explosion' : 'Élimination') + (dist ? `, ${Math.round(dist)} m` : ''),
-        head ? 150 : 100
-      );
     }
   }
 }
 const cls = e => (e === me ? 'a' : 'f');
-let hmT = 0,
-  hmS = 1;
-function mark(h, k) {
-  hmT = k ? 0.5 : 0.17;
-  hmS = k ? 1.75 : h ? 1.4 : 1.2;
-  $('hit').style.scale = k ? 0.8 : 0.6;
-  $('hit').style.stroke = k ? '#ff4a34' : h ? '#ffd24a' : '#fff';
-}
 // gre : tué par une grenade ; sans quoi, entre amis, on ne se tue soi-même qu'en tombant
 function die(by, gre) {
   me.dead = true;
@@ -177,18 +160,6 @@ function feed(h) {
   while ($('feed').children.length > 5) $('feed').firstChild.remove();
   setTimeout(() => d.remove(), 5500);
 }
-function points(t, n) {
-  me.score += n;
-  if (!cfg.conf && n < 200) return;
-  const d = document.createElement('div');
-  d.textContent = t;
-  const b = document.createElement('b');
-  b.textContent = '+' + n;
-  d.append(b);
-  $('pts').prepend(d);
-  while ($('pts').children.length > 3) $('pts').lastChild.remove();
-  setTimeout(() => d.remove(), 1900);
-}
 // compteur de kills, en haut de l'écran ; il tressaute à chaque nouveau
 function kills() {
   const n = String(me.k),
@@ -265,7 +236,7 @@ function drawMap() {
   if (jeu.sortir) carteSorties(g);
   g.fillStyle = '#ff5b46';
   for (const b of bots) {
-    if (b.dead || !b.g.visible || (b.spot <= 0 && !b.dummy && !(b.bu > 0))) continue;
+    if (b.dead || !b.g.visible || (!b.dummy && !(b.bu > 0))) continue;
     g.beginPath();
     g.arc(b.p.x - me.p.x, b.p.z - me.p.z, 2.1, 0, 7);
     g.fill();

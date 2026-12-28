@@ -145,7 +145,6 @@ function auMenu() {
   par_ = 0;
   for (const j of net.gens.values()) debrancher(j);
   for (const b of bots) b.net = null;
-  $('noms').textContent = '';
   $('hud').hidden = true;
   menu('Ligne de rupture', SOUS_TITRE, false);
 }
@@ -342,11 +341,7 @@ const RECU = {
     if (parMoi && !moi) {
       me.k = k;
       kills();
-      points((gre ? 'Grenade' : tete ? 'Tir à la tête' : 'Élimination') + (dist > 1 ? `, ${Math.round(dist)} m` : ''), tete ? 150 : 100);
-      if (v && v.b) {
-        if (cfg.conf) mark(tete, true);
-        onKill(v.b, tete);
-      }
+      if (v && v.b) onKill(v.b, tete);
     }
   },
   // il revient : ce qu'il faisait avant de tomber ne compte plus
@@ -490,9 +485,6 @@ function arrive(id, nom) {
     gigue: 0,
     ret: 120,
     b: null,
-    el: null,
-    vu: 0,
-    tv: 0,
     k: 0,
     d: 0,
     mort: false,
@@ -509,12 +501,8 @@ function brancher(j) {
   b.off = 0;
   b.dead = true;
   b.g.visible = false;
-  j.el = document.createElement('span');
-  j.el.textContent = j.nom;
-  $('noms').append(j.el);
 }
 function debrancher(j) {
-  if (j.el) j.el.remove();
   if (j.b && j.b.net === j) {
     j.b.net = null;
     j.b.name = NOMS_BOTS[j.id];
@@ -522,11 +510,10 @@ function debrancher(j) {
     j.b.dead = true;
     j.b.g.visible = false;
   }
-  j.b = j.el = null;
+  j.b = null;
 }
 // à l'entrée dans le village : plus aucun bot, et un corps pour chacun de ceux qui sont là
 function installer() {
-  $('noms').textContent = '';
   for (const j of net.gens.values()) brancher(j);
   net.dit = '';
   net.debut = tm;
@@ -575,14 +562,12 @@ function etatA(j, T) {
 // posture (0 à 2), puis un bit par geste
 const G_VISE = 4,
   G_AIR = 8,
-  G_MENU = 16,
-  G_AVEUGLE = 32;
+  G_AVEUGLE = 16;
 Bot.prototype.suivre = function (dt) {
   const j = this.net,
     voulu = clamp(70 + j.gigue * 1.15, 90, 260);
   j.ret = damp(j.ret, voulu, voulu > j.ret ? 4 : 0.6, dt);
   if (j.mort) {
-    this.mk.visible = false;
     if (!j.corps) {
       this.g.visible = false;
       return;
@@ -606,8 +591,6 @@ Bot.prototype.suivre = function (dt) {
   const [, x, y, z, yaw, pt, g, w, vx, vz] = e;
   if (this.dead) this.spawn(x, z);
   this.g.visible = true;
-  this.mk.visible = false;
-  j.menu = !!(g & G_MENU);
   // une réapparition ne se glisse pas, elle se saute
   const loin = hypot(x - this.p.x, z - this.p.z) > 4 || abs(y - this.p.y) > 4;
   this.p.x = loin ? x : damp(this.p.x, x, 45, dt);
@@ -635,11 +618,7 @@ function monEtat() {
   const lx = lean.x * 0.85,
     p = posture(),
     g =
-      (p === 1 && lean.y > 0.3 ? 0 : p) +
-      (inp.ads && me.ads > 0.3 ? G_VISE : 0) +
-      (me.ground ? 0 : G_AIR) +
-      (me.av > 0.7 ? G_AVEUGLE : 0) +
-      (state === 'play' && !document.hidden ? 0 : G_MENU);
+      (p === 1 && lean.y > 0.3 ? 0 : p) + (inp.ads && me.ads > 0.3 ? G_VISE : 0) + (me.ground ? 0 : G_AIR) + (me.av > 0.7 ? G_AVEUGLE : 0);
   return [
     arrondi(me.p.x + cos(me.yaw) * lx, 100),
     arrondi(me.p.y, 100),
@@ -672,31 +651,6 @@ function reseauTick() {
   while (net.briser.length) envoyer(['c', ...net.briser.splice(0, 40)]);
   donnerEtat();
   ecranFin();
-  // les noms, au-dessus de ceux que l'on voit vraiment
-  const t = performance.now();
-  for (const j of net.gens.values()) {
-    const b = j.b;
-    if (!j.el) continue;
-    let o = 0;
-    if (b && !b.dead && b.g.visible) {
-      const h = b.ca > 0.5 ? 0.75 : b.cr ? 1.6 : 2.08;
-      _p.set(b.p.x, b.p.y + h, b.p.z);
-      const d = _p.distanceTo(cam.position);
-      if (t > j.tv) {
-        j.tv = t + 180;
-        _q.copy(_p).sub(cam.position).normalize();
-        j.vu = d < 70 && !castWorld(cam.position, _q, d - 0.4) && voile(cam.position, _p) < CACHE;
-      }
-      _p.project(cam);
-      if (j.vu && _p.z < 1) {
-        o = 1;
-        j.el.style.transform = `translate(${((_p.x + 1) / 2) * innerWidth}px,${((1 - _p.y) / 2) * innerHeight}px) translate(-50%,-100%)`;
-      }
-    }
-    const n = j.menu ? `${j.nom} (au menu)` : j.nom;
-    if (j.el.textContent !== n) j.el.textContent = n;
-    j.el.style.opacity = o;
-  }
 }
 // l'écran de fin : le gagnant, les scores, et le temps avant la partie suivante
 function ecranFin() {
