@@ -196,6 +196,10 @@ function relache(c) {
 const ctrlPris = () => !!(acte('ControlLeft') || acte('ControlRight'));
 addEventListener('keydown', e => {
   const a = acte(e.code);
+  if (prep) {
+    if (e.code === 'Escape' && !e.repeat) fermer();
+    return;
+  }
   if (state !== 'play') {
     // on écrit son nom ou un code : les lettres ne commandent rien
     if (e.repeat || e.metaKey || e.ctrlKey || e.target.matches('input[type=text]')) return;

@@ -24,11 +24,12 @@ function upMe(dt) {
   if (me.dead) {
     me.dt -= dt;
     me.dy = min(1, me.dy + dt * 2.2);
-    $('dtx').textContent = jeu.butin && !jeu.multi ? me.by : `${me.by}. Retour dans ${max(1, Math.ceil(me.dt))} s`;
+    $('dtx').textContent =
+      jeu.butin && !jeu.multi ? me.by : `${me.by}. Retour ${jeu.sortir ? 'à votre réserve ' : ''}dans ${max(1, Math.ceil(me.dt))} s`;
     cam.position.set(me.p.x, me.p.y + lerp(1.6, 0.3, ss(me.dy)), me.p.z);
     cam.rotation.set(me.pitch * 0.5, me.yaw, ss(me.dy) * 0.9);
     rig.visible = false;
-    if (me.dt <= 0) jeu.butin && !jeu.multi ? endLoot(false) : spawnMe();
+    if (me.dt <= 0) jeu.sortir ? rentrer(false) : jeu.butin && !jeu.multi ? endLoot(false) : spawnMe();
     return;
   }
   rig.visible = true;

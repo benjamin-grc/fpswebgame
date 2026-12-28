@@ -174,6 +174,10 @@ function pads(dt) {
     else if (q === 'o') finSaisie();
     return;
   }
+  if (prep) {
+    sacPad(dt, hit, now, mx * mm, my * mm);
+    return;
+  }
   if (state !== 'play') {
     pad.sp = false;
     menuPad(dt, hit, now, mx * mm, my * mm);

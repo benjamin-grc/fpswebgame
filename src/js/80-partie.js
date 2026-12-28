@@ -7,7 +7,9 @@ const MODES = {
   // entre amis (78-reseau.js) : chacun pour soi au village, toutes les armes en main ; on revient après chaque mort
   multi: {nom: 'Entre amis', multi: 1, carte: () => MC},
   // la même chose, mais on fouille pour s'armer, et celui qui tombe laisse tout ce qu'il portait (79-butin-commun.js)
-  fouille: {nom: 'Entre amis, avec butin', multi: 1, butin: 1, carte: () => MC}
+  fouille: {nom: 'Entre amis, avec butin', multi: 1, butin: 1, carte: () => MC},
+  // et si l'on ressort vivant, on garde ce qu'on a trouvé (795-extraction.js)
+  extraction: {nom: 'Extraction', multi: 1, butin: 1, sortir: 1, carte: () => MC}
 };
 const SOUS_TITRE = $('sub').textContent;
 function resetWorld() {
@@ -141,7 +143,9 @@ function pause() {
   menu(
     jeu.multi ? 'La partie continue' : 'En pause',
     jeu.multi
-      ? 'Vos amis vous voient toujours, sur place.'
+      ? jeu.sortir
+        ? 'Les autres vous voient toujours, sur place. Quitter maintenant, c’est laisser ici tout ce que vous portez.'
+        : 'Vos amis vous voient toujours, sur place.'
       : jeu.stand
         ? `${me.hits} touches sur ${me.shots} tirs.`
         : `${bots.filter(b => !b.dead).length + 1} survivants, ${me.k} éliminations.`,

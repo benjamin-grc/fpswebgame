@@ -39,6 +39,14 @@ function semer() {
     alea = Math.random;
     semis = -1;
   }
+  // de quoi remettre un objet à sa place, quand le village se regarnit
+  net.semes = new Map();
+  for (const it of items) {
+    const o = {...it, att: {...it.att}};
+    delete o.g;
+    delete o.sp;
+    net.semes.set(it.n, o);
+  }
   accorder();
 }
 // ne laisse au sol que ce que le serveur y connaît : en arrivant en cours de partie, ou après une coupure
@@ -49,7 +57,7 @@ function accorder() {
 }
 // vrai s'il faut d'abord demander l'objet ; f : ce qu'on en fera une fois servi. En solo, il est tout de suite à nous
 function demander(it, f) {
-  if (!jeu.multi || it.mien) return false;
+  if (!jeu.multi || prep || it.mien) return false;
   if (!(tm - it.dem < 1)) {
     it.dem = tm;
     it.suite = f;
@@ -107,26 +115,31 @@ function kitDeBase() {
   me.sac = [];
   me.med = 1;
 }
-// tout ce qu'on portait tombe autour de soi, à la portée de celui qui nous a eu ; le pistolet de départ n'intéresse personne
+// ce que je porte, comme autant d'objets à poser ; le pistolet de départ n'intéresse personne
+function surMoi() {
+  const l = [],
+    neuf = i => i === KIT && !me.rar[i] && !Object.keys(me.att[i]).length;
+  for (const i of me.inv) if (i >= 0 && !neuf(i)) l.push({k: 'w', i, rar: me.rar[i], m: me.am[i].m, att: {...me.att[i]}, old: 1});
+  for (const {id} of me.sac) l.push(PIECES[id] ? {k: 'x', id, rar: PIECES[id].r} : {k: sorteDe(id)});
+  me.am.forEach((a, i) => {
+    if (a.r > (i === KIT ? BASEW[i].mag * 2 : 0) && !W[i].melee) l.push({k: 'a', i, q: a.r});
+  });
+  for (let n = floor(me.ar / 50); n > 0; n--) l.push({k: 'p'});
+  return l;
+}
+// tout tombe autour de soi, à la portée de celui qui nous a eu
 function viderPoches() {
   const o = V(me.p.x, me.p.y + 0.9, me.p.z),
     y = castWorld(o, V(0, -1, 0), 30) ? o.y - hitR.t : me.p.y;
   let k = 0;
   // en spirale, sans traverser les murs
-  const la = () => {
-      const a = k * 2.4,
-        d = V(cos(a), 0, sin(a)),
-        r = 0.5 + 0.3 * sqrt(k++),
-        l = castWorld(o, d, r + 0.3) ? max(0, hitR.t - 0.3) : r;
-      return [o.x + d.x * l, o.z + d.z * l];
-    },
-    neuf = i => i === KIT && !me.rar[i] && !Object.keys(me.att[i]).length;
-  for (const i of me.inv) if (i >= 0 && !neuf(i)) addW(i, ...la(), me.rar[i], {m: me.am[i].m, att: {...me.att[i]}, old: 1, y});
-  for (const {id} of me.sac) PIECES[id] ? addX(id, ...la(), {y}) : addI(sorteDe(id), ...la(), {y});
-  me.am.forEach((a, i) => {
-    if (a.r > (i === KIT ? BASEW[i].mag * 2 : 0) && !W[i].melee) addI('a', ...la(), {i, q: a.r, y});
-  });
-  for (let n = floor(me.ar / 50); n > 0; n--) addI('p', ...la(), {y});
+  for (const it of surMoi()) {
+    const a = k * 2.4,
+      d = V(cos(a), 0, sin(a)),
+      r = 0.5 + 0.3 * sqrt(k++),
+      l = castWorld(o, d, r + 0.3) ? max(0, hitR.t - 0.3) : r;
+    put({...it, x: o.x + d.x * l, y, z: o.z + d.z * l});
+  }
   me.inv = [-1, -1];
   me.wi = FIST;
   me.sac = [];

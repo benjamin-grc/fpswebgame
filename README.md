@@ -4,6 +4,7 @@ FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par
 
 ## Modes
 - **Dernier debout** (principal) : au village, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des maisons étage par étage, zone qui se referme, 14 bots en chacun pour soi.
+- **Extraction**, entre amis : on prépare son sac, on entre dans un village toujours ouvert, on fouille, et on garde ce qu'on ressort vivant par une sortie. Celui qui tombe perd tout ce qu'il portait.
 - **Stand de tir** : munitions illimitées, tous les accessoires à l'essai (touche Tab), cibles de 10 à 160 m.
 
 ## Commandes
@@ -31,11 +32,14 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 - `src/js/78-reseau.js` : connexion, menu, corps et nom des autres joueurs. Chacun envoie sa position vingt fois par seconde ; on montre les autres avec un dixième de seconde de retard, un peu plus si la liaison est irrégulière, pour qu'ils glissent au lieu de sauter.
 - Les tirs : chacun décide de ce qu'il touche, sur son écran, et l'annonce ; le serveur seul retire de la vie, compte les kills et les morts, et protège un instant celui qui revient. La balle d'un ami vole aussi chez les autres, mais elle n'y blesse et n'y casse rien. Ce que l'un casse est cassé pour tous.
 - Les grenades (deux explosives, un fumigène et un flash par vie) : elles volent chez tout le monde, mais c'est chez celui qui l'a lancée qu'une grenade éclate ; il annonce l'endroit exact, qui elle a touché et ce qu'elle a cassé. Le nuage de fumée a la même forme pour tous, et chacun calcule son propre éblouissement.
-- Deux sortes de parties, au choix de celui qui la crée : avec butin (mode `fouille`) ou toutes les armes en main (mode `multi`).
+- Trois sortes de parties, au choix de celui qui la crée : extraction (mode `extraction`), avec butin (mode `fouille`) ou toutes les armes en main (mode `multi`).
 - `src/js/79-butin-commun.js`, le butin partagé : le serveur tire un nombre au hasard, et chaque jeu sème le même village à partir de lui ; on n'échange ensuite que ce qui change. Pour ramasser, on demande au serveur, qui sert le premier. On part avec un pistolet et une trousse (`kitDeBase`), et celui qui tombe ou s'en va laisse sur place tout ce qu'il portait (`viderPoches`). Le serveur tient aussi l'armure et les soins ; la vie ne revient pas toute seule.
-- Le premier à quinze kills gagne (`VICTOIRE`, en tête de `serveur/index.js`) ; dix secondes plus tard, le serveur remet tout à zéro et relance une partie.
+- `src/js/795-extraction.js`, l'extraction : la réserve, l'écran de préparation (l'inventaire, ouvert hors du village : variable `prep`) et les cinq sorties (`SORTIES`). Deux sont ouvertes à la fois, et changent toutes les quatre minutes ; il faut y tenir dix secondes, et la cloche prévient tout le monde. Le butin ramassé revient au bout de quatre minutes si personne n'est à côté, et le village est remis à neuf quand il est vide (`OUVERTES`, `REPOUSSE`, en tête de `serveur/index.js`).
+- La réserve d'un joueur est gardée par le serveur (classe `Reserve`, une par joueur, adresse `/reserve/CODE`). Pas de compte : un code de seize lettres, tiré au hasard et retenu par le navigateur, en est la clé ; on peut le recopier sur un autre ordinateur. Ce qu'on emporte en sort au moment d'entrer, ce qu'on rapporte y retourne. Chaque demande porte un numéro : répétée, elle ne compte qu'une fois. Un dépôt qui n'a pas pu se faire attend dans le navigateur. Un second site (`ligne-de-rupture-essai`) a ses propres réserves.
+- Comme les tirs, le contenu du sac est annoncé par le jeu de chacun : le serveur ne vérifie pas qu'un objet rapporté vient bien du village. C'est assez entre amis, pas pour des inconnus.
+- Hors extraction, le premier à quinze kills gagne (`VICTOIRE`, en tête de `serveur/index.js`) ; dix secondes plus tard, le serveur remet tout à zéro et relance une partie.
 - La liste des messages est en tête de la classe `Salle`. Deux versions différentes du jeu ne se mélangent pas dans une salle : changer le numéro de version dans `package.json` à chaque mise en ligne.
-- Fait : se voir, portes et objets cassés, tirs, scores, grenades, butin. À venir : extraction.
+- Fait : se voir, portes et objets cassés, tirs, scores, grenades, butin, extraction. À venir : les bots au village.
 
 ## Organisation
 | Fichier | Contenu |
@@ -67,7 +71,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
 | `src/js/62-reactions.js` | impacts sur les ennemis, chutes, confirmations, cibles d'acier |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
-| `src/js/79-butin-commun.js` | butin partagé entre amis (voir plus haut) |
+| `src/js/79-butin-commun.js`, `795-extraction.js` | butin partagé entre amis ; extraction et réserve (voir plus haut) |
 | `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
 | `src/js/06-touches.js` | **touches** : actions et touches d'origine (tables `CLAVIER` et `MANETTE`), menu pour les changer, noms affichés (`K('agit')` donne la touche à montrer) |
 | `src/js/85-commandes.js` | clavier, souris, écran tactile, plein écran ; ce que fait chaque action (tables `APPUI` et `RELACHE`) |
@@ -83,6 +87,7 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Ennemis ou amis** : une seule fonction en décide, `foe(a, b)` dans `50-joueur.js`.
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte. Pour que ça se joue bien : deux sorties par pièce, un passage ouvert plutôt qu'une porte là où l'on court, le pied de l'escalier visible depuis l'entrée.
+- **Un objet déjà rangé doit rester lisible** : la réserve garde les noms courts des armes et les clés de `PIECES`. En renommer ou en retirer une fait disparaître l'objet des réserves.
 - **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque.
 - **Une action de plus** : une ligne dans `CLAVIER` (et dans `MANETTE` si elle a un bouton), son effet dans `APPUI`. Le code demande `key.avance` ou `press('agit')`, jamais une touche ; un texte à l'écran passe par `K('agit')`.
 - **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`).

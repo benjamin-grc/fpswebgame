@@ -71,6 +71,7 @@ function step(dt) {
   sacTick(dt);
   if (!pr_) for (const b of bots) if (!b.off) b.up_(dt);
   if (state === 'play' && jeu.butin) upLoot(dt);
+  if (jeu && jeu.sortir && state !== 'menu') sortieTick(dt);
   if ((smT -= dt) < 0) {
     smT = 0.16;
     for (const s of smokes)
@@ -268,6 +269,11 @@ window.__g = {
   lasP,
   vigPiece,
   change,
+  get prep() {
+    return prep;
+  },
+  SORTIES,
+  coffre,
   get sacO() {
     return sacO;
   },

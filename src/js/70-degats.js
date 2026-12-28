@@ -160,10 +160,13 @@ function spawnMe() {
   me.am = W.map(w => ({m: w.mag, r: sansFin() ? 999 : w.res}));
   me.rar.fill(0);
   Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1]});
-  if (jeu.multi && jeu.butin) kitDeBase();
+  if (jeu.sortir) equiper();
+  else if (jeu.multi && jeu.butin) kitDeBase();
   $('dead').hidden = true;
   hud();
   if (jeu.multi) envoyer(['r']);
+  // les plaques qu'on a mises avant d'entrer
+  if (jeu.sortir) for (let n = floor(me.ar / 50); n > 0; n--) envoyer(['s', 1]);
 }
 // un nom choisi par un joueur reste du texte, quoi qu'il contienne
 const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -259,6 +262,7 @@ function drawMap() {
     g.fill();
   }
   if (zone.on) mapLoot(g);
+  if (jeu.sortir) carteSorties(g);
   g.fillStyle = '#ff5b46';
   for (const b of bots) {
     if (b.dead || !b.g.visible || (b.spot <= 0 && !b.dummy && !(b.bu > 0))) continue;

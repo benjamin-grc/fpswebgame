@@ -118,6 +118,8 @@ function halo(it) {
 const gX = {},
   enBloc = id => (gX[id] || (gX[id] = fondre(piece(id), bm))).clone();
 function put(it) {
+  // avant d'entrer au village, on pose dans sa réserve
+  if (prep) return garderAuCoffre(it);
   // entre amis, ce qu'on pose passe par le serveur, qui lui donne un numéro et le montre à tous (79-butin-commun.js)
   if (jeu.multi && it.n === undefined) {
     if (semis < 0) return direPose(it);
@@ -155,6 +157,7 @@ const addI = (k, x, z, o = {}) => put({k, x, z, y: o.y ?? H(x, z), ...o});
 // balles dans cette boîte
 const balles = it => it.q ?? AMMO[it.i];
 function drip(it) {
+  if (prep) return sortirDuCoffre(it);
   lootG.remove(it.g);
   const i = items.indexOf(it);
   if (i >= 0) items.splice(i, 1);
@@ -437,7 +440,7 @@ function gain(t) {
 }
 function grab(q) {
   const it = q && q.k ? q : look_;
-  if (!it || me.dead || me.sw || !items.includes(it)) return;
+  if (!it || me.dead || me.sw || !(prep ? coffre.l : items).includes(it)) return;
   const i = it.i;
   me.heal = 0;
   if (it.k !== 'w') {
@@ -446,6 +449,7 @@ function grab(q) {
   }
   if (demander(it, () => grab(it))) return;
   // déjà la même arme : on garde les munitions, et ses accessoires vont dans le sac
+  if (prep && me.inv.includes(i)) return dire('Vous emportez déjà cette arme');
   if (me.inv.includes(i)) {
     me.rar[i] = max(me.rar[i], it.rar);
     me.am[i].r += it.m;
@@ -471,7 +475,8 @@ function grab(q) {
   drip(it);
   look_ = null;
   A.click(1100, 0.5, 0.06);
-  swap(i);
+  if (prep) prendreEnMain(i);
+  else swap(i);
   hud();
 }
 // pose une de ses deux armes au sol, avec tout ce qui est monté dessus
@@ -485,6 +490,7 @@ function poserArme(s, y) {
     old: 1
   });
   me.am[o].m = 0;
+  if (prep) rendreBalles(o);
   me.att[o] = {};
   monter(o, {});
   me.inv[s] = -1;
@@ -504,6 +510,8 @@ function porteTip() {
   return isT ? (porte_.but ? 'Fermer la porte' : 'Ouvrir la porte') : `${K('agit')} pour ${porte_.but ? 'fermer' : 'ouvrir'} la porte`;
 }
 function lootTip() {
+  const s = jeu.sortir && sortieTip();
+  if (s) return s;
   if (me.heal > 0) return `Soin en cours, ${me.heal.toFixed(1)} s`;
   const p = porteTip();
   if (p) return p;
@@ -716,6 +724,7 @@ function survivants(dt) {
 const utile = it => it.k === 'a' || (PARK[it.k] ? !!place_(PARK[it.k]) : it.k === 'p' && me.ar < 100);
 function ramasser(it) {
   let t = '';
+  if (prep && it.k === 'a') return puiser(it, 2);
   if (it.k === 'a') {
     me.am[it.i].r += balles(it);
     t = `+${balles(it)} munitions, ${W[it.i].name}`;
@@ -735,7 +744,7 @@ function ramasser(it) {
 // entre amis, le serveur tient aussi l'armure et les soins
 function blinder() {
   me.ar = min(100, me.ar + 50);
-  if (jeu.multi) envoyer(['s', 1]);
+  if (jeu.multi && !prep) envoyer(['s', 1]);
 }
 function upLoot(dt) {
   if (zone.on) upZone(dt);

@@ -111,6 +111,7 @@ function prendre(it) {
 const court = i => W[i].name.split(' ').pop();
 /* écran */
 let sacO = false,
+  prep = false, // avant d'entrer au village : ce qui est à terre, c'est ma réserve (795-extraction.js)
   tire = null,
   solS = '',
   solT = 0;
@@ -138,6 +139,7 @@ function objet(id, src) {
   return b;
 }
 function dessiner() {
+  if (prep) majPrep();
   srcs.clear();
   const f = document.activeElement,
     cle = f && f.dataset && f.dataset.c;
@@ -151,7 +153,17 @@ function dessiner() {
     c.dataset.k = k;
     A_.append(c);
     if (i < 0) {
-      c.append(el('p', '', jeu.butin ? `Emplacement ${k + 1} vide` : 'Pas d’arme en main'));
+      c.append(
+        el(
+          'p',
+          '',
+          prep && !k && me.inv[1] < 0
+            ? 'Sans arme, on vous donne un pistolet et deux chargeurs'
+            : jeu.butin
+              ? `Emplacement ${k + 1} vide`
+              : 'Pas d’arme en main'
+        )
+      );
       continue;
     }
     const w = W[i],
@@ -206,6 +218,7 @@ function dessiner() {
     }
     c.append(st);
   }
+  if (prep) A_.append(lignePlaques());
   // sac
   const g = $('sGrille');
   g.textContent = '';
@@ -228,22 +241,24 @@ function dessiner() {
     if (n) n.focus({focusVisible: true});
   }
 }
-const pres = () =>
+const pres = () => (prep ? rayons() : aTerre());
+const aTerre = () =>
   items
     .filter(it => hypot(it.x - me.p.x, it.z - me.p.z) < 3.2 && abs(it.y - me.p.y) < 1.6)
     .sort((a, b) => hypot(a.x - me.p.x, a.z - me.p.z) - hypot(b.x - me.p.x, b.z - me.p.z))
     .slice(0, 24);
-const NOMS = {a: it => `${balles(it)} balles ${court(it.i)}`, p: () => 'Plaque de blindage'};
+const NOMS = {a: it => `${balles(it)} balles\n${court(it.i)}`, p: () => 'Plaque de blindage'};
 function sol() {
   const s = $('sSol'),
     l = jeu.butin ? pres() : Object.keys(PIECES);
-  solS = jeu.butin ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
+  solS = prep ? 'c' : jeu.butin ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
   for (const [b, q] of srcs) if (q.t === 'sol') srcs.delete(b);
   s.textContent = '';
-  s.append(el('h2', '', jeu.butin ? 'À terre' : 'Réserve'));
+  s.append(el('h2', '', prep ? 'Ma réserve' : jeu.butin ? 'À terre' : 'Réserve'));
   const g = el('div', 'li');
   s.append(g);
-  if (!l.length) g.append(el('p', '', 'Rien à portée de main.'));
+  if (!l.length)
+    g.append(el('p', '', prep ? coffre.dit || 'Elle est vide : ressortez vivant du village pour la remplir.' : 'Rien à portée de main.'));
   l.forEach((it, n) => {
     let b;
     if (!jeu.butin) b = objet(it, {t: 'sol'});
@@ -266,6 +281,7 @@ function sol() {
       if (p && p.w > 1) b.classList.add('lg');
     }
     b.dataset.c = 't' + n;
+    if (prep && it.nb > 1) b.append(el('i', 'nb', '×' + it.nb));
     g.append(b);
   });
 }
@@ -274,13 +290,15 @@ function fiche(b) {
     f = $('fiche');
   f.textContent = '';
   if (!q) {
-    f.textContent = !jeu.butin
-      ? 'Choisis un accessoire : il se monte sur ton arme.'
-      : isT
-        ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
-        : pad.on
-          ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
-          : 'Glisse un objet où tu veux. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
+    f.textContent = prep
+      ? 'Cliquez sur ce que vous voulez emporter, ou glissez-le. Si vous tombez au village, tout ce que vous portez est perdu.'
+      : !jeu.butin
+        ? 'Choisissez un accessoire : il se monte sur votre arme.'
+        : isT
+          ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
+          : pad.on
+            ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
+            : 'Glissez un objet où vous voulez. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
     return;
   }
   if (q.it && q.it.k === 'w') {
@@ -307,7 +325,7 @@ function fiche(b) {
     const l = mesArmes()
       .filter(i => va(i, q.id))
       .map(court);
-    f.append(el('small', '', l.length ? `Va sur : ${l.join(', ')}` : 'Ne va sur aucune de tes armes'));
+    f.append(el('small', '', l.length ? `Va sur : ${l.join(', ')}` : 'Ne va sur aucune de vos armes'));
   }
 }
 function sortir(q) {
@@ -390,6 +408,11 @@ function agir(b) {
     dessiner();
     return;
   }
+  // avant d'entrer, un clic remet dans la réserve
+  if (prep && q.t === 'sac' && !PIECES[q.id]) {
+    deplacer(q, {t: 'sol'});
+    return;
+  }
   if (q.id === 'soin' && q.t === 'sac') {
     if (me.hp < 100) {
       fermer();
@@ -427,7 +450,7 @@ function agir(b) {
       hud();
       dessiner();
     } else dire('Sac plein');
-  } else dire('Ne va sur aucune de tes armes');
+  } else dire('Ne va sur aucune de vos armes');
 }
 function jeter(b) {
   const q = srcs.get(b);
@@ -448,7 +471,9 @@ function quitter(k) {
   dessiner();
 }
 function ouvrir() {
-  if (state !== 'play' || me.dead || sacO) return;
+  if (!prep && (state !== 'play' || me.dead || sacO)) return;
+  $('sPrep').hidden = !prep;
+  $('sFermer').textContent = prep ? 'Revenir au menu' : 'Refermer le sac';
   sacO = true;
   toutLacher();
   inp.jx = inp.jy = 0;
@@ -469,13 +494,19 @@ function fermer(sec) {
   sacO = false;
   tire && lacher();
   $('sacoche').hidden = true;
+  if (prep) {
+    prep = false;
+    $('menu').hidden = false;
+    A.click(800, 0.3, 0.06);
+    return;
+  }
   $('touch').hidden = !isT;
   if (!sec && state === 'play' && !pad.on) lock();
   A.click(800, 0.3, 0.06);
 }
 // à chaque image : objets à portée, fermeture si l'on tombe
 function sacTick(dt) {
-  if (!sacO) return;
+  if (!sacO || prep) return;
   if (state !== 'play' || me.dead) {
     fermer(1);
     return;
@@ -573,6 +604,10 @@ function vise(x, y) {
   });
   addEventListener('pointercancel', () => tire && lacher());
   s.addEventListener('click', e => {
+    if (e.target.closest('[data-plaque]')) {
+      rangerPlaque();
+      return;
+    }
     const p = e.target.closest('[data-poser]');
     if (p) {
       quitter(+p.dataset.poser);
