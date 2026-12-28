@@ -147,8 +147,9 @@ const SOL = `{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float n1=G_(wQ.xz*.045)-.5
    diffuseColor.rgb*=1.-.17*(1.-smoothstep(-ap,ap,pl-.3))*step(rd,1e3);diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-smoothstep(-ap,ap,pl));}
   // berge
   {vec3 s_=mix(${L3('#f3dca6')},${L3('#dcb877')},1.-smoothstep(-al,al,lc-1.012));diffuseColor.rgb*=1.-.15*(1.-smoothstep(-al,al,lc-1.09));diffuseColor.rgb=mix(diffuseColor.rgb,s_,1.-smoothstep(-al,al,lc-1.072));}}`;
+// abri : sous terre, où le soleil n'entre pas ; sans cela, il passerait par les coutures des ombres
 function mat(o, kind) {
-  const {sol, ...q0} = o,
+  const {sol, abri, ...q0} = o,
     m = new T.MeshStandardMaterial(Object.assign({roughness: 0.93, metalness: 0, envMapIntensity: 0.55}, q0));
   m.onBeforeCompile = s => {
     s.uniforms.gr = {value: grain};
@@ -249,8 +250,13 @@ function mat(o, kind) {
   `
         )
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'sol' ? SOL : ''));
+    if (abri)
+      s.fragmentShader = s.fragmentShader.replace(
+        '#include <lights_fragment_begin>',
+        T.ShaderChunk.lights_fragment_begin.replace('NUM_DIR_LIGHTS > 0', '0 > 1')
+      );
   };
-  m.customProgramCacheKey = () => 'k' + kind;
+  m.customProgramCacheKey = () => 'k' + kind + (abri ? 'a' : '');
   return m;
 }
 let WG = new T.Group();

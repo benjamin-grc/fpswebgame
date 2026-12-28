@@ -321,16 +321,17 @@ class Interieur {
   habille(murs, planchers) {
     this.poser(0, 0);
     for (const e of murs) {
-      const {f, r, i, y0, y1} = e.pan_,
+      const {f, r, i, y0, y1, u = 0, l = 1} = e.pan_,
         n = r % 2 ? this.D : this.L,
-        t = (i - (n - 1) / 2) * 2,
+        // milieu du panneau, ou du bout de mur qu'il en reste à côté d'une fenêtre
+        t = (i - (n - 1) / 2) * 2 + u,
         // côtés : 0 devant, 1 droite, 2 derrière, 3 gauche, panneaux comptés de gauche à droite vus de dehors
         a = r === 0 ? t : r === 1 ? -t : r === 2 ? -t : t,
         p = (r % 2 ? this.L : this.D) - 0.408,
         d = this.P.length / 3,
         sens = r === 0 || r === 1 ? -1 : 1,
         lim = (r % 2 ? this.D : this.L) - 0.4;
-      this.pan(f, r % 2, -sens * p, sens, max(a - 1, -lim), min(a + 1, lim), y0, y1);
+      this.pan(f, r % 2, -sens * p, sens, max(a - l, -lim), min(a + l, lim), y0, y1);
       this.lier(e, d);
     }
     for (const {f, u, v, e, v0, v1} of planchers) {

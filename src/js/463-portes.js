@@ -11,7 +11,7 @@ function porte(b, x, y, z, [tx, tz], [nx, nz], l, h, battants, cote, col, gene) 
     const w = l / battants,
       e = box('wood', x, y + h / 2, z, battants > 1 ? w + 0.01 : w - 0.02, h, 0.07, col, {ghost: 1, br: 1, porte: p});
     e.gond = [x + (tx * s * l) / 2, z + (tz * s * l) / 2, s, w];
-    e.angle = gene && gene(s) ? 1.9 : ANGLES[0];
+    e.angle = gene && gene(s) ? 2.6 : ANGLES[0];
     b.all.push(e);
     p.v.push(e);
   }

@@ -11,7 +11,9 @@ const WATER = -0.42;
       1 - smooth(1, 1.35, el(x, z, 8, -2, 64, 50)),
       1 - smooth(1, 1.4, el(x, z, 62, -62, 34, 30)),
       1 - smooth(1, 1.5, el(x, z, 76, -8, 20, 24)),
-      1 - smooth(6, 16, hypot(x + 33, z - 52))
+      1 - smooth(6, 16, hypot(x + 33, z - 52)),
+      // bien plat au-dessus du souterrain
+      1 - smooth(3, 10, hypot(max(-31 - x, 0, x + 15), max(-16 - z, 0, z - 49)))
     );
   for (let j = 0; j < N; j++)
     for (let i = 0; i < N; i++) {
@@ -38,14 +40,19 @@ const WATER = -0.42;
       o = j * N + i;
     return lerp(lerp(G[o], G[o + 1], f), lerp(G[o + N], G[o + N + 1], f), g);
   };
-  /* souterrain : couloirs en angle droit, rampe à chaque bout */
+  /* souterrain : couloirs en angle droit, sur des demi-mètres ronds, et un escalier à chaque bout */
   const TR = (MC.TR = [
-    [-23, -15.35, -15.5, -12.65, x => (-15.5 - x) / 6.2],
-    [-24.35, -15.35, -21.65, 18.85, null],
-    [-26.2, 6, -20.6, 12.5, null],
-    [-30.85, 16.15, -21.65, 18.85, null],
-    [-30.85, 16.15, -28.15, 48, (x, z) => (48 - z) / 6.2]
+    [-23, -15.5, -15.5, -12.5, x => (-15.5 - x) / 6.2],
+    [-24.5, -15.5, -21.5, 19, null],
+    [-26.5, 6, -20.5, 12.5, null],
+    [-31, 16, -21.5, 19, null],
+    [-31, 16, -28, 48, (x, z) => (48 - z) / 6.2]
   ]);
+  // là où les escaliers sont à ciel ouvert ; partout ailleurs, on marche au-dessus sans rien voir
+  MC.FOSSES = [
+    [-21, -15.5, -15.5, -12.5],
+    [-31, 42.5, -28, 48]
+  ];
   const dep = (MC.dep = (x, z) => {
     if (x < -32 || x > -15 || z < -16 || z > 48.5) return 0;
     let d = 0;
@@ -294,9 +301,11 @@ graine(1506930636);
             signeDe = i => {
               if (i < 0 || i >= n) return '';
               if (plan) return ouv[f][cote][inv < 0 ? n - 1 - i : i];
+              // une église : l'entrée au milieu, à cheval sur deux panneaux, et un passage en face
+              if (o.centre && s % 2 === fr % 2) return abs(i - (n - 1) / 2) < 1 ? (f ? '.' : 'M') : f && s === fr ? 'f' : '.';
               if (
                 (o.gate && !f && s === fr && abs(i - di) <= 1) ||
-                (!f && ((s === fr && i === di) || (s === bk && i === (bk % 2 ? 0 : n - 1) && !o.one)))
+                (!f && ((s === fr && i === di) || (s === bk && i === (bk % 2 ? 1 : n - 2) && !o.one)))
               )
                 return 'P';
               return !o.blind && (n < 4 ? i === 1 : i % 2 === (o.ph || 0)) ? 'f' : '.';
@@ -305,8 +314,24 @@ graine(1506930636);
             vit = signe === 'V',
             door = signe === 'P',
             win = signe === 'f',
-            // un volet se rabat sur le mur d'à côté : pas devant une porte, ni dans le vide au coin de la maison
-            volets = [-1, 1].filter(t => signeDe(i + t * inv) === '.');
+            demi = signe === 'M',
+            // de quel côté la maison s'arrête, -1 à gauche, 1 à droite ; de quel côté continue une porte à cheval
+            coin = [-1, 1].find(t => !signeDe(i + t * inv)) || 0,
+            suite = demi ? [-1, 1].find(t => signeDe(i + t * inv) === 'M') : 0,
+            // ce qui est ouvert, de -1 à 1 : une fenêtre garde du mur de chaque côté, et s'écarte de l'angle de la maison
+            [o0, o1] = win
+              ? [-0.6 - 0.2 * coin, 0.6 - 0.2 * coin]
+              : vit
+                ? [coin < 0 ? -0.5 : -1, coin > 0 ? 0.5 : 1]
+                : demi
+                  ? [min(0, suite), max(0, suite)]
+                  : [-1, 1],
+            cb = (o0 + o1) / 2,
+            lb = o1 - o0,
+            // un volet se rabat sur le mur d'à côté, jamais devant une porte ni dans le vide : deux battants, ou un seul, plus large
+            libres = [-1, 1].filter(t => signeDe(i + t * inv) === '.'),
+            vl = libres.length > 1 ? 0.58 : 0.8,
+            volets = libres.map(t => cb + t * (lb / 2 + 0.13 + vl / 2));
           const D = [],
             dc = (...a) => {
               const q = deco(...a);
@@ -326,22 +351,36 @@ graine(1506930636);
             [1, 1.05, 1.15],
             [2, 2.2, 0.8]
           ]) {
-            if ((door && r < 2) || (big && r === 2) || ((win || vit) && r === 1)) continue;
-            const e = box(m, px, f * 3 + y0 + h / 2, pz, s % 2 ? 0.4 : 2, h, s % 2 ? 2 : 0.4, col, {
-              bld: b,
-              wall: 1,
-              key: f + '_' + s + '_' + i,
-              row: r,
-              br: 1,
-              pan_: {f, r: cote, i: rang, y0: f * 3 + y0, y1: f * 3 + y0 + h}
-            });
-            e.dq = D;
-            b.w.push(e);
-            b.all.push(e);
+            if ((door && r < 2) || (big && r === 2)) continue;
+            // à hauteur de l'ouverture, il ne reste que le mur de part et d'autre
+            const perce = r < 2 && (demi || ((win || vit) && r === 1));
+            for (const [a, c] of perce
+              ? [
+                  [-1, o0],
+                  [o1, 1]
+                ]
+              : [[-1, 1]]) {
+              if (c - a < 0.01) continue;
+              const suivant = seed,
+                u = (a + c) / 2,
+                e = box(m, px + LX[0] * u, f * 3 + y0 + h / 2, pz + LX[1] * u, s % 2 ? 0.4 : c - a, h, s % 2 ? c - a : 0.4, col, {
+                  bld: b,
+                  wall: 1,
+                  key: f + '_' + s + '_' + i,
+                  row: r,
+                  br: 1,
+                  pan_: {f, r: cote, i: rang, y0: f * 3 + y0, y1: f * 3 + y0 + h, u, l: (c - a) / 2}
+                });
+              // ces bouts de mur ne décalent pas les tirages du reste du village
+              if (perce) seed = suivant;
+              e.dq = D;
+              b.w.push(e);
+              b.all.push(e);
+            }
           }
           // soubassement, chaînes d'angle, colombages
           const bord = i === 0 || i === n - 1;
-          if (!f && !door) lat('pierre', 0, 0.2, 2.02, 0.44, 0.12, '#bfb096', 0.04);
+          if (!f && !door) lat('pierre', -suite / 2, 0.2, demi ? 1.02 : 2.02, 0.44, 0.12, '#bfb096', 0.04);
           if (m === 'pierre' && s % 2 === 0 && bord) {
             // en équerre, pour ne dépasser ni dans la pièce ni devant une fenêtre
             const cx = px > x ? 1 : -1;
@@ -357,7 +396,7 @@ graine(1506930636);
           }
           if (m === 'wood') {
             lat('wood', 0, 2.86, 2.04, 0.2, 0.1, FR, 0.03);
-            if (bord) for (const t of [-1, 1]) lat('wood', t * 0.9, 1.5, 0.24, 3, 0.1, FR, 0.03);
+            if (coin) lat('wood', coin * 0.9, 1.5, 0.24, 3, 0.1, FR, 0.03);
             if (!door && !win && !vit && (i + f) % 2) {
               lat('wood', 0, 1.55, 2.9, 0.14, 0.08, FR, 0.02, 0.95);
               lat('wood', 0, 1.55, 2.9, 0.14, 0.08, FR, 0.02, -0.95);
@@ -369,7 +408,7 @@ graine(1506930636);
             if (bord) lat('wood', 1, 1.5, 0.18, 3, 0.12, TC, 0.03);
             if (win) {
               lat('wood', 0, 0.98, 2, 0.15, 0.12, TC, 0.03);
-              for (const t of [-0.36, 0.36]) lat('wood', t, 0.6, 0.13, 0.7, 0.1, TC, 0.025);
+              for (const t of [-0.36, 0.36]) lat('wood', cb + t, 0.6, 0.13, 0.7, 0.1, TC, 0.025);
             } else if (!door && !vit) {
               const q = floor(hz(x + i * 3.1, z + f * 7.7, s) * 3);
               if (q !== 1) lat('wood', 0, 1.52, 2.98, 0.16, 0.1, TC, 0.024, 0.97);
@@ -378,27 +417,25 @@ graine(1506930636);
           }
           if (vit) {
             // devanture : cadre de couleur, soubassement en bois, store rayé
-            for (const t of [-1, 1]) lat('wood', t * 0.95, 1.32, 0.14, 1.8, 0.14, vc, 0.05);
-            lat('wood', 0, 2.27, 2.06, 0.18, 0.16, vc, 0.05);
-            lat('wood', 0, 0.27, 1.9, 0.44, 0.08, vc, 0.06);
-            lat('stone', 0, 0.54, 2.02, 0.08, 0.34, '#f3e7cc', 0.06);
-            lat('wood', 0, 1.36, 0.06, 1.66, 0.06, vc, -0.2);
+            for (const t of [o0 + 0.05, o1 - 0.05]) lat('wood', t, 1.32, 0.14, 1.8, 0.14, vc, 0.05);
+            lat('wood', cb, 2.27, lb + 0.06, 0.18, 0.16, vc, 0.05);
+            lat('wood', cb, 0.27, lb - 0.1, 0.44, 0.08, vc, 0.06);
+            lat('stone', cb, 0.54, lb + 0.02, 0.08, 0.34, '#f3e7cc', 0.06);
+            lat('wood', cb, 1.36, 0.06, 1.66, 0.06, vc, -0.2);
           }
           if (o.store && s === fr && !f && (vit || door))
             for (let k = 0; k < 5; k++) lat('bag', (k - 2) * 0.4, 2.66, 0.4, 0.05, 1.3, k % 2 ? '#efe4ca' : o.store, 0.56, 0, 0.36);
           if (win) {
-            for (const t of [-1, 1]) {
-              lat('wood', t * 0.94, 1.63, 0.15, 1.24, 0.14, FR, 0.045);
-              if (volets.includes(t))
-                for (const q of [-0.36, 0.36]) lat('wood', t * 1.42, 1.62 + q, 0.74, 0.1, 0.05, C(vc).lerp(C('#ffffff'), 0.35), 0.09);
-            }
-            lat('wood', 0, 2.27, 2.06, 0.17, 0.16, FR, 0.05);
-            lat('stone', 0, 1.02, 2.12, 0.15, 0.36, '#f3e7cc', 0.12);
+            for (const t of [-1, 1]) lat('wood', cb + t * (lb / 2 + 0.05), 1.63, 0.15, 1.24, 0.14, FR, 0.045);
+            for (const u of volets)
+              for (const q of [-0.36, 0.36]) lat('wood', u, 1.62 + q, vl - 0.08, 0.1, 0.05, C(vc).lerp(C('#ffffff'), 0.35), 0.09);
+            lat('wood', cb, 2.27, lb + 0.3, 0.17, 0.16, FR, 0.05);
+            lat('stone', cb, 1.02, lb + 0.36, 0.15, 0.36, '#f3e7cc', 0.12);
             if (hz(px * 1.7, pz * 1.3, f) < 0.55) {
-              lat('wood', 0, 0.83, 1.62, 0.27, 0.3, '#a5683c', 0.19);
+              lat('wood', cb, 0.83, lb, 0.27, 0.3, '#a5683c', 0.19);
               const p = FL[floor(hz(x, z, f + 3) * FL.length)];
-              for (let k = 0; k < 8; k++) {
-                const u = -0.7 + k * 0.2,
+              for (let k = 0; k < 6; k++) {
+                const u = cb - 0.48 + k * 0.19,
                   q = hz(px + k, pz, f),
                   bx_ = px + ox * (0.39 + (k % 2 ? 0.05 : -0.04)) + LX[0] * u,
                   bz = pz + oz * (0.39 + (k % 2 ? 0.05 : -0.04)) + LX[1] * u;
@@ -410,9 +447,13 @@ graine(1506930636);
               }
             }
           }
-          if (door && !big) {
-            for (const t of [-1, 1]) lat('wood', t * 1.0, 1.12, 0.2, 2.34, 0.16, FR, 0.05);
-            lat('wood', 0, 2.3, 2.24, 0.2, 0.18, FR, 0.05);
+          // le milieu de la porte : celui du panneau, ou son bord quand elle est à cheval
+          const entree = (door && !big) || (demi && suite > 0),
+            ex = px + LX[0] * suite,
+            ez = pz + LX[1] * suite;
+          if (entree) {
+            for (const t of [-1, 1]) lat('wood', suite + t, 1.12, 0.2, 2.34, 0.16, FR, 0.05);
+            lat('wood', suite, 2.3, 2.24, 0.2, 0.18, FR, 0.05);
             if (s === fr && !o.hall && !o.store) {
               lat('tuile', 0, 2.74, 2.5, 0.12, 1.25, o.roof || '#e8604a', 0.5, 0, 0.45);
               for (const t of [-1, 1]) {
@@ -423,7 +464,7 @@ graine(1506930636);
               lat('steel', 1.32, 2.02, 0.16, 0.24, 0.16, '#ffdc7a', 0.14);
             }
           }
-          if (!f && !door && !vit && !o.hall && hz(px * 0.9, pz * 2.3, 7) < 0.34) {
+          if (!f && !door && !vit && !demi && !o.hall && hz(px * 0.9, pz * 2.3, 7) < 0.34) {
             const u = (hz(px, pz, 9) - 0.5) * 0.8,
               r = 0.42 + hz(px, pz, 11) * 0.16;
             if (hz(px, pz, 12) < 0.5) bouquet(px + ox * 0.72 + LX[0] * u, r * 0.55, pz + oz * 0.72 + LX[1] * u, r, 5, D);
@@ -433,39 +474,44 @@ graine(1506930636);
             }
           }
           if (win) {
-            dc('stone', px + ox * 0.1, f * 3 + 1.05, pz + oz * 0.1, s % 2 ? 0.46 : 1.7, 0.12, s % 2 ? 1.7 : 0.46, '#d9ccb0');
-            dc('wood', px, f * 3 + 2.24, pz, s % 2 ? 0.44 : 2, 0.13, s % 2 ? 2 : 0.44, '#6b4a2c');
-            dc('wood', px, f * 3 + 1.62, pz, s % 2 ? 0.06 : 0.08, 1.15, s % 2 ? 0.08 : 0.06, FR);
-            dc('wood', px, f * 3 + 1.7, pz, s % 2 ? 0.06 : 1.9, 0.07, s % 2 ? 1.9 : 0.06, FR);
-            for (const t of volets)
+            const wx = px + LX[0] * cb,
+              wz = pz + LX[1] * cb,
+              // l long, e épais, dans le sens du mur
+              bar = (k, y, l, h, e, c) => dc(k, wx, f * 3 + y, wz, s % 2 ? e : l, h, s % 2 ? l : e, c);
+            dc('stone', wx + ox * 0.1, f * 3 + 1.05, wz + oz * 0.1, s % 2 ? 0.46 : lb + 0.06, 0.12, s % 2 ? lb + 0.06 : 0.46, '#d9ccb0');
+            bar('wood', 2.24, lb + 0.2, 0.13, 0.44, '#6b4a2c');
+            bar('wood', 1.62, 0.08, 1.15, 0.06, FR);
+            bar('wood', 1.7, lb, 0.07, 0.06, FR);
+            for (const u of volets)
               dc(
                 'wood',
-                px + ox * 0.25 + LX[0] * t * 1.42,
+                px + ox * 0.25 + LX[0] * u,
                 f * 3 + 1.62,
-                pz + oz * 0.25 + LX[1] * t * 1.42,
-                s % 2 ? 0.06 : 0.82,
+                pz + oz * 0.25 + LX[1] * u,
+                s % 2 ? 0.06 : vl,
                 1.2,
-                s % 2 ? 0.82 : 0.06,
+                s % 2 ? vl : 0.06,
                 vc
               );
           }
-          if (door && !big) {
-            deco('wood', px, 2.24, pz, s % 2 ? 0.46 : 2.1, 0.16, s % 2 ? 2.1 : 0.46, '#6b4a2c');
+          if (entree) {
+            deco('wood', ex, 2.24, ez, s % 2 ? 0.46 : 2.1, 0.16, s % 2 ? 2.1 : 0.46, '#6b4a2c');
             for (const t of [-1, 1])
               deco(
                 'stone',
-                px + (s % 2 ? 0 : t * 0.98),
+                ex + (s % 2 ? 0 : t * 0.98),
                 1.1,
-                pz + (s % 2 ? t * 0.98 : 0),
+                ez + (s % 2 ? t * 0.98 : 0),
                 s % 2 ? 0.48 : 0.16,
                 2.2,
                 s % 2 ? 0.16 : 0.48,
                 '#d9ccb0'
               );
-            porte(b, px - ox * 0.28, 0.08, pz - oz * 0.28, [LX[0], LX[1]], [-ox, -oz], 1.78, 2.07, 2, 1, vc, t =>
-              'fV'.includes(signeDe(i + t * inv) || '.')
-            );
-            deco('stone', px + ox * 0.6, 0.04, pz + oz * 0.6, s % 2 ? 0.9 : 1.7, 0.12, s % 2 ? 1.7 : 0.9, '#a89c85');
+            if (door || s === fr)
+              porte(b, ex - ox * 0.28, 0.08, ez - oz * 0.28, [LX[0], LX[1]], [-ox, -oz], 1.78, 2.07, 2, 1, vc, t =>
+                'fV'.includes(signeDe(i + (demi && t > 0 ? 2 : t) * inv) || '.')
+              );
+            deco('stone', ex + ox * 0.6, 0.04, ez + oz * 0.6, s % 2 ? 0.9 : 1.7, 0.12, s % 2 ? 1.7 : 0.9, '#a89c85');
           }
         }
       }
@@ -812,9 +858,9 @@ graine(1506930636);
     sl: 0.7,
     roof: '#7b6a62',
     decor: [
-      ['etabli', -3, -3.6, 0, 2.4],
+      ['etabli', -4.6, -1.7, 1, 2.2],
       ['etabli', 4.6, -0.4, 3, 2],
-      ['bucher', 2.6, -3.6, 0, 2],
+      ['bucher', 0.5, -3.6, 0, 1.4],
       ['caisse', -4, 0.6, 0, 0.8],
       ['caisse', -4.1, 1.5, 1, 0.6],
       ['tonneau', -4.2, 2.8],
@@ -870,7 +916,7 @@ graine(1506930636);
   [['#24408e'], ['#f1efe6'], ['#c23a2c']].forEach(([c], i) => deco('steel', 35.85 + i * 0.42, 5.8, -7.4, 0.42, 0.85, 0.03, c));
   /* église */
   {
-    const ch = maison(-10, -20, 4, 8, 2, {
+    maison(-10, -20, 4, 8, 2, {
       front: 0,
       attic: false,
       nost: 1,
@@ -881,6 +927,7 @@ graine(1506930636);
       tile: '#b9ae98',
       col: '#f3e4c2',
       one: 1,
+      centre: 1,
       vol: '#8a5632',
       decor: [
         ...[4.4, 2.8, 1.2, -0.4, -2].flatMap(z => [
@@ -899,7 +946,8 @@ graine(1506930636);
     });
     for (const s of [-1, 1])
       for (let k = 0; k < (s < 0 ? 3 : 4); k++) {
-        box('pierre', -10 + s * 4.35, 1.6, -26.4 + k * 4.2, 0.7, 3.2, 0.8, '#bfae8c');
+        // contreforts, entre les vitraux
+        box('pierre', -10 + s * 4.35, 1.6, -25 + k * 4, 0.7, 3.2, 0.8, '#bfae8c');
       }
     tour(-10, -32, 12.2);
     const W = [
@@ -950,8 +998,6 @@ graine(1506930636);
       .out();
     add3(bell, -10, 15.7, -32);
     box('wood', -10, 16.75, -32, 4.8, 0.22, 0.22, '#5d3f24');
-    // passage entre nef et clocher
-    for (const e of bx) if (e.bld === ch && e.wall && e.key === '0_2_' + 2 && e.row < 2) e.kill = 1;
     // cimetière, entre l'église et le presbytère
     for (let k = 0; k < 6; k++)
       for (const [x, d] of [
@@ -1007,6 +1053,7 @@ graine(1506930636);
     add3(hub, mx, y + 9.6, mz + 3.9);
   }
   /* ferme */
+  graine(490430070);
   {
     maison(51, -75, 10, 6, 1, {
       front: 0,
@@ -1021,9 +1068,12 @@ graine(1506930636);
       sl: 0.7,
       roof: '#7b6a62',
       decor: [
-        ...[-8.6, -7.4, 7.4, 8.6].map((x, i) => ['foin', x, -4.6 + (i % 2) * 0.8, 0, 2 + (i % 2)]),
+        ['foin', -8.6, -4.6, 0, 2],
+        ['foin', -7.4, -3.8, 0, 3],
+        ['foin', 9.1, -1.7, 1, 2],
+        ['foin', 9.1, -0.3, 1, 3],
         ['foin', -8.6, 3.4, 1, 1],
-        ['etabli', 4.4, -5.6, 0, 2.6],
+        ['etabli', 3.75, -5.6, 0, 2.6],
         ['tonneau', -5, -5],
         ['tonneau', -4.2, -5.1],
         ['sacs', 9, 1.2, 3, 3],
@@ -1043,14 +1093,14 @@ graine(1506930636);
       sl: 0.6,
       // étable : stalles de part et d'autre d'une allée
       decor: [
-        ...[-8.4, -5.2, 5.2, 8.4].flatMap(x => [
-          ['foin', x, -5, 0, 1],
-          ['table', x + 1.5, -4.2, 1, 2.4, 0.12, BOIS, 0]
+        ...[-4.4, -1, 2.4, 5.8].flatMap(x => [
+          ['table', x, -4.2, 1, 2.4, 0.12, BOIS, 0],
+          ['foin', x + 1.7, -5, 0, 1]
         ]),
         ['etagere', 9.6, 2.5, 3, 1.6, 'boites'],
         ['tonneau', -9, 4.6],
         ['sacs', -9.6, 1.5, 1, 3],
-        ['balai', -3, -5.6, 0]
+        ['balai', -9.2, -5.6, 0]
       ]
     });
     logis(50, -52, 2, 'longue', {fume: 1, col: '#fbeccb', vol: '#26b3c4'});
@@ -1071,11 +1121,11 @@ graine(1506930636);
       [44, -72, 0],
       [45.3, -72, 0],
       [44.6, -72, 1.35],
-      [58, -79, 0],
-      [58, -77.4, 0],
+      [52.6, -80, 0],
+      [52.6, -78.5, 0],
       [56, -60, 0],
       [38, -58, 0],
-      [63, -58, 0.0],
+      [66, -59.5, 0],
       [-52, -32, 0],
       [-44, -58, 0],
       [-86, -28, 0],
@@ -1125,8 +1175,8 @@ graine(1506930636);
     add3(k.out(), 62, 0, -56.5, 0.5);
     box('steel', 62, 0.95, -56.5, 3.6, 1.5, 2, '#000', {ghost: 1, yaw: 0.5});
     box('steel', 61.5, 2.7, -56.2, 1.6, 0.1, 1.4, '#000', {ghost: 1, yaw: 0.5});
-    box('wood', 36.5, 0.95, -78, 4.2, 0.8, 2, '#7d5a3a', {yaw: 1.4});
-    for (const s of [-1, 1]) deco('steel', 36.5 + s * 0.95, 0.4, -78, 0.25, 0.8, 0.8, '#1a1a1a');
+    box('wood', 38.4, 0.95, -74.5, 4.2, 0.8, 2, '#7d5a3a', {yaw: 1.4});
+    for (const s of [-1, 1]) deco('steel', 38.4 + s * 0.95, 0.4, -74.5, 0.25, 0.8, 0.8, '#1a1a1a');
   }
   /* garage */
   {
@@ -1145,8 +1195,8 @@ graine(1506930636);
       vol: '#e2553f',
       decor: [
         ['etabli', -5.4, -4.6, 0, 3],
-        ['etabli', 5.6, -4.6, 0, 2.4],
-        ['casiers', 0.6, -4.6, 0, 3],
+        ['etabli', 1.95, -4.6, 0, 2.2],
+        ['casiers', -1, -4.6, 0, 3],
         ['moteur', -4.4, -1.2, 1],
         ['pneus', -7, 0.6, 0, 5],
         ['pneus', -7, 1.5, 0, 3],
@@ -1212,90 +1262,186 @@ graine(1506930636);
     MC.boat = add3(k.out(), -55.4, WATER - 0.12, 62.6, 0.35);
     box('wood', -55.4, -0.15, 62.6, 3.6, 0.6, 1.2, '#000', {ghost: 1, yaw: 0.35});
   }
-  /* souterrain : murs, plafond, éclairage */
+  /* souterrain */
+  // La pierre des couloirs est un seul maillage, éclairé d'avance autour des lampes : de vraies lumières, qu'on allume et qu'on
+  // éteint, obligent la carte graphique à refaire tous ses programmes, et le jeu se fige. Les murs qui arrêtent sont des boîtes à part.
   {
-    const d = MC.dep,
-      q = 0.5,
-      on = (i, j) => d(-34 + (i + 0.5) * q, -18 + (j + 0.5) * q) > 0,
-      NI = 42,
-      NJ = 136,
-      couvercle = [],
-      wl = (x, z, w, l) => {
-        const dd = d(x + (w < l ? 0.4 : 0), z + (w < l ? 0 : 0.4)) || d(x - (w < l ? 0.4 : 0), z - (w < l ? 0 : 0.4)),
-          cov = dd > 2.85,
-          top = cov ? -0.02 : 0.95;
-        box('pierre', x, (top - 3.3) / 2, z, w, top + 3.3, l, '#9c8a6c');
-      };
+    const q = 0.5,
+      X0 = -32,
+      Z0 = -17,
+      NI = 36,
+      NJ = 132,
+      SOL = -3,
+      PLAF = -0.36,
+      MUR = 0.36,
+      xi = i => X0 + i * q,
+      zj = j => Z0 + j * q,
+      prof = (i, j) => MC.dep(xi(i + 0.5), zj(j + 0.5)),
+      on = (i, j) => prof(i, j) > 0,
+      ciel = (i, j) => MC.FOSSES.some(([a, b, c, e]) => xi(i + 0.5) > a && xi(i + 0.5) < c && zj(j + 0.5) > b && zj(j + 0.5) < e),
+      LAMPES = [
+        [-23, -9],
+        [-23, 0],
+        [-23.5, 9.2],
+        [-24, 17.5],
+        [-29.5, 23],
+        [-29.5, 31.5],
+        [-29.5, 40]
+      ],
+      P = [],
+      N = [],
+      K = [],
+      // la même chose pour les étais
+      B = [[], [], []];
+    // rectangle : coin, deux côtés vus de face, en n morceaux dans le sens du second ; plus clair et plus chaud près d'une lampe
+    const pan = (o, a, h, n, col, [P_, N_, K_] = [P, N, K]) => {
+      const c = C(col),
+        nx = a[1] * h[2] - a[2] * h[1],
+        ny = a[2] * h[0] - a[0] * h[2],
+        nz = a[0] * h[1] - a[1] * h[0],
+        l = hypot(nx, ny, nz);
+      for (let k = 0; k < n; k++)
+        for (const [s, t] of [
+          [0, k],
+          [1, k],
+          [1, k + 1],
+          [0, k],
+          [1, k + 1],
+          [0, k + 1]
+        ]) {
+          const x = o[0] + a[0] * s + (h[0] * t) / n,
+            y = o[1] + a[1] * s + (h[1] * t) / n,
+            z = o[2] + a[2] * s + (h[2] * t) / n;
+          let e = 0;
+          for (const [u, v] of LAMPES) e += 1 / (1 + (hypot(x - u, y + 0.5, z - v) / 1.7) ** 2);
+          P_.push(x, y, z);
+          N_.push(nx / l, ny / l, nz / l);
+          K_.push(c.r * (0.7 + e * 3.4), c.g * (0.7 + e * 2.2), c.b * (0.7 + e * 0.95));
+        }
+    };
     for (let j = 0; j < NJ; j++)
       for (let i = 0; i < NI; i++) {
-        if (!on(i, j)) continue;
-        const x = -34 + (i + 0.5) * q,
-          z = -18 + (j + 0.5) * q,
-          e = (a, b) => !on(i + a, j + b);
-        const open = d(x, z) < 0.35;
-        if (e(1, 0) && !(open && x > -16.2)) wl(x + q / 2 - 0.02, z, 0.36, q + 0.02);
-        if (e(-1, 0)) wl(x - q / 2 + 0.02, z, 0.36, q + 0.02);
-        if (e(0, 1) && !(open && z > 47)) wl(x, z + q / 2 - 0.02, q + 0.02, 0.36);
-        if (e(0, -1)) wl(x, z - q / 2 + 0.02, q + 0.02, 0.36);
+        if (!on(i, j) || ciel(i, j)) continue;
+        const x = xi(i),
+          z = zj(j),
+          h = [0, PLAF - SOL + 0.1, 0],
+          y = SOL - 0.1;
+        pan([x, PLAF, z], [q, 0, 0], [0, 0, q], 1, '#8b8064');
+        pan([x, SOL, z + q], [q, 0, 0], [0, 0, -q], 1, '#746a58');
+        if (!on(i + 1, j)) pan([x + q, y, z], [0, 0, q], h, 4, '#a08e70');
+        if (!on(i - 1, j)) pan([x, y, z + q], [0, 0, -q], h, 4, '#a08e70');
+        if (!on(i, j + 1)) pan([x + q, y, z + q], [-q, 0, 0], h, 4, '#a08e70');
+        if (!on(i, j - 1)) pan([x, y, z], [q, 0, 0], h, 4, '#a08e70');
       }
-    MC.couvercle = couvercle;
-    for (const [a, b, c, e, f] of MC.TR) {
-      const nx = max(1, Math.round((c - a + 3) / 2)),
-        nz = max(1, Math.round((e - b + 3) / 2));
-      for (let i = 0; i < nx; i++)
-        for (let j = 0; j < nz; j++) {
-          const w = (c - a + 3) / nx,
-            l = (e - b + 3) / nz,
-            x = a - 1.5 + w * (i + 0.5),
-            z = b - 1.5 + l * (j + 0.5);
-          if (
-            min(
-              ...[
-                [-1, -1],
-                [1, -1],
-                [-1, 1],
-                [1, 1]
-              ].map(([p, q]) => d(clamp(x + (p * w) / 2, a + 0.1, c - 0.1), clamp(z + (q * l) / 2, b + 0.1, e - 0.1)))
-            ) < 2.5
-          )
-            continue;
-          let bad = 0;
-          for (let p = -1; p <= 1; p += 0.25)
-            for (let q = -1; q <= 1; q += 0.25) {
-              const v = d(x + (p * w) / 2, z + (q * l) / 2);
-              if (v > 0 && v < 2.5) bad = 1;
+    // murs, d'un seul tenant tant qu'ils filent droit ; à ciel ouvert, ils dépassent du sol et se voient
+    const mur = (x, z, w, l, fosse) => {
+      const haut = fosse ? 0.95 : 0;
+      box('pierre', x, (haut - 3.3) / 2, z, w, haut + 3.3, l, '#9c8a6c', {ghost: fosse ? 0 : 1});
+      if (fosse) deco('stone', x, haut + 0.02, z, w + 0.1, 0.1, l + 0.1, '#cbbd9d');
+    };
+    const file = (n0, n1, plein, pose) => {
+      for (let a = 0; a < n1; a++)
+        for (const s of [-1, 1])
+          for (let d = 0, t = null, k; d <= n0; d++) {
+            const e = d < n0 && plein(d, a, s);
+            if (t !== null && e !== k) {
+              pose(t, d, a, s, k === 2);
+              t = null;
             }
-          if (bad) continue;
-          box('stone', x, -0.18, z, w, 0.32, l, '#7f7a5c', {hard: 1});
-          couvercle.push([x, z, w / 2, l / 2]);
-        }
-      if (!f) deco('stone', (a + c) / 2, -3.02, (b + e) / 2, c - a, 0.1, e - b, '#6b6252');
-    }
-    for (const [x, z] of [
-      [-23, -8],
-      [-23, 2],
-      [-23.4, 9],
-      [-23, 15],
-      [-29.5, 24],
-      [-29.5, 34]
+            if (e && t === null) [t, k] = [d, e];
+          }
+    };
+    // 0 : pas de mur ; 1 : mur sous terre ; 2 : mur à ciel ouvert. En haut des marches, on entre
+    const bord = (i, j, a, b) => (!on(i, j) || on(i + a, j + b) || (a + b > 0 && prof(i, j) < 0.25) ? 0 : ciel(i, j) ? 2 : 1);
+    file(
+      NJ,
+      NI,
+      (j, i, s) => bord(i, j, s, 0),
+      (j0, j1, i, s, f) => mur(xi(s > 0 ? i + 1 : i) + (s * MUR) / 2, (zj(j0) + zj(j1)) / 2, MUR, zj(j1) - zj(j0), f)
+    );
+    file(
+      NI,
+      NJ,
+      (i, j, s) => bord(i, j, 0, s),
+      (i0, i1, j, s, f) => mur((xi(i0) + xi(i1)) / 2, zj(s > 0 ? j + 1 : j) + (s * MUR) / 2, xi(i1) - xi(i0), MUR, f)
+    );
+    // au-dessus de l'entrée des couloirs, un parapet
+    for (const [x, z, w, l] of [
+      [-21 - MUR / 2, -14, MUR, 3 + MUR * 2],
+      [-29.5, 42.5 - MUR / 2, 3 + MUR * 2, MUR]
     ]) {
-      deco('steel', x, -0.55, z, 0.26, 0.12, 0.26, '#ffe2a8');
-      const l = new T.PointLight(C('#ffb060'), 1.5, 7, 2);
-      l.position.set(x, -1, z);
-      l.visible = false;
+      box('pierre', x, 0.95 / 2 + PLAF / 2, z, w, 0.95 - PLAF, l, '#9c8a6c');
+      deco('stone', x, 0.97, z, w + 0.1, 0.1, l + 0.1, '#cbbd9d');
+    }
+    // la voûte : elle porte quand on marche au-dessus, et déborde sur les murs pour que le soleil ne passe pas ; l'herbe la recouvre
+    for (const [a, b, c, e] of [
+      [-24.5 - MUR, -15.5 - MUR, -21, -12.5 + MUR],
+      [-24.5 - MUR, -12.5, -21.5 + MUR, 6],
+      [-26.5 - MUR, 6 - MUR, -20.5 + MUR, 12.5 + MUR],
+      [-24.5 - MUR, 12.5, -21.5 + MUR, 19 + MUR],
+      [-31 - MUR, 16 - MUR, -24.5, 19 + MUR],
+      [-31 - MUR, 19, -28 + MUR, 42.5]
+    ]) {
+      const n = Math.ceil((e - b) / 6);
+      for (let k = 0; k < n; k++)
+        box('stone', (a + c) / 2, PLAF / 2, b + ((e - b) * (k + 0.5)) / n, c - a, -PLAF - 0.06, (e - b) / n, '#7f7a5c', {hard: 1});
+    }
+    // douze marches pleines à chaque bout
+    for (let k = 0; k < 12; k++) {
+      const t = ((k + 0.5) * 6.2) / 12,
+        y = -(k + 0.5) * 0.25 - 0.5,
+        c = k % 2 ? '#8f846e' : '#998d76';
+      deco('stone', -15.5 - t, y, -14, 0.53, 1, 3, c);
+      deco('stone', -29.5, y, 48 - t, 3, 1, 0.53, c);
+    }
+    // étais de bois et lampes
+    const ampoule = new T.MeshBasicMaterial({color: C('#ffe6b0'), toneMapped: false});
+    for (const [x, z] of LAMPES) {
+      deco('steel', x, PLAF - 0.05, z, 0.34, 0.1, 0.34, '#4b4f50');
+      const l = new T.Mesh(new T.BoxGeometry(0.24, 0.1, 0.24), ampoule);
+      l.position.set(x, PLAF - 0.14, z);
       G.add(l);
-      (MC.lamps || (MC.lamps = [])).push(l);
+    }
+    const poutre = (x, y, z, w, h, l) => {
+      const [a, b, c] = [x - w / 2, y - h / 2, z - l / 2],
+        [d, e, f] = [x + w / 2, y + h / 2, z + l / 2],
+        n = Math.ceil(h);
+      pan([a, b, f], [w, 0, 0], [0, h, 0], n, '#7a5534', B);
+      pan([d, b, c], [-w, 0, 0], [0, h, 0], n, '#7a5534', B);
+      pan([d, b, f], [0, 0, -l], [0, h, 0], n, '#7a5534', B);
+      pan([a, b, c], [0, 0, l], [0, h, 0], n, '#7a5534', B);
+      pan([a, b, c], [w, 0, 0], [0, 0, l], 1, '#7a5534', B);
+      pan([a, e, f], [w, 0, 0], [0, 0, -l], 1, '#7a5534', B);
+    };
+    for (const [x, z] of [
+      [-23, -11],
+      [-23, -4.5],
+      [-23, 4.4],
+      [-23, 14.2],
+      [-29.5, 20.4],
+      [-29.5, 27.2],
+      [-29.5, 35.8]
+    ]) {
+      poutre(x, PLAF - 0.1, z, 3, 0.2, 0.22);
+      for (const s of [-1, 1]) poutre(x + s * 1.42, (SOL + PLAF) / 2 - 0.1, z, 0.16, PLAF - SOL - 0.2, 0.18);
+    }
+    for (const [l, k] of [
+      [[P, N, K], 'pierre'],
+      [B, 'wood']
+    ]) {
+      const m = new T.Mesh(geom(...l), mat({vertexColors: true, abri: 1}, k));
+      m.receiveShadow = true;
+      G.add(m);
     }
     for (const [x, z] of [
-      [-25.4, 7],
-      [-25.4, 11.6],
-      [-21.3, 11.5]
+      [-25.9, 6.7],
+      [-25.9, 11.8],
+      [-21.1, 11.8]
     ])
-      crateV(x, z, 0.8, -3);
-    for (let k = 0; k < 4; k++) box('wood', -25.7, -2.5, 8.2 + k * 0.8, 0.8, 0.8, 0.7, '#6d4628');
-    for (let k = 0; k < 9; k++) deco('stone', -15.9 - k * 0.7, -0.08 - k * 0.335, -14, 0.72, 0.16, 2.4, '#8f846e');
-    for (let k = 0; k < 9; k++) deco('stone', -29.5, -0.08 - k * 0.335, 47.6 - k * 0.7, 2.4, 0.16, 0.72, '#8f846e');
+      crateV(x, z, 0.8, SOL);
+    for (let k = 0; k < 4; k++) box('wood', -26.05, -2.5, 8 + k * 0.8, 0.8, 0.8, 0.7, '#6d4628');
   }
+  graine(1107323330);
   /* murets, haies, puits, potagers, linge, voitures */
   const dehors = (MC.dehors = []);
   const muret = (x0, z0, x1, z1, h = 1, m = 'pierre', c = '#d8c8a6', w = 0.45) => {
@@ -1521,7 +1667,7 @@ graine(1506930636);
     [2.9, -27.4],
     [-5.6, -5.4],
     [4.1, 10.4],
-    [37, -6.8],
+    [38.3, -6.9],
     [-26.6, -5],
     [15, -0.9]
   ]) {
@@ -1533,6 +1679,7 @@ graine(1506930636);
   {
     const n = MC.N - 1,
       sols = [],
+      rogne = [],
       BORD = 118, // la carte s'arrête à 112 m ; au-delà, des collines qu'on ne voit que de loin
       k = new T.Color(),
       cG = C('#74b94e'),
@@ -1564,22 +1711,18 @@ graine(1506930636);
       }
       g.setAttribute('color', new T.BufferAttribute(c, 3));
       g.computeVertexNormals();
-      // pas de sol au-dessus du souterrain
       const ix = g.index.array,
         pa = p.array,
         o = [];
       for (let i = 0; i < ix.length; i += 3) {
-        let h = 0,
-          r = 0;
-        for (let t = 0; t < 3; t++) {
-          const x = pa[ix[i + t] * 3],
-            z = pa[ix[i + t] * 3 + 2];
-          r = max(r, abs(x), abs(z));
-          // les couloirs tiennent tous dans ce rectangle
-          if (x < -32 || x > -15 || z < -16 || z > 49) continue;
-          for (const [a, b, e, f] of MC.TR) if (x > a - 0.2 && x < e + 0.2 && z > b - 0.2 && z < f + 0.2) h = 1;
-        }
-        if (!h && r > BORD === pas > 1) o.push(ix[i], ix[i + 1], ix[i + 2]);
+        const t = [ix[i], ix[i + 1], ix[i + 2]].map(k => [pa[k * 3], pa[k * 3 + 2]]),
+          x = t.map(k => k[0]),
+          z = t.map(k => k[1]),
+          r = max(...x.map(abs), ...z.map(abs));
+        if (r > BORD !== pas > 1) continue;
+        // les escaliers du souterrain percent le sol : le triangle est rogné au ras de leurs murs
+        if (MC.FOSSES.some(([a, b, c, e]) => max(...x) > a && min(...x) < c && max(...z) > b && min(...z) < e)) rogne.push(t);
+        else o.push(ix[i], ix[i + 1], ix[i + 2]);
       }
       g.setIndex(o);
       sols.push(g);
@@ -1609,25 +1752,37 @@ graine(1506930636);
         m.receiveShadow = true;
         G.add(m);
       }
-    // au-dessus du souterrain, le même sol que partout, posé sur sa voûte
+    // le sol autour des escaliers : chaque triangle, moins le trou
     {
       const P = [],
         N = [],
-        K = [];
-      for (const [x, z, w, l] of MC.couvercle)
-        for (const [a, b] of [
-          [-1, 1],
-          [1, 1],
-          [1, -1],
-          [-1, 1],
-          [1, -1],
-          [-1, -1]
-        ]) {
-          teinte(x + a * w, z + b * l, ble(x + a * w, z + b * l));
-          P.push(x + a * w, 0, z + b * l);
-          N.push(0, 1, 0);
-          K.push(k.r, k.g, k.b);
-        }
+        K = [],
+        // la part d'un polygone où s · (coordonnée − v) est positif
+        part = (p, axe, v, s) =>
+          p.flatMap((a, i) => {
+            const b = p[(i + 1) % p.length],
+              da = s * (a[axe] - v),
+              db = s * (b[axe] - v),
+              r = da >= 0 ? [a] : [];
+            if (da * db < 0) r.push([0, 1].map(k => lerp(a[k], b[k], da / (da - db))));
+            return r;
+          });
+      for (const t of rogne) {
+        let l = [t];
+        for (const [a, b, c, e] of MC.FOSSES)
+          l = l.flatMap(p => {
+            const entre = part(part(p, 0, a, 1), 0, c, -1);
+            return [part(p, 0, a, -1), part(p, 0, c, 1), part(entre, 1, b, -1), part(entre, 1, e, 1)].filter(q => q.length > 2);
+          });
+        for (const p of l)
+          for (let i = 2; i < p.length; i++)
+            for (const [x, z] of [p[0], p[i - 1], p[i]]) {
+              teinte(x, z, ble(x, z));
+              P.push(x, 0, z);
+              N.push(0, 1, 0);
+              K.push(k.r, k.g, k.b);
+            }
+      }
       const m = new T.Mesh(geom(P, N, K), ms);
       m.receiveShadow = true;
       G.add(m);
@@ -1954,10 +2109,10 @@ graine(1506930636);
           w = MC.B[j * N + i];
         D[o] = w;
         D[o + 1] = MC.G[j * N + i];
-        let g = w > 0 || vroad(x, z) < 0.5 || MC.lac(x, z) < 1.03 || MC.dep(x, z) > 0 ? 0 : smooth(0.25, 0.55, vn(x * 0.13 + 5, z * 0.13));
+        let g = w > 0 || vroad(x, z) < 0.5 || MC.lac(x, z) < 1.03 ? 0 : smooth(0.25, 0.55, vn(x * 0.13 + 5, z * 0.13));
         if (g && dansFP(x, z, 0.6)) g = 0;
         if (hypot((x + 1) * 0.8, z + 15) < 11) g = 0;
-        for (const [a, b, c, d] of MC.TR) if (x > a - 1.6 && x < c + 1.6 && z > b - 1.6 && z < d + 1.6) g = 0;
+        for (const [a, b, c, d] of MC.FOSSES) if (x > a - 1.2 && x < c + 1.2 && z > b - 1.2 && z < d + 1.2) g = 0;
         D[o + 2] = g;
       }
     const tx = new T.DataTexture(D, N, N, T.RGBAFormat, T.FloatType);
@@ -2278,8 +2433,6 @@ function villageTick(dt) {
   let i = 1;
   for (const b of bots) if (i < 8 && !b.off && hypot(b.p.x - cam.position.x, b.p.z - cam.position.z) < 26) P[i++].copy(b.p);
   for (; i < 8; i++) P[i].y = -99;
-  const n = cam.position.x < -14 && cam.position.x > -34 && cam.position.z < 52 && cam.position.z > -20 && cam.position.y < 1.5;
-  for (const l of MC.lamps) l.visible = n && hypot(l.position.x - cam.position.x, l.position.z - cam.position.z) < 16;
 }
 // accroupi dans le blé, on n'est vu que de près ou juste après un tir
 const cache = e => cur === MC && e.cr && MC.ble(e.p.x, e.p.z) > 0.5 && !(e === me && (me.since < 1.6 || (me.ads > 0.5 && me.h > 1.4)));

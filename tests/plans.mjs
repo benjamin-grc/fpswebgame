@@ -1,8 +1,10 @@
-// Contrôle des maisons du village, dans la page du jeu : entrées, passages, fenêtres et escaliers dégagés, meubles qui ne se
+// Contrôle des maisons et des autres bâtiments du village, dans la page du jeu : entrées, passages, fenêtres et escaliers dégagés, meubles qui ne se
 // rentrent pas dedans, pièces toutes accessibles à pied. Renvoie la liste des problèmes, vide si tout va bien.
 export const plans = () => {
   const g = window.__g,
     pb = [],
+    // demi-largeur d'un passage où l'on court sans s'accrocher ; les épaules du joueur font 34 cm
+    AISE = 0.45,
     sol = f => (f ? f * 3 + 0.2 : 0.06),
     dans = (e, x, z, r = 0) => {
       const dx = x - e.x,
@@ -154,14 +156,14 @@ export const plans = () => {
           const u = -L + (i + 0.5) * P,
             v = -D + (j + 0.5) * P,
             [x, z] = b.monde(u, v);
-          if (bas.some(e => dans(e, x, z, 0.33)) || (f && u > E.bord && v > E.v1 - 0.1 && v < E.t0)) ko[j * nu + i] = 1;
+          if (bas.some(e => dans(e, x, z, AISE)) || (f && u > E.bord && v > E.v1 - 0.1 && v < E.t0)) ko[j * nu + i] = 1;
         }
       // les murs extérieurs, à part
       for (let i = 0; i < nu; i++)
         for (let j = 0; j < nv; j++) {
           const u = -L + (i + 0.5) * P,
             v = -D + (j + 0.5) * P;
-          if (Math.abs(u) > L - 0.73 || Math.abs(v) > D - 0.73) ko[j * nu + i] = 1;
+          if (Math.abs(u) > L - 0.4 - AISE || Math.abs(v) > D - 0.4 - AISE) ko[j * nu + i] = 1;
         }
       const cas = ([u, v]) => Math.floor((v + D) / P) * nu + Math.floor((u + L) / P),
         vu = new Uint8Array(nu * nv),
@@ -194,6 +196,38 @@ export const plans = () => {
         }
       if (perdu / libre > 0.06) dit(f, 'recoins perdus', Math.round((perdu / libre) * 100) + ' %');
     }
+  }
+  // tous les bâtiments, avec ou sans plan : du mur à chaque angle, à hauteur d'œil ; une fenêtre ou une porte ne touche jamais le coin
+  for (const b of g.blds)
+    for (let f = 0; f < b.F; f++) {
+      const murs = b.w.filter(e => e.on && e.y - e.hy < f * 3 + 1.6 && e.y + e.hy > f * 3 + 1.6);
+      if (!murs.length) continue;
+      for (const s of [-1, 1])
+        for (const t of [-1, 1])
+          for (const d of [0.1, 0.45])
+            for (const [x, z] of [
+              [b.x + s * (b.nx - 0.2), b.z + t * (b.nz - d)],
+              [b.x + s * (b.nx - d), b.z + t * (b.nz - 0.2)]
+            ])
+              if (!murs.some(e => dans(e, x, z, 0.01)))
+                pb.push([b.nom || 'bâtiment', b.x, b.z, 'étage ' + f, 'ouverture dans un angle', x.toFixed(1), z.toFixed(1)].join(' '));
+    }
+  // derrière chaque porte d'entrée : la place d'entrer, et des battants qui ne restent pas en travers
+  for (const p of g.portes) {
+    if (p.v.length < 2) continue;
+    const vus = new Set();
+    for (let d = 0.1; d < 1.5; d += 0.15)
+      for (let t = -0.75; t <= 0.76; t += 0.15)
+        for (const e of p.b.all)
+          if (
+            e.on &&
+            !e.porte &&
+            e.y + e.hy > p.y + 0.3 &&
+            e.y - e.hy < p.y + 1.7 &&
+            dans(e, p.x + p.nx * d + p.tx * t, p.z + p.nz * d + p.tz * t)
+          )
+            vus.add(e.nom || e.m);
+    if (vus.size) pb.push([p.b.nom || 'bâtiment', p.b.x, p.b.z, 'entrée encombrée', p.x.toFixed(1), p.z.toFixed(1), ...vus].join(' '));
   }
   // dehors, devant chaque porte d'entrée : deux mètres libres
   for (const p of g.portes) {

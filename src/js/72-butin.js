@@ -415,14 +415,16 @@ Bot.prototype.roam = function (dt) {
   return this.w === FIST || danger ? 5.4 : 4.1;
 };
 function dropBot(e) {
+  // sur le plancher où il se tenait
+  const y = {y: e.p.y};
   if (e.w !== FIST) {
-    addW(e.w, e.p.x, e.p.z, e.rar, {att: habiller(e.w, random() < 0.4 ? 1 : 0)});
-    if (random() < 0.45) addX(tirer(), e.p.x + 0.3, e.p.z - 0.9);
-    addI('a', e.p.x + 0.7, e.p.z + 0.4, {i: e.w});
+    addW(e.w, e.p.x, e.p.z, e.rar, {...y, att: habiller(e.w, random() < 0.4 ? 1 : 0)});
+    if (random() < 0.45) addX(tirer(), e.p.x + 0.3, e.p.z - 0.9, y);
+    addI('a', e.p.x + 0.7, e.p.z + 0.4, {...y, i: e.w});
   }
-  if (random() < 0.5) addI('m', e.p.x - 0.7, e.p.z + 0.3);
-  if (random() < 0.3) addI('p', e.p.x - 0.2, e.p.z - 0.8);
-  if (random() < 0.35) addI(sorteG(), e.p.x - 0.8, e.p.z - 0.5);
+  if (random() < 0.5) addI('m', e.p.x - 0.7, e.p.z + 0.3, y);
+  if (random() < 0.3) addI('p', e.p.x - 0.2, e.p.z - 0.8, y);
+  if (random() < 0.35) addI(sorteG(), e.p.x - 0.8, e.p.z - 0.5, y);
 }
 /* joueur : ramasser et se soigner */
 let look_ = null;

@@ -552,6 +552,24 @@ assert.equal(vil.length, 0);
   console.log('plans des maisons, problèmes :', l.length, l.slice(0, 8));
   assert.equal(l.length, 0);
 }
+// à pied, par chaque porte d'entrée : on entre d'une traite, sans rien accrocher
+{
+  const l = await ev(`(()=>{const g=__g,m=g.me,ko=[];for(const p of g.portes)g.actionner(p,true);for(let i=0;i<40;i++)g.step(1/60);
+ for(const p of g.portes){if(p.v.length<2)continue;const X=p.x+p.nx*1.5,Z=p.z+p.nz*1.5;m.p.set(p.x-p.nx*1.5,.15,p.z-p.nz*1.5);m.vel.set(0,0,0);m.vy=0;let i=0;for(;i<75;i++){const dx=X-m.p.x,dz=Z-m.p.z;if(Math.hypot(dx,dz)<.3)break;m.yaw=Math.atan2(-dx,-dz);g.key.avance=1;m.hp=100;m.dead=false;g.zone.r=400;g.step(1/60)}if(i>74)ko.push([p.b.nom||'?',p.x.toFixed(1),p.z.toFixed(1)].join(' '))}
+ g.key.avance=0;return ko})()`);
+  assert.deepEqual(l, [], 'entrées où l’on accroche');
+}
+// souterrain : du sol partout, et rien qui oblige la carte graphique à refaire ses programmes en descendant (le jeu se figeait)
+{
+  const r =
+    await ev(`(()=>{const g=__g,m=g.me,o={vide:[]},R=new THREE.Raycaster(),l=[];g.MC.g.traverse(e=>{if(e.isMesh&&!e.isInstancedMesh)l.push(e)});
+ for(const [x,z] of [[-23,-14],[-24,-11],[-23,-3],[-22,2],[-26,9],[-21,9],[-23,15],[-26,17.5],[-30.5,18],[-29.5,24],[-28.5,33],[-29.5,41]]){R.set(new THREE.Vector3(x,-1.5,z),new THREE.Vector3(0,-1,0));const h=R.intersectObjects(l,false)[0];R.set(new THREE.Vector3(x,-1.5,z),new THREE.Vector3(0,1,0));const k=R.intersectObjects(l,false)[0];if(!h||Math.abs(h.distance-1.5)>.05||!k||k.distance>1.3)o.vide.push([x,z])}
+ const vue=(x,z,a)=>{m.p.set(x,g.H(x,z),z);m.vel.set(0,0,0);for(let i=0;i<4;i++){m.yaw=a;m.pitch=0;m.hp=100;m.dead=false;g.zone.r=400;g.step(1/60)}g.draw();return g.ren.info.programs.length};
+ vue(-12,-12.5,1.6);o.avant=vue(-15,-14,1.57);o.apres=[[-19,-14,1.57],[-23,-8,3.14],[-23,9,3.14],[-29.5,24,3.14],[-29.5,44,3.14]].map(p=>vue(...p));return o})()`);
+  console.log('souterrain', JSON.stringify(r));
+  assert.deepEqual(r.vide, [], 'on voit à travers le sol ou le plafond');
+  assert.ok(Math.max(...r.apres) - r.avant < 8, 'le souterrain fait refaire ses programmes à la carte graphique');
+}
 // portes : fermée, elle arrête le joueur et le regard ; on l'ouvre, on passe, on la referme ; on ne ferme pas sur quelqu'un ;
 // les bots les ouvrent, une explosion les emporte, et tout revient en place à la partie suivante
 {

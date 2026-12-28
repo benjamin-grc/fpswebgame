@@ -44,7 +44,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
 | `src/js/46-cartes.js` | les **cartes** (`MA` : stand de tir, `MC` : village) et `useMap`, qui passe de l'une à l'autre |
-| `src/js/465-village.js` | **village** : relief, rues, murs et toits des maisons, place, église, moulin, ferme, lac, souterrain, blé |
+| `src/js/465-village.js` | **village** : relief, rues, murs et toits des maisons, place, église, moulin, ferme, lac, souterrain, blé. Dans une façade, une fenêtre garde toujours du mur de chaque côté et s'écarte de l'angle. Le souterrain est éclairé d'avance, dans les couleurs de ses murs : allumer et éteindre de vraies lumières fige le jeu |
 | `src/js/463-portes.js` | **portes** : gonds, ouverture par le joueur et les bots, balles et explosions |
 | `src/js/4645-plans.js` | **plans des maisons** (tableau `PLANS`) : façades, pièces, cloisons, meubles ; étages (`ETAGES`) et greniers |
 | `src/js/464-interieurs.js` | **meubles** (tableau `MEUBLES`), papiers peints et sols (`PIECES_`), et l'atelier qui réunit tout l'intérieur d'une maison en un seul maillage |
