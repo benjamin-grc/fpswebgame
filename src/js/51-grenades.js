@@ -9,7 +9,7 @@ const GREN = {
 Object.assign(me, {gs: 'gren', av: 0, raf: 0});
 const stock = id => me[GREN[id].c];
 const texteGren = () =>
-  jeu.multi ? '' : jeu.stand ? GREN[me.gs].n : SORTES.some(id => stock(id) > 0) ? `${GREN[me.gs].n} ×${stock(me.gs)}` : 'pas de grenade';
+  jeu.stand ? GREN[me.gs].n : SORTES.some(id => stock(id) > 0) ? `${GREN[me.gs].n} ×${stock(me.gs)}` : 'pas de grenade';
 function nade() {
   const id = me.gs;
   if (me.gt > 0 || me.dead) return;
@@ -25,23 +25,22 @@ function nade() {
   me.rel = 0;
   apres(0.2, () => {
     if (me.dead) return;
-    const d = _v.set(0, 0.17, -1).normalize().transformDirection(cam.matrixWorld);
-    throwN(
-      me,
-      cam.position.clone().addScaledVector(d, 0.4),
-      d
+    const d = _v.set(0, 0.17, -1).normalize().transformDirection(cam.matrixWorld),
+      p = cam.position.clone().addScaledVector(d, 0.4),
+      v = d
         .clone()
         .multiplyScalar(17)
-        .add(_p.set(me.vel.x * 0.5, 1.5, me.vel.z * 0.5)),
-      id
-    );
+        .add(_p.set(me.vel.x * 0.5, 1.5, me.vel.z * 0.5));
+    if (jeu.multi) direLance(id, p, v);
+    throwN(me, p, v, id);
     A.foot(0.25);
   });
   A.click(3800, 0.25, 0.03);
   hud();
 }
 const nades = [];
-function throwN(o, p, v, id = 'gren') {
+// l'objet qui vole, et qui reste au sol sous la fumée
+function boite(id, p) {
   const m = new T.Group(),
     q = LM[GREN[id].k].clone();
   q.scale.setScalar(0.62);
@@ -49,7 +48,17 @@ function throwN(o, p, v, id = 'gren') {
   m.add(q);
   m.position.copy(p);
   scene.add(m);
-  nades.push({m, v, o, id, t: GREN[id].t});
+  return m;
+}
+// ami : lancée par un autre joueur ; elle vole ici aussi, mais c'est chez lui qu'elle éclate
+function throwN(o, p, v, id = 'gren', ami = false) {
+  nades.push({m: boite(id, p), v, o, id, t: GREN[id].t, ami});
+}
+// m : la grenade, si on l'avait déjà sous les yeux
+function eclater(id, p, o, m) {
+  if (id === 'fumi') return fumer(p, m || boite(id, p));
+  if (m) scene.remove(m);
+  id === 'flash' ? eclat(p) : explode(p, o);
 }
 function upNades(dt) {
   for (let i = nades.length; i--;) {
@@ -67,15 +76,16 @@ function upNades(dt) {
       } else n.m.position.addScaledVector(n.v, dt);
     }
     n.m.rotation.x += dt * min(9, 1 + n.v.length() * 2);
-    if (n.t > 0) continue;
+    // celle d'un ami attend qu'il dise où elle éclate ; sans nouvelles de lui, elle disparaît
+    if (n.t > (n.ami ? -3 : 0)) continue;
     nades.splice(i, 1);
     const p = n.m.position.clone();
-    if (n.id === 'fumi') {
-      fumer(p, n.m);
+    if (n.ami) {
+      scene.remove(n.m);
       continue;
     }
-    scene.remove(n.m);
-    n.id === 'flash' ? eclat(p) : explode(p, n.o);
+    if (jeu.multi) direEclat(n.id, p);
+    eclater(n.id, p, n.o, n.m);
   }
   upNuees(dt);
 }
@@ -95,11 +105,17 @@ const NUEES = 4,
   EPAIS = 1.5, // opacité par mètre traversé
   DUREE = 15, // puis 4 secondes pour se dissiper
   nuees = [];
+const tirage = n => {
+  let g = 1 + (abs(n) % 2147483645);
+  return () => (g = (g * 48271) % 2147483647) / 2147483647;
+};
 function fumer(p, m) {
   if (nuees.length >= NUEES) scene.remove(nuees.shift().m);
   const o = V(p.x, p.y + 0.9, p.z),
     c = {m, t: 0, b: [], d: 0, p: o, s: 0},
-    a0 = rnd(6.28),
+    // le hasard vient de l'endroit : entre amis, le nuage a la même forme pour tous
+    hz = tirage(Math.round(p.x * 100) * 7919 + Math.round(p.y * 100) * 31 + Math.round(p.z * 100) * 104729),
+    a0 = hz() * 6.28,
     // distance libre dans une direction
     libre_ = (v, l) => (castWorld(o, v, l) ? hitR.t : l);
   // le cœur, aussi gros que la pièce le permet, puis des bouffées tout autour, réparties en spirale
@@ -110,7 +126,7 @@ function fumer(p, m) {
     const y = (i - 0.5) / (BOUF - 1),
       a = a0 + i * 2.4,
       h = sqrt(1 - y * y) * 3.2,
-      r = rnd(1.25, 1.75),
+      r = 1.25 + hz() * 0.5,
       v = V(cos(a) * h, y * 3 - 0.2, sin(a) * h),
       l = v.length();
     v.multiplyScalar(1 / l);
@@ -200,7 +216,7 @@ function eclat(p) {
   for (let i = 0; i < 8; i++)
     smoke.add(q, sr() * 2.4, rnd(0.4, 1.6), sr() * 2.4, rnd(0.9, 1.8), 0.3, rnd(1.2, 2.2), [0.9, 0.9, 0.88], 0.45, -0.2, 2.2);
   let s = 0;
-  if (!me.dead && d < 26 && los(q.clone(), o.clone())) {
+  if (!me.dead && !net.fin && d < 26 && los(q.clone(), o.clone())) {
     const f = _v
       .subVectors(q, o)
       .normalize()
@@ -215,7 +231,8 @@ function eclat(p) {
   }
   A.flash(q, s);
   for (const b of bots) {
-    if (b.dead || b.off) continue;
+    // un ami calcule son éblouissement lui-même
+    if (b.dead || b.off || b.net) continue;
     _p.set(b.p.x, b.p.y + (b.cr ? 1.15 : 1.6), b.p.z);
     const u = _p.distanceTo(q);
     if (u > 19 || !los(q.clone(), _p.clone())) continue;
@@ -244,10 +261,6 @@ function upEclat(dt) {
 const roue = {b: 0, t: 0, o: false, x: 0, y: 0, vu: false, aide: -99, el: null},
   ANG = [-90, 150, 30];
 function grenBas() {
-  if (jeu.multi) {
-    net.gre = tm;
-    return;
-  }
   if (me.dead || roue.b || sacO) return;
   roue.b = 1;
   roue.t = performance.now();

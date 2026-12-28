@@ -2,7 +2,7 @@
 function hurt(e, d, by, from, head, wn, imp, dist) {
   if (e.dead) return;
   // entre amis, le serveur tient les vies : on lui annonce le coup, et c'est lui qui répond à tout le monde
-  if (jeu.multi && !net.juge) return annoncerCoup(e, d, by, head, imp, dist);
+  if (jeu.multi && !net.juge) return annoncerCoup(e, d, by, head, wn, imp, dist);
   if (e === me) {
     if (jeu.stand && by !== me) return;
     if (jeu.stand) d *= 0.2;
@@ -84,7 +84,8 @@ function mark(h, k) {
   $('hit').style.scale = k ? 0.8 : 0.6;
   $('hit').style.stroke = k ? '#ff4a34' : h ? '#ffd24a' : '#fff';
 }
-function die(by) {
+// gre : tué par une grenade ; sans quoi, entre amis, on ne se tue soi-même qu'en tombant
+function die(by, gre) {
   me.dead = true;
   me.d++;
   me.dt = 4;
@@ -98,8 +99,8 @@ function die(by) {
   me.by = !by
     ? 'La zone vous a rattrapé'
     : by !== me
-      ? `Touché par ${by.name}, à ${Math.round(by.p.distanceTo(me.p))} m`
-      : jeu.multi
+      ? `Touché par ${gre ? 'la grenade de ' : ''}${by.name}, à ${Math.round(by.p.distanceTo(me.p))} m`
+      : jeu.multi && !gre
         ? 'Mauvaise chute'
         : 'Votre propre explosion';
   if (by && by !== me && !jeu.multi) feed(`<span class="f">${sur(by.name)}</span> › <span class="a">Vous</span>`);
@@ -133,9 +134,10 @@ function spawnMe() {
     rel: 0,
     sw: 0,
     gt: 0,
-    gr: 3,
-    fum: 3,
-    fla: 3,
+    // entre amis, de quoi s'en servir sans en vivre
+    gr: jeu.multi ? 2 : 3,
+    fum: jeu.multi ? 1 : 3,
+    fla: jeu.multi ? 1 : 3,
     gs: 'gren',
     av: 0,
     raf: 0,

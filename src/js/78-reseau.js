@@ -3,6 +3,7 @@
 // Il décide aussi seul de ses tirs : ce qu'on touche à l'écran est touché. Mais c'est le serveur qui compte les vies et les scores.
 // On montre les autres avec un peu de retard, pour avoir toujours deux positions entre lesquelles glisser : sinon ils avanceraient par à-coups.
 const CADENCE = 50, // ms entre deux envois
+  GRENADE = 99, // à la place de l'arme, quand c'est une grenade qui a touché
   net = {
     etat: 'hors', // hors ; appel : on entre dans la salle ; salle ; coupe : la connexion a lâché, on rappelle
     ws: null,
@@ -12,6 +13,8 @@ const CADENCE = 50, // ms entre deux envois
     gens: new Map(), // id → joueur
     portes: new Map(), // portes touchées depuis le début de la partie
     casse: new Set(), // objets détruits, par leur numéro dans MC.bx
+    briser: [], // ce que j'ai cassé pendant cette image
+    souffles: new Map(), // où a éclaté la dernière grenade de chacun : c'est de là que vient le coup
     coups: new Map(), // ce que j'ai touché pendant cette image : id → [dégâts, tête, arme, distance]
     juge: false, // vrai pendant qu'on applique une décision du serveur
     k: 0,
@@ -22,8 +25,7 @@ const CADENCE = 50, // ms entre deux envois
     ping: 0,
     tE: 0, // dernier envoi
     dit: '', // dernier état envoyé
-    essais: 0,
-    gre: -99 // dernière fois où l'on a voulu lancer une grenade
+    essais: 0
   };
 // il faut être sur le site : ni un fichier ouvert sur l'ordinateur, ni la page d'essai de claude.ai n'ont de serveur en face
 const enLigne = /^http/.test(location.protocol) && window.top === window;
@@ -226,13 +228,32 @@ const RECU = {
     j.feu = tm + 0.6;
     b.fx.v += 1.6;
   },
+  // un ami lance une grenade : la même part d'ici
+  g(id, s, x, y, z, vx, vy, vz) {
+    const b = corpsDe(id);
+    if (!b || !SORTES[s] || !dansLeJeu()) return;
+    throwN(b, V(x, y, z), V(vx, vy, vz), SORTES[s], true);
+    b.fx.v -= 3;
+  },
+  // elle éclate là où il la voit, pas là où la nôtre avait roulé
+  b(id, s, x, y, z) {
+    const b = corpsDe(id),
+      p = V(x, y, z),
+      i = nades.findIndex(n => n.ami && n.o === b && n.id === SORTES[s]);
+    if (!SORTES[s] || !dansLeJeu()) return;
+    const [n] = i < 0 ? [] : nades.splice(i, 1);
+    if (n) n.m.position.copy(p);
+    net.souffles.set(id, p);
+    eclater(SORTES[s], p, b, n && n.m);
+  },
   // quelqu'un est touché, et vit encore
-  v(id, vie, par, tete) {
-    const t = par === net.id ? me : corpsDe(par);
+  v(id, vie, par, tete, arme) {
+    const t = par === net.id ? me : corpsDe(par),
+      o = vientDe(par, arme, t);
     if (id === net.id) {
       if (!dansLeJeu() || me.dead) return;
       net.juge = true;
-      hurt(me, 0, t || me, (t || me).p, tete);
+      hurt(me, 0, t || me, o || me.p, tete);
       net.juge = false;
       me.hp = vie;
       return;
@@ -240,7 +261,7 @@ const RECU = {
     const b = corpsDe(id);
     // celui que j'ai touché a déjà réagi chez moi
     if (!b || b.dead || t === me) return;
-    const d = t ? V(b.p.x - t.p.x, 0, b.p.z - t.p.z).normalize() : V(0, 0, 1),
+    const d = o ? V(b.p.x - o.x, 0, b.p.z - o.z).normalize() : V(0, 0, 1),
       z = tete ? 'head' : 'body';
     splash(V(b.p.x, b.p.y + (b.ca > 0.5 ? 0.3 : tete ? 1.6 : 1.2), b.p.z), d.clone(), b, z);
     A.flesh(b.p, tete);
@@ -262,18 +283,20 @@ const RECU = {
       return;
     }
     const nom = (j, m) => `<span class="${m ? 'a' : 'f'}">${m ? 'Vous' : sur(j ? j.nom : 'Un joueur')}</span>`;
-    if (id === par) feed(`${nom(v, moi)} ${moi ? 'êtes' : 'est'} mal tombé`);
-    else feed(`${nom(t, parMoi)} ${tete ? 'tête' : '›'} ${nom(v, moi)}`);
+    const gre = arme === GRENADE;
+    if (id === par && gre) feed(`${nom(v, moi)} ${moi ? 'avez sauté sur votre' : 'a sauté sur sa'} grenade`);
+    else if (id === par) feed(`${nom(v, moi)} ${moi ? 'êtes' : 'est'} mal tombé`);
+    else feed(`${nom(t, parMoi)} ${gre ? 'grenade' : tete ? 'tête' : '›'} ${nom(v, moi)}`);
     if (k === net.but - 1 && id !== par) feed(`${nom(t, parMoi)} : plus qu’un kill pour gagner`);
     if (moi && !me.dead) {
       A.blow(1);
-      die((!parMoi && corpsDe(par)) || me);
+      die((!parMoi && corpsDe(par)) || me, gre);
     }
-    if (v) tomber(v, parMoi ? me : corpsDe(par), tete);
+    if (v) tomber(v, vientDe(par, arme, parMoi ? me : corpsDe(par)), tete, gre);
     if (parMoi && !moi) {
       me.k = k;
       kills();
-      points((tete ? 'Tir à la tête' : 'Élimination') + (dist > 1 ? `, ${Math.round(dist)} m` : ''), tete ? 150 : 100);
+      points((gre ? 'Grenade' : tete ? 'Tir à la tête' : 'Élimination') + (dist > 1 ? `, ${Math.round(dist)} m` : ''), tete ? 150 : 100);
       if (v && v.b) {
         if (cfg.conf) mark(tete, true);
         onKill(v.b, tete);
@@ -301,13 +324,15 @@ const RECU = {
     net.k = net.d = 0;
     net.portes.clear();
     net.casse.clear();
+    net.briser.length = 0;
     for (const j of net.gens.values()) {
       j.k = j.d = 0;
       RECU.r(j.id);
     }
     if (dansLeJeu()) {
       fermer(1);
-      bul.length = 0;
+      bul.length = plusTard.length = 0;
+      viderGren();
       resetWorld();
       me.k = me.d = 0;
       spawnMe();
@@ -317,10 +342,9 @@ const RECU = {
     }
     majAmis();
   },
-  c(i) {
-    net.casse.add(i);
-    const b = MC.bx[i];
-    if (b && dansLeJeu()) kill1(b, V(b.x, b.y + 1, b.z));
+  c(...l) {
+    for (const i of l) net.casse.add(i);
+    if (dansLeJeu()) briserTout(l);
   },
   i(t) {
     const d = performance.now() - t;
@@ -333,13 +357,22 @@ const dansLeJeu = () => !!jeu && !!jeu.multi && state !== 'menu',
     const j = net.gens.get(id);
     return j ? j.b : null;
   };
+// d'où vient le coup : du tireur, ou de sa grenade
+const vientDe = (par, arme, t) => (arme === GRENADE && net.souffles.get(par)) || (t && t.p);
+function briserTout(l, vite) {
+  for (const i of l) {
+    const b = MC.bx[i];
+    if (b) kill1(b, V(b.x, b.y + 1, b.z));
+  }
+  ecroulements(vite);
+}
 function annonce(t) {
   if (dansLeJeu()) feed(sur(t));
 }
 // portes et objets cassés : le village tel que les autres l'ont laissé
 function commeEux() {
   for (const [i, v] of net.portes) porteVoulue(i, v);
-  for (const i of net.casse) RECU.c(i);
+  briserTout(net.casse, true);
 }
 function porteVoulue(i, v) {
   net.portes.set(i, v);
@@ -357,13 +390,24 @@ function direCasse(b) {
   const i = MC.bx.indexOf(b);
   if (i < 0) return;
   net.casse.add(i);
-  envoyer(['c', i]);
+  net.briser.push(i);
+}
+// trois nombres au centimètre : ce que j'ai chez moi doit être exactement ce que je dis aux autres
+const auCm = v => [v.x, v.y, v.z].map(q => arrondi(q, 100));
+function direLance(id, p, v) {
+  envoyer(['g', SORTES.indexOf(id), ...auCm(p), ...auCm(v)]);
+}
+function direEclat(id, p) {
+  p.set(...auCm(p));
+  net.souffles.set(net.id, p.clone());
+  envoyer(['b', SORTES.indexOf(id), ...auCm(p)]);
 }
 // hurt() passe par ici : on rassemble les plombs d'une même image avant de les envoyer
-function annoncerCoup(e, d, by, head, imp, dist) {
+function annoncerCoup(e, d, by, head, wn, imp, dist) {
   if (by !== me || net.fin) return;
+  const gre = wn === 'Explosion';
   if (e === me) {
-    envoyer(['a', arrondi(min(600, d), 10)]);
+    envoyer(['a', arrondi(min(600, d), 10), gre ? 1 : 0]);
     return;
   }
   if (!e.net) return;
@@ -379,7 +423,7 @@ function annoncerCoup(e, d, by, head, imp, dist) {
     c[1] = c[1] || head ? 1 : 0;
     return;
   }
-  net.coups.set(e.net.id, [d, head ? 1 : 0, me.wi, arrondi(dist || 1, 10)]);
+  net.coups.set(e.net.id, [d, head ? 1 : 0, gre ? GRENADE : me.wi, arrondi(gre ? me.p.distanceTo(e.p) : dist || 1, 10)]);
   onHit(e, false, head);
   e.flinch(z, imp, d);
 }
@@ -437,8 +481,8 @@ function installer() {
   me.d = net.d;
   kills();
 }
-// il tombe dans le sens du coup ; déjà allongé, il ne bouge plus
-function tomber(j, t, tete) {
+// il tombe dans le sens du coup, et une grenade le projette ; déjà allongé, il ne bouge plus. o : d'où vient le coup
+function tomber(j, o, tete, gre) {
   const b = j.b;
   j.mort = true;
   if (!b || b.dead) return;
@@ -447,9 +491,9 @@ function tomber(j, t, tete) {
   b.dead = true;
   b.rt = 6;
   if (j.couche) return;
-  const d = t ? V(b.p.x - t.p.x, 0, b.p.z - t.p.z).normalize() : V();
+  const d = o ? V(b.p.x - o.x, gre ? 2.5 : 0, b.p.z - o.z).normalize() : V();
   b.b.position.set(0, 0, 0);
-  b.drop(tete ? 'head' : 'body', d.multiplyScalar(4));
+  b.drop(tete ? 'head' : 'body', d.multiplyScalar(gre ? 9 : 4));
 }
 const angle = a => atan2(sin(a), cos(a));
 // où en était ce joueur à l'heure T de sa propre horloge
@@ -478,7 +522,8 @@ function etatA(j, T) {
 // posture (0 à 2), puis un bit par geste
 const G_VISE = 4,
   G_AIR = 8,
-  G_MENU = 16;
+  G_MENU = 16,
+  G_AVEUGLE = 32;
 Bot.prototype.suivre = function (dt) {
   const j = this.net,
     voulu = clamp(70 + j.gigue * 1.15, 90, 260);
@@ -527,6 +572,7 @@ Bot.prototype.suivre = function (dt) {
   // allongé, la tête reste à l'aplomb de là où il se tient : c'est de là qu'il voit et qu'il tire
   this.b.position.set(0, this.ca * 0.16, this.ca * 1.55);
   this.anim(dt, g & G_AIR ? 0 : hypot(vx, vz), clamp(pt, -1.1, 1.1));
+  if (g & G_AVEUGLE) this.etoiles(dt);
 };
 
 /* à chaque image, même en pause : la partie continue pour les autres */
@@ -539,6 +585,7 @@ function monEtat() {
       (p === 1 && lean.y > 0.3 ? 0 : p) +
       (inp.ads && me.ads > 0.3 ? G_VISE : 0) +
       (me.ground ? 0 : G_AIR) +
+      (me.av > 0.7 ? G_AVEUGLE : 0) +
       (state === 'play' && !document.hidden ? 0 : G_MENU);
   return [
     arrondi(me.p.x + cos(me.yaw) * lx, 100),
@@ -568,6 +615,8 @@ function reseauTick() {
   if (!jeu || !jeu.multi) return;
   for (const [id, [d, tete, arme, dist]] of net.coups) envoyer(['h', id, arrondi(min(600, d), 10), tete, arme, dist]);
   net.coups.clear();
+  // une explosion casse beaucoup d'un coup : par paquets
+  while (net.briser.length) envoyer(['c', ...net.briser.splice(0, 40)]);
   donnerEtat();
   ecranFin();
   // les noms, au-dessus de ceux que l'on voit vraiment
@@ -583,7 +632,7 @@ function reseauTick() {
       if (t > j.tv) {
         j.tv = t + 180;
         _q.copy(_p).sub(cam.position).normalize();
-        j.vu = d < 70 && !castWorld(cam.position, _q, d - 0.4);
+        j.vu = d < 70 && !castWorld(cam.position, _q, d - 0.4) && voile(cam.position, _p) < CACHE;
       }
       _p.project(cam);
       if (j.vu && _p.z < 1) {
@@ -615,10 +664,9 @@ function ecranFin() {
   );
 }
 function multiTip() {
-  if (tm - net.gre < 2.5) return 'Entre amis, les grenades arrivent bientôt';
   const p = porteTip();
   if (p) return p;
-  return tm - net.debut < 9 && !isT ? K('sac') + ' pour choisir les accessoires de l’arme' : '';
+  return tm - net.debut < 9 && !isT ? K('sac') + ' pour choisir les accessoires de l’arme' : aideRoue();
 }
 setInterval(() => {
   if (net.etat === 'salle') envoyer(['i', Math.round(performance.now())]);

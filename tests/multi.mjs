@@ -64,6 +64,8 @@ async function page(nom, suite = '') {
   };
   return pg;
 }
+// le texte de la mort ne s'écrit qu'à l'image d'après
+const mort = (p, re) => p.attend(`__g.me.dead&&${re}.test(document.getElementById('dtx').textContent)`, 'texte de la mort : ' + re);
 const autres = '[...__g.net.gens.values()].map(j=>j.nom)';
 
 // 1. le serveur seul : places, refus, noms, débit, étrangers
@@ -126,11 +128,23 @@ const r = await p0.evaluate(async () => {
   a2.send('["h",1,30,0,0,5]');
   await dors(1600);
   a2.send('["h",1,30,0,0,5]');
-  b1.send('["a",500]');
+  b1.send('["a",500,0]');
   a2.send('["c",42]');
   c1.send('["c",42]');
   await dors(150);
   o.retourAuJeu = [lu(c1, 'rvm'), lu(c1, 'c').length + lu(a2, 'c').length];
+  // grenades : lancées et éclatées, sans rien d'inventé ; celle d'un joueur tombé compte encore, plus ses balles
+  neuf();
+  for (const m of ['["g",0,1,2,3,4,5,6]', '["g",3,1,2,3,4,5,6]', '["g",0,1]', '["b",2,1,2,3]', '["b",0.5,1,2,3]']) a2.send(m);
+  c1.send('["c",42,43,44,43]');
+  c1.send('["c",45,-1]');
+  await dors(1500);
+  b1.send('["h",2,30,0,0,5]');
+  b1.send('["h",2,30,0,99,5]');
+  await dors(100);
+  c1.send('["a",30,1]');
+  await dors(150);
+  o.grenades = [lu(c1, 'gbvm'), lu(a2, 'c')];
   // quinze kills : la partie est finie, plus personne ne se blesse, puis tout repart de zéro
   neuf();
   for (let i = 0; i < 14; i++) {
@@ -182,15 +196,24 @@ assert.deepEqual(r.b, [
 ]);
 assert.deepEqual(r.noms, ['Léo', 'Léo 2', 'Léo 3', 'Léo 4', 'Léo 5']);
 assert.deepEqual([r.retour[0], r.retour[1]], [0, ['fermé', 4001]]);
-assert.deepEqual(r.touche, [['v', 1, 60, 0, 0]], 'un seul de ces coups est honnête');
+assert.deepEqual(r.touche, [['v', 1, 60, 0, 0, 0]], 'un seul de ces coups est honnête');
 assert.deepEqual(r.mort, [[['m', 1, 0, 1, 4, 33, 1, 1]], [['m', 1, 0, 1, 4, 33, 1, 1]]]);
 assert.deepEqual(r.retourAuJeu, [
   [
     ['r', 1],
-    ['v', 1, 70, 0, 0],
+    ['v', 1, 70, 0, 0, 0],
     ['m', 1, 1, 0, -1, 0, 0, 2]
   ],
   1
+]);
+assert.deepEqual(r.grenades, [
+  [
+    ['g', 0, 0, 1, 2, 3, 4, 5, 6],
+    ['b', 0, 2, 1, 2, 3],
+    ['v', 2, 70, 1, 0, 99],
+    ['v', 2, 40, 2, 0, 99]
+  ],
+  [['c', 43, 44]]
 ]);
 assert.deepEqual(r.fin, [
   ['m', 1, 0, 0, 0, 5, 15, 16],
@@ -256,11 +279,15 @@ await dors(500);
 assert.equal(await A.ev("document.querySelector('#noms span').style.opacity"), '1', 'pas de nom au-dessus de l’ami');
 await A.ev('__g.draw()');
 await A.screenshot({path: fileURLToPath(new URL('captures/30-entre-amis.png', import.meta.url)), timeout: 90000});
-// pas encore de grenades
-await A.ev('__g.press("grenade")');
-await dors(200);
-assert.deepEqual(await A.ev('[__g.nades.length,__g.roue.o]'), [0, false]);
-assert.match(await A.ev("document.getElementById('tip').textContent"), /grenades arrivent/);
+// la roue des grenades : deux explosives, un fumigène, un flash ; la refermer ne lance rien
+await A.ev('__g.grenBas()');
+await dors(400);
+assert.deepEqual(
+  await A.ev(
+    "[__g.roue.o,[...document.querySelectorAll('#roue .rq')].map(e=>e.lastChild.textContent).join(),(__g.grenHaut(),__g.roue.o),__g.nades.length]"
+  ),
+  [true, '×2,×1,×1', false, 0]
+);
 
 // 4. la même porte pour tous, y compris pour celui qui arrive après
 await A.ev('__g.actionner(__g.portes[7])');
@@ -313,14 +340,14 @@ assert.deepEqual(await C.ev('[sons,vues,__g.me.hp]'), [[[0, 0]], 1, c0], 'le tir
 await coup(1.68, 40);
 await B.attend('__g.me.dead', 'une balle dans la tête ne suffit pas');
 await dors(200);
-assert.match(await B.ev("document.getElementById('dtx').textContent"), /^Touché par .*img src=x.*, à 7 m/);
+await mort(B, /^Touché par .*img src=x.*, à 7 m/);
 for (const p of [A, C]) {
   assert.deepEqual(await p.ev('(b=>[b.dead,b.g.visible,b.net.corps,b.net.d])(__g.bots[1])'), [true, true, true, 1], 'le corps');
   assert.equal(await p.ev("document.querySelector('#sc li b').textContent"), '1');
   assert.match(await p.ev("document.getElementById('feed').innerText"), /tête.*Léo/);
 }
 assert.deepEqual(await A.ev('[__g.me.k,__g.net.k,__g.slo.f]'), [1, 1, 1], 'pas de ralenti entre amis');
-assert.equal(await A.ev("document.querySelectorAll('#hud img:not(#inv img)').length"), 0);
+assert.equal(await A.ev("document.querySelectorAll('#hud img:not(#inv img,#roue img)').length"), 0);
 // il revient seul, en vie, loin de celui qui l'a eu
 await B.attend('!__g.me.dead', 'il ne revient pas');
 await dors(500);
@@ -346,9 +373,71 @@ for (const p of [B, C]) await p.attend(`!__g.MC.bx[${bois}].on`, 'cassé chez l�
 // une chute se compte aussi
 await C.ev('__g.me.p.y+=26');
 await C.attend('__g.me.dead', 'une chute de 26 mètres ne fait rien');
-assert.match(await C.ev("document.getElementById('dtx').textContent"), /^Mauvaise chute/);
+await mort(C, /^Mauvaise chute/);
 await A.attend('/Zoé est mal tombé/.test(document.getElementById("feed").innerText)', 'la chute n’est pas annoncée');
 await C.attend('!__g.me.dead', 'il ne revient pas de sa chute');
+
+// les grenades. lancer(p, sorte, x, y, z) : un vrai lancer ; puis, chez le lanceur seul, on la pose où l'on veut qu'elle éclate
+const lancer = async (p, sorte, x, y, z) => {
+  await p.ev(`window.pose=[${x},__g.H(${x},${z})+${y},${z}];__g.choisir('${sorte}');__g.grenBas();__g.grenHaut()`);
+  for (const q of [A, B, C]) await q.attend('eclats.length>0', sorte + ' : elle n’éclate pas');
+  for (const q of [A, B, C])
+    assert.deepEqual(await q.ev('[volees.splice(0),__g.nades.length]'), [[[sorte, q !== p]], 0], 'on ne voit pas la grenade d’un ami');
+  await dors(250);
+  const l = await Promise.all([A, B, C].map(q => q.ev('eclats.splice(0)')));
+  assert.equal(l[0].length, 1, sorte + ' : ' + JSON.stringify(l));
+  assert.deepEqual([l[1], l[2]], [l[0], l[0]], sorte + ' : pas au même endroit pour tous');
+  return l[0][0];
+};
+for (const p of [A, B, C])
+  await p.ev(
+    `(()=>{window.eclats=[];window.volees=[];const l=__g.nades,f=l.push;l.push=function(n){volees.push([n.id,n.ami]);if(!n.ami){n.m.position.set(...pose);n.v.set(0,0,0)}return f.call(this,n)};for(const k of ['boom','flash','fumi']){const f=__g.A[k];__g.A[k]=function(p,...r){eclats.push([k,...p.toArray().map(v=>+v.toFixed(1))]);return f.call(this,p,...r)}}})()`
+  );
+await place(A, 3, -2, 3, -12);
+await place(B, 3, -12, 3, -2);
+await place(C, 12, -7, 3, -9);
+await dors(1800);
+const kAvant = await A.ev('__g.net.k');
+assert.equal((await lancer(A, 'gren', 3.8, 0.1, -12))[0], 'boom');
+await A.attend(`__g.net.k===${kAvant + 1}`, 'une grenade à ses pieds ne le tue pas');
+assert.equal(await A.ev("__g.stock('gren')"), 1);
+await mort(B, /^Touché par la grenade de .*, à 10 m/);
+assert.match(await C.ev("document.getElementById('feed').innerText"), /grenade.*Léo/);
+assert.deepEqual(await Promise.all([A, C].map(p => p.ev('__g.me.hp'))), [100, 100], 'blessés de trop loin');
+// dans une maison : les mêmes meubles cassés chez tous
+const [mx, mz] = await A.ev('(b=>[b.x,b.z])(__g.blds.find(b=>b.esc))');
+await lancer(A, 'gren', mx, 0.6, mz);
+const enMorceaux = await Promise.all([A, B, C].map(p => p.ev('__g.MC.bx.map((b,i)=>b.on?-1:i).filter(i=>i>=0).join()')));
+assert.ok(enMorceaux[0].split(',').length > 4, 'rien de cassé : ' + enMorceaux[0]);
+assert.ok(enMorceaux[1] === enMorceaux[0] && enMorceaux[2] === enMorceaux[0], 'maison différente : ' + enMorceaux.join(' | '));
+// la fumée : le même nuage pour tous, qui cache aussi les noms
+await B.attend('!__g.me.dead', 'il ne revient pas de la grenade');
+await place(B, 3, -12, 3, -2);
+await dors(600);
+const nomB = "[...document.querySelectorAll('#noms span')].find(e=>/^Léo/.test(e.textContent)).style.opacity";
+assert.equal(await A.ev(nomB), '1');
+await lancer(A, 'fumi', 3, 0.1, -7);
+await dors(1600);
+const nuages = await Promise.all(
+  [A, B, C].map(p => p.ev('__g.nuees.map(c=>c.b.map(b=>[b.r,...b.v.toArray()].map(v=>v.toFixed(2)).join()).join(";")).join("/")'))
+);
+assert.ok(nuages[0].length > 200 && nuages[1] === nuages[0] && nuages[2] === nuages[0], 'nuages différents');
+assert.equal(await A.ev(nomB), '0', 'on lit le nom à travers la fumée');
+// le flash : il m'aveugle si je regarde, et les autres me voient sonné
+await place(B, 12, -12, 12, -7);
+await dors(300);
+assert.equal((await lancer(C, 'flash', 12, 1, -10))[0], 'flash');
+assert.ok((await B.ev('__g.me.av')) > 0.8, 'le flash d’un ami ne m’aveugle pas');
+await A.attend("typeof __g.bots[1].et==='number'", 'on ne voit pas que l’ami est aveuglé');
+// sur la sienne
+await C.ev('window.moi=__g.me.p.toArray()');
+const [cx, , cz] = await C.ev('moi');
+await lancer(C, 'gren', cx + 0.5, 0.1, cz);
+await mort(C, /^Votre propre explosion/);
+assert.equal(await C.ev('__g.net.k'), 0);
+assert.match(await A.ev("document.getElementById('feed').innerText"), /Zoé a sauté sur sa grenade/);
+await C.attend('!__g.me.dead', 'il ne revient pas de sa grenade');
+assert.deepEqual(await C.ev("['gren','fumi','flash'].map(__g.stock)"), [2, 1, 1]);
 
 // 4 ter. la fin : A gagne, tout le monde lit les scores, puis repart de zéro, chacun à sa place et dans un village rangé
 await A.ev(
@@ -368,6 +457,8 @@ const fin = await C.ev(
 assert.equal(fin[0], '<img src=x> gagne');
 assert.match(fin[1], /^<img src=x>\s+15 kills\s+0 mort\s/);
 assert.match(fin[2], /^Nouvelle partie dans (9|10|8) s$/);
+// un nuage en cours ne passe pas dans la partie suivante
+await lancer(C, 'fumi', 3, 0.1, -7);
 await C.ev('__g.draw()');
 await C.screenshot({path: fileURLToPath(new URL('captures/31-fin-de-partie.png', import.meta.url)), timeout: 90000});
 for (const p of [A, B, C]) await p.attend('!__g.net.fin&&__g.net.tour===1', 'la partie suivante ne commence pas', 15000);
@@ -375,9 +466,9 @@ await dors(700);
 for (const p of [A, B, C])
   assert.deepEqual(
     await p.ev(
-      `[__g.net.k,__g.me.k,__g.me.hp,__g.me.dead,document.getElementById('fin').hidden,__g.MC.bx[${bois}].on,[...__g.net.gens.values()].every(j=>!j.k&&!j.d&&!j.mort&&j.b.g.visible&&!j.b.dead)]`
+      `[__g.net.k,__g.me.k,__g.me.hp,__g.me.dead,__g.nuees.length+__g.nades.length,document.getElementById('fin').hidden,__g.MC.bx[${bois}].on,[...__g.net.gens.values()].every(j=>!j.k&&!j.d&&!j.mort&&j.b.g.visible&&!j.b.dead)]`
     ),
-    [0, 0, 100, false, true, true, true],
+    [0, 0, 100, false, 0, true, true, true],
     'nouvelle partie'
   );
 const pos = await Promise.all([A, B, C].map(p => p.ev('[__g.me.p.x,__g.me.p.z]')));

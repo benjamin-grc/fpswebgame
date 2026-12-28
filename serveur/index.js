@@ -10,6 +10,7 @@ const PLACES = 6, // joueurs par salle
   REPRISE = 22, // points de vie rendus par seconde
   VICTOIRE = 15, // kills à atteindre pour gagner
   PAUSE = 10e3, // entre deux parties, le temps de lire les scores
+  GRENADE = 99, // à la place de l'arme, quand c'est une grenade qui a touché
   ABRI = 1500; // on ne peut pas être touché juste après être revenu
 
 export default {
@@ -43,13 +44,14 @@ const vieDe = f => Math.min(100, f.vie + (Math.max(0, Date.now() - f.coup - REPI
 // du jeu :
 //   ["e", heure, x, y, z, regard, hauteur du regard, posture et gestes, arme, vitesse x, vitesse z] : où j'en suis
 //   ["t", arme, silencieux, x, y, z, dx, dy, dz] : je tire, d'ici, dans cette direction
-//   ["h", cible, dégâts, tête, arme, distance] : ma balle a touché ; ["a", dégâts] : je me suis fait mal tout seul
-//   ["r"] : je reviens dans la partie ; ["c", objet] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
+//   ["h", cible, dégâts, tête, arme, distance] : ma balle a touché ; arme 99 : ma grenade ; ["a", dégâts, 1 si c'est ma grenade] : je me suis fait mal tout seul
+//   ["g", sorte, x, y, z, vx, vy, vz] : je lance une grenade ; ["b", sorte, x, y, z] : elle éclate ici. Sortes : 0 explosive, 1 fumigène, 2 flash
+//   ["r"] : je reviens dans la partie ; ["c", objet, objet...] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
 // vers le jeu :
 //   ["bienvenue", id, joueurs, portes, casse, moi, partie], chaque joueur : [id, nom, état, kills, morts, à terre] ; moi : [kills, morts, vie, à terre]
 //     partie : [kills à atteindre, tour, fin], fin : 0, ou [id du gagnant, son nom, temps avant la suivante]
-//   ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
-//   ["v", id, vie, auteur, tête] : quelqu'un est touché ; ["m", id, auteur, tête, arme, distance, kills de l'auteur, morts de la victime]
+//   ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "g", "b", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
+//   ["v", id, vie, auteur, tête, arme] : quelqu'un est touché ; ["m", id, auteur, tête, arme, distance, kills de l'auteur, morts de la victime]
 //   ["f", id, nom, temps] : quelqu'un a gagné, la partie suivante commence dans ce temps ; ["n", tour] : elle commence
 export class Salle extends DurableObject {
   constructor(ctx, env) {
@@ -152,7 +154,7 @@ export class Salle extends DurableObject {
   webSocketMessage(ws, t) {
     const f = this.fiches.get(ws),
       ici = Date.now();
-    if (!f || typeof t !== 'string' || t.length > 200) return;
+    if (!f || typeof t !== 'string' || t.length > 400) return;
     const s = Math.floor(ici / 1000),
       d = this.debits.get(ws);
     if (!d || d[0] !== s) this.debits.set(ws, [s, 1]);
@@ -174,17 +176,22 @@ export class Salle extends DurableObject {
       if (!f.mort) this.dire(['t', f.id, ...a], f.id);
     } else if (quoi === 'h' && a.length === 5) {
       const [cible, degats, tete, arme, dist] = a;
-      // une balle partie juste avant de tomber compte encore
-      if (cible !== f.id && (!f.mort || ici - f.mort < 1000)) this.toucher(cible, degats, f, tete ? 1 : 0, arme, dist);
-    } else if (quoi === 'a' && a.length === 1) this.toucher(f.id, a[0], f, 0, -1, 0);
+      // une balle partie juste avant de tomber compte encore, et une grenade éclate après son lanceur
+      if (cible !== f.id && (!f.mort || ici - f.mort < (arme === GRENADE ? 4000 : 1000)))
+        this.toucher(cible, degats, f, tete ? 1 : 0, arme, dist);
+    } else if (quoi === 'a' && a.length === 2) this.toucher(f.id, a[0], f, 0, a[1] ? GRENADE : -1, 0);
+    else if (quoi === 'g' && a.length === 7 && numero(a[0], 3)) {
+      if (!f.mort || ici - f.mort < 1000) this.dire(['g', f.id, ...a], f.id);
+    } else if (quoi === 'b' && a.length === 4 && numero(a[0], 3)) this.dire(['b', f.id, ...a], f.id);
     else if (quoi === 'r' && !a.length) {
       f.vie = 100;
       f.mort = 0;
       f.abri = ici + ABRI;
       this.dire(['r', f.id], f.id);
-    } else if (quoi === 'c' && a.length === 1 && numero(a[0], 1e5) && this.casse.size < 5000) {
-      if (!this.casse.has(a[0])) this.dire(['c', a[0]], f.id);
-      this.casse.add(a[0]);
+    } else if (quoi === 'c' && a.every(n => numero(n, 1e5)) && this.casse.size < 5000) {
+      const neufs = [...new Set(a)].filter(n => !this.casse.has(n));
+      if (neufs.length) this.dire(['c', ...neufs], f.id);
+      for (const n of neufs) this.casse.add(n);
     } else if (quoi === 'p' && a.length === 2 && numero(a[0], 500)) {
       this.portes.set(a[0], a[1] ? 1 : 0);
       this.dire(['p', a[0], a[1] ? 1 : 0], f.id);
@@ -208,7 +215,7 @@ export class Salle extends DurableObject {
     v.vie = vieDe(v) - degats;
     v.coup = ici;
     if (v.vie > 0) {
-      this.dire(['v', v.id, Math.round(v.vie * 10) / 10, auteur.id, tete]);
+      this.dire(['v', v.id, Math.round(v.vie * 10) / 10, auteur.id, tete, arme]);
       return;
     }
     v.vie = 0;

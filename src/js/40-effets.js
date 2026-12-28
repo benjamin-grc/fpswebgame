@@ -276,8 +276,10 @@ function impact(p, n, m, b, big) {
 }
 // ce que ma balle casse est cassé pour tous ; le reste (rangées du dessus, meuble entier) suit pareil chez chacun
 function casser(b, p) {
-  if (jeu.multi && b.on && b.br) direCasse(b);
+  const dit = jeu.multi && b.on && b.br;
+  if (dit) direCasse(b);
   kill1(b, p);
+  if (dit) ecroulements();
 }
 function kill1(b, p) {
   if (!b.on || !b.br) return;
@@ -312,12 +314,17 @@ function kill1(b, p) {
     for (const o of b.bld.w) if (o.on && o.key === b.key && o.row > b.row) kill1(o, p);
   }
 }
-function collapse(b) {
+// une maison qui a perdu plus de la moitié de ses murs s'écroule. vite : c'était avant qu'on arrive, on n'en voit que les ruines
+function ecroulements(vite) {
+  for (const b of blds) if (!b.down && b.n < b.w.length * 0.45) collapse(b, vite);
+}
+function collapse(b, vite) {
   if (b.down) return;
   b.down = 1;
-  apres(0.45, () => {
+  apres(vite ? 0 : 0.45, () => {
     if (b.roofM) b.roofM.visible = false;
     for (const e of b.all) if (e.on) kill1(e, _q.set(e.x, e.y + 2, e.z).clone());
+    if (vite) return;
     for (let i = 0; i < 26; i++) {
       _p.set(b.x + sr() * 5, H(b.x, b.z) + rnd(3), b.z + sr() * 5);
       smoke.add(_p, sr() * 4, rnd(0.5, 2), sr() * 4, rnd(3, 6), 2, rnd(6, 10), COL.stone, 0.6, -0.05, 1);
@@ -326,7 +333,8 @@ function collapse(b) {
     shake(0.5);
   });
 }
-function explode(p, own) {
+// ce qu'on voit, entend et ressent d'une explosion
+function souffler(p) {
   A.boom(p);
   boomL.color.copy(C('#ff9a4a'));
   boomL.position.copy(p).y += 1;
@@ -345,6 +353,11 @@ function explode(p, own) {
   }
   const g = H(p.x, p.z);
   if (p.y - g < 1.2) decal(scorch, _p.set(p.x, g + 0.05, p.z), _n.set(0, 1, 0), 5);
+}
+function explode(p, own) {
+  souffler(p);
+  // la grenade d'un ami : c'est lui qui compte ce qu'elle casse et qui elle touche
+  if (jeu.multi && own !== me) return;
   for (const b of bx) {
     if (!b.on || !b.br || b.hard) continue;
     const dx = max(0, hypot(b.x - p.x, b.z - p.z) - max(b.hx, b.hz) * 0.7),
@@ -353,12 +366,12 @@ function explode(p, own) {
       if (dd < 5) pop(b, own, rnd(0.08, 0.3));
       continue;
     }
-    if (dd < 2.9) kill1(b, p);
+    if (dd < 2.9) casser(b, p);
   }
-  for (const b of blds) if (!b.down && b.n < b.w.length * 0.45) collapse(b);
+  ecroulements();
   for (const e of [...bots, me]) {
     if (e.dead) continue;
-    const pl_ = e === me && me.co,
+    const pl_ = e === me ? me.co : e.net && e.ca > 0.5,
       q = _p.set(e.p.x, e.p.y + (pl_ ? 0.35 : 1), e.p.z),
       r = q.distanceTo(p);
     if (r > 8.5 || (own && own !== e && !foe(own, e))) continue;

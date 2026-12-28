@@ -133,7 +133,7 @@ Bot.prototype.etoiles = function (dt) {
   for (const k of [0, PI]) {
     const a = tm * 6 + k;
     fire.add(
-      _p.set(this.p.x + cos(a) * 0.3, this.p.y + (this.cr ? 1.5 : 2.02) + 0.05 * sin(a * 2), this.p.z + sin(a) * 0.3),
+      _p.set(this.p.x + cos(a) * 0.3, this.p.y + (this.ca > 0.5 ? 0.6 : this.cr ? 1.5 : 2.02) + 0.05 * sin(a * 2), this.p.z + sin(a) * 0.3),
       0,
       0.05,
       0,

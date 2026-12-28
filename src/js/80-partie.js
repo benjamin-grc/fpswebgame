@@ -74,7 +74,7 @@ function start(m) {
   resetWorld();
   viderGren();
   bul.length = 0;
-  roue.aide = jeu.stand ? tm : -99;
+  roue.aide = jeu.butin ? -99 : tm + (jeu.multi ? 9 : 0);
   Object.assign(me, {k: 0, d: 0, score: 0, shots: 0, hits: 0, wi: 0});
   $('feed').innerHTML = '';
   $('pts').innerHTML = '';
