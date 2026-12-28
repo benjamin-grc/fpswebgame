@@ -253,6 +253,22 @@ const r = await p0.evaluate(async () => {
       ])
     ).map(r => r[0]);
     o.lire = (await fetch(url)).status;
+    // la carrière : gains cumulés, une médaille ne compte qu'une fois, une mission ne se paie qu'une fois, pas de dette
+    const g1 = {j: 50, x: 120, md: ['boulanger'], c: {f1: 1, f7: 1}, s: {sorties: 1}},
+      bref = ([n, r]) => [n, r.j, r.x, r.md.join(), r.c.f1, r.c.f7, r.f.join(), r.s.sorties, r.l.length];
+    o.carriere = [
+      await q({op: 'h', g: g1}),
+      await q({op: 'h', g: g1}),
+      await q({op: 'i', plus: [['m']], g: {md: ['boulanger', 'meunier'], c: {f1: 2, f7: -1}, s: {sorties: 2}}}),
+      await q({op: 'j', g: {j: 60, x: 60, f: ['f1']}}),
+      await q({op: 'k', g: {j: 60, x: 60, f: ['f1']}}),
+      await q({op: 'l', g: {j: -900}})
+    ].map(bref);
+    const v = (await q({}))[1].v;
+    o.achat = [bref(await q({op: 'm', v, l: [['g'], ['g']], g: {j: -45}})), bref(await q({op: 'n', v, l: [], g: {j: -45}}))];
+    o.gains = (await Promise.all([{j: '5'}, {x: -5}, {md: ['<b>']}, {c: {f1: 'x'}}, {f: 'f1'}, 7].map((g, i) => q({op: 'o' + i, g})))).map(
+      r => r[0]
+    );
   }
   // le butin : un objet n'est qu'à un seul, l'armure protège, et la vie ne revient pas toute seule
   const [x, y] = [await va('GHJKL', {mode: 'creer', butin: '1'}), await va('GHJKL', {mode: 'rejoindre'})],
@@ -296,7 +312,7 @@ assert.deepEqual(sansGraine(r.a), ['bienvenue', 0, [], [], [], [0, 0, 100, 0, 0,
 assert.deepEqual(sansGraine(r.b), [
   'bienvenue',
   1,
-  [[0, '<b>Benjamin</b', [12, 1, 2, 3, 0.5, 0.1, 0, 4, 1, 1], 0, 0, 0, 0]],
+  [[0, '<b>Benjamin</b', [12, 1, 2, 3, 0.5, 0.1, 0, 4, 1, 1], 0, 0, 0, 0, 0]],
   [[3, 1]],
   [],
   [0, 0, 100, 0, 0, 0, 0],
@@ -365,15 +381,29 @@ assert.deepEqual(
 assert.deepEqual(r.tournent, [true, true], 'les sorties ne tournent pas');
 {
   const don = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']],
-    rempli = {v: 1, l: [...don, ['x', 'holo'], ['g']]};
+    neuve = {j: 100, x: 0, md: [], c: {}, f: [], s: {}},
+    rempli = {...neuve, v: 1, l: [...don, ['x', 'holo'], ['g']]};
   assert.deepEqual(r.coffre, [
-    [200, {v: 0, l: don}],
+    [200, {...neuve, v: 0, l: don}],
     [200, rempli],
     [200, rempli],
     [409, rempli],
-    [200, {v: 2, l: [['g']]}],
-    [200, {v: 2, l: [['g']]}]
+    [200, {...neuve, v: 2, l: [['g']]}],
+    [200, {...neuve, v: 2, l: [['g']]}]
   ]);
+  assert.deepEqual(r.carriere, [
+    [200, 150, 120, 'boulanger', 1, 1, '', 1, 1],
+    [200, 150, 120, 'boulanger', 1, 1, '', 1, 1],
+    [200, 150, 120, 'boulanger,meunier', 3, 0, '', 2, 2],
+    [200, 210, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2],
+    [200, 210, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2],
+    [409, 210, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2]
+  ]);
+  assert.deepEqual(r.achat, [
+    [200, 165, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2],
+    [409, 165, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2]
+  ]);
+  assert.deepEqual(r.gains, [400, 400, 400, 400, 400, 400]);
   assert.deepEqual([r.course, r.refus, r.lire], [[200, 409, 409], [400, 400, 400, 400, 400, 400], 403]);
   assert.equal(
     (await fetch(SITE + 'reserve/BCDFGHJKLMNPQRST', {method: 'POST', body: '{}'})).status,
@@ -410,7 +440,7 @@ await A.attend(`${autres}.join()==='Léo'`, 'l’invité n’apparaît pas dans 
 await A.entrer();
 await B.entrer();
 await A.attend('__g.bots[1].g.visible', 'l’ami est invisible');
-assert.equal(await A.ev("document.querySelectorAll('#menu img,#hud #feed img').length"), 0, 'un nom est lu comme du code');
+assert.equal(await A.ev("document.querySelectorAll('#aGens img,#aDit img,#feed img,#sc img').length"), 0, 'un nom est lu comme du code');
 assert.deepEqual(await A.ev('__g.bots.filter(b=>!b.off).length'), 1, 'des bots traînent');
 
 // 3. ce que fait l'un, l'autre le voit : place, regard, postures, arme
@@ -829,13 +859,20 @@ const texte = (p, id) => p.ev(`document.getElementById('${id}').textContent`),
     p.ev(
       `(b=>['pointerdown','pointerup'].forEach(t=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,button:0,pointerId:1}))))([...document.querySelectorAll('#sSol .obj')].find(b=>${re}.test((b.getAttribute('aria-label')||'')+b.innerText)))`
     ),
-  pretes = p => p.attend('__g.prep&&__g.coffre.pret', 'la réserve ne s’ouvre pas', 15000),
+  ongl = (p, n) => p.click(`[data-page=${n}]`),
+  pretes = async p => {
+    await p.attend('__g.prep&&__g.coffre.pret', 'la réserve ne s’ouvre pas', 15000);
+    await ongl(p, 'reserve');
+  },
   auVillage = async p => {
     await p.click('#sEntrer');
     await p.attend("__g.state==='play'&&!__g.prep", 'on n’entre pas au village');
   };
 for (const p of [A, P]) await p.entrer();
 for (const p of [A, P]) await pretes(p);
+// (la partie gagnée plus haut a déjà rapporté un peu d'expérience)
+const [jA, xA] = await A.ev('[__g.coffre.j,__g.coffre.x]');
+assert.ok(xA >= 300, 'une victoire entre amis ne rapporte pas d’expérience : ' + xA);
 assert.equal(await rayon(A), 'MR-7 ; 90 balles MR-7 ; Trousse de soin×2');
 await prendre(A, '/^MR-7/');
 assert.deepEqual([await A.ev('[__g.me.inv.join(),__g.me.am[0].r]'), await rayon(A)], [['0,-1', 90], 'Trousse de soin×2']);
@@ -859,6 +896,20 @@ const instables = await P.ev(
   `(()=>{const g=__g,m=g.me,ko=[],a=m.p.clone();for(const s of g.SORTIES){m.p.set(s.x,g.H(s.x,s.z)+1.2,s.z);m.vel.set(0,0,0);m.vy=0;for(let i=0;i<50;i++){m.hp=100;g.step(1/60)}if(Math.hypot(m.p.x-s.x,m.p.z-s.z)>.8||Math.abs(m.p.y-Math.max(g.H(s.x,s.z),/ponton/.test(s.n)?.19:-9))>.35)ko.push([s.n,...m.p.toArray().map(v=>+v.toFixed(1))])}m.p.copy(a);return ko})()`
 );
 assert.deepEqual(instables, []);
+// les médailles : chacune apparaît dans son lieu, à hauteur de plancher, une fois sur trois ; les jetons ne manquent pas
+const tresors = await P.ev(
+  `(()=>{const g=__g,n=g.MEDAILLES.map(()=>0),ko=[],vieux=g.net.graine;let j=0;for(let k=1;k<=40;k++){g.net.graine=k*7919;g.clearLoot();g.semer();for(const i of g.items){if(i.k==='j')j+=i.q/40;if(i.k!=='y')continue;n[i.i]++;const s=g.sousPieds(i.x,i.y+.6,i.z);if(!(Math.abs(s-i.y)<.25))ko.push([g.MEDAILLES[i.i].cle,+i.y.toFixed(2),+s.toFixed(2)])}}g.net.graine=vieux;g.clearLoot();g.semer();return [n,ko,Math.round(j)]})()`
+);
+assert.ok(
+  tresors[0].every(n => n > 3 && n < 26),
+  'médailles : ' + tresors[0]
+);
+assert.deepEqual(tresors[1], [], 'médailles en l’air ou sous le plancher');
+assert.ok(tresors[2] > 250 && tresors[2] < 800, 'jetons par village : ' + tresors[2]);
+// des jetons ramassés en marchant, une médaille
+await A.ev("(i=>{__g.me.p.set(i.x,i.y,i.z);__g.me.vel.set(0,0,0)})(__g.items.find(i=>i.k==='j'&&!i.roof))");
+await A.attend('__g.me.jet>0', 'pas de jetons');
+await A.ev('__g.me.mdl.push(3)');
 // une plaque ramassée, puis la sortie : dix secondes, la cloche chez l'autre, et tout est rangé
 await A.ev("(i=>{__g.me.p.set(i.x,i.y,i.z);__g.me.vel.set(0,0,0)})(__g.items.find(i=>i.k==='p'))");
 await A.attend('__g.me.ar>=50', 'pas de plaque');
@@ -873,6 +924,41 @@ assert.match(await texte(A, 'sBilan'), /^Sorti vivant ! \d+ objets? de plus/);
 // (on ramasse parfois autre chose en chemin)
 assert.match(await coffre(A), /a,MR-7,\d+ ; .*m ; m ; .*p ; .*w,MR-7,30,0,rouge/);
 await P.attend('__g.net.gens.get(0).s===1&&!__g.bots[0].g.visible', 'sorti, il reste au village');
+// le bilan : jetons, médaille, expérience et niveau, que l'ami voit aussi
+const carriere = p => p.ev('(c=>[c.j,c.x,c.md.join(),c.f.join(),c.s.sorties])(__g.coffre)');
+{
+  const [j, x, md, f, s] = await carriere(A);
+  await ongl(A, 'bilan');
+  const lignes = await A.ev("document.getElementById('sSol').innerText");
+  await ongl(A, 'reserve');
+  assert.ok(j > jA && x - xA >= 250 && x - xA < 750, `jetons ${j}, expérience ${x} : ${lignes}`);
+  assert.match(md, /instit/);
+  assert.deepEqual([f, s], ['', 1]);
+  await P.attend('__g.net.gens.get(0).niv>=2', 'l’ami ne voit pas mon niveau');
+}
+// chez le marchand, l'arme déjà en main : elle ne quitte la réserve qu'à l'entrée
+await prendre(A, '/^MR-7/');
+await ongl(A, 'marche');
+const avantJ = (await carriere(A))[0];
+await prendre(A, '/^Grenade/');
+await A.attend(`__g.coffre.j===${avantJ - 45}&&!__g.coffre.occupe`, 'l’achat ne passe pas');
+assert.match(await coffre(A), /(^| ; )g ; .*w,MR-7/);
+await prendre(A, '/^KR-762/');
+assert.match(await texte(A, 'fiche'), /niveau 8/);
+await A.click('#sSol .sens button:nth-child(2)');
+await prendre(A, '/^Grenade/');
+await A.attend(`__g.coffre.j===${avantJ - 45 + 18}&&!__g.coffre.occupe`, 'la vente ne passe pas');
+assert.ok(!/(^| ; )g( ;|$)/.test(await coffre(A)), 'vendue, elle est encore là');
+// une mission finie se touche une fois
+await ongl(A, 'missions');
+await A.click('[data-mission=f1]');
+await A.attend("__g.coffre.f.includes('f1')&&!__g.coffre.occupe", 'la récompense n’arrive pas');
+assert.ok((await carriere(A))[0] >= avantJ - 27 + 60);
+await A.click('[data-page=medailles]');
+await A.ev('__g.draw()');
+await A.screenshot({path: fileURLToPath(new URL('captures/33-carriere.png', import.meta.url)), timeout: 90000});
+await ongl(A, 'reserve');
+await A.click('[data-poser]');
 // de retour avec le fusil : abattu, il laisse tout sur place et retrouve une réserve sans
 await prendre(A, '/^MR-7/');
 await prendre(A, '/Plaque/');

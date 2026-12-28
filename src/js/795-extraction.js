@@ -51,6 +51,7 @@ function sortieTick(dt) {
     cercles[k].visible = true;
     cercles[k].position.set(s.x, hautSortie(s) + 0.06, s.z);
   });
+  visiter();
   if ((fumT -= dt) < 0) {
     fumT = 0.16;
     for (const i of net.sorties) {
@@ -72,6 +73,7 @@ function sortieTick(dt) {
       annonce('La cloche sonne : on sait que vous partez');
     }
   } else if ((part.t += dt) >= TENIR) {
+    exped.sortie = part.i;
     part.i = -1;
     rentrer(true);
   }
@@ -163,7 +165,15 @@ const coffre = {
   pret: false,
   occupe: false,
   bilan: '',
-  attente: [] // ce qui est sorti du village et que le serveur n'a pas encore rangé : {code, op, plus, si}
+  attente: [], // ce qui est sorti du village et que le serveur n'a pas encore rangé : {code, op, plus, si, g}
+  lu: false, // le serveur a répondu au moins une fois
+  // la carrière : jetons, expérience, médailles, avancée des missions, missions payées, totaux
+  j: 0,
+  x: 0,
+  md: [],
+  c: {},
+  f: [],
+  s: {}
 };
 const memoire = (k, v) => {
   try {
@@ -202,17 +212,21 @@ function duCoffre([k, a, m, rar, ...att]) {
   return LM[k] && {k};
 }
 // une demande au serveur ; faux si la réserve a changé entre-temps, erreur s'il ne répond pas
-async function allerAuCoffre(corps, code = coffre.code) {
+async function allerAuCoffre(corps, code = coffre.code, surPlace) {
   const c = new AbortController(),
     t = setTimeout(() => c.abort(), 8000);
   try {
     const r = await fetch('/reserve/' + code, {method: 'POST', body: JSON.stringify(corps), signal: c.signal});
     if (!r.ok && r.status !== 409) throw Object.assign(new Error('réserve : ' + r.status), {refus: r.status === 400});
-    const {v, l} = await r.json();
+    const {l, ...vu} = await r.json();
     if (code === coffre.code) {
-      coffre.v = v;
-      coffre.l = [];
-      for (const it of l.map(duCoffre)) if (it) garderAuCoffre(it);
+      Object.assign(coffre, vu, {lu: true});
+      // chez le marchand, la liste d'ici est déjà à jour
+      if (!surPlace || !r.ok) {
+        coffre.l = [];
+        for (const it of l.map(duCoffre)) if (it) garderAuCoffre(it);
+      }
+      majProfil();
     }
     return r.ok;
   } finally {
@@ -222,9 +236,10 @@ async function allerAuCoffre(corps, code = coffre.code) {
 // ce qu'on a sorti est noté ici tant que le serveur ne l'a pas : ni coupure ni page fermée ne le fait perdre
 let vidage = null;
 const noterAttente = () => memoire('ldr-a-ranger', JSON.stringify(coffre.attente));
-function rangerAuCoffre(l) {
-  if (!l.length) return;
-  coffre.attente.push({code: coffre.code, op: neufOp(), plus: l.map(pourCoffre)});
+// l : objets ; g : jetons, expérience, médailles… comme l'attend le serveur
+function rangerAuCoffre(l, g) {
+  if (!l.length && !g) return;
+  coffre.attente.push({code: coffre.code, op: neufOp(), plus: l.map(pourCoffre), ...(g && {g})});
   noterAttente();
   viderAttente().catch(() => {});
 }
@@ -314,11 +329,13 @@ function toutRanger() {
 }
 // la connexion est perdue pour de bon : ce n'est pas une mort, on garde ce qu'on portait
 function sauver() {
-  rangerAuCoffre(surMoi());
+  const {l, g} = recolte(true);
+  rangerAuCoffre(l, g);
   me.inv = [-1, -1];
   me.sac = [];
   me.am.forEach(a => (a.r = 0));
-  me.ar = 0;
+  me.ar = me.jet = 0;
+  me.mdl = [];
 }
 /* l'écran d'avant l'entrée */
 function majPrep() {
@@ -326,19 +343,23 @@ function majPrep() {
   $('sEntrer').disabled = coffre.occupe;
   $('sEntrer').textContent = coffre.occupe ? 'On y va…' : 'Entrer dans le village';
   $('sCode').textContent = coffre.code.replace(/.{4}(?=.)/g, '$&-');
+  $('sPartie').hidden = net.etat !== 'salle';
+  $('sLien').textContent = net.code;
+  majProfil();
 }
 // bilan : ce qu'il faut dire en revenant du village
-function preparer(bilan = '') {
+function preparer(bilan = '', page = 'reserve') {
   // une partie en solo laissée en pause s'arrête là
   if (state !== 'menu') auMenu();
   jeu = MODES.extraction;
-  Object.assign(me, {dead: false, hp: 100, ar: 0, heal: 0, sw: 0, rel: 0, wi: FIST, inv: [-1, -1], sac: []});
+  Object.assign(me, {dead: false, hp: 100, ar: 0, heal: 0, sw: 0, rel: 0, wi: FIST, inv: [-1, -1], sac: [], jet: 0, mdl: []});
   me.att = W.map(() => ({}));
   W.forEach((w, i) => monter(i, {}));
   me.am = W.map(w => ({m: w.melee ? 1 : 0, r: 0}));
   me.rar.fill(0);
   part.i = -1;
   coffre.bilan = bilan;
+  onglet = page;
   prep = true;
   $('menu').hidden = true;
   ouvrir();
@@ -354,6 +375,7 @@ async function ouvrirCoffre() {
     await allerAuCoffre({});
     coffre.pret = true;
     coffre.dit = '';
+    if (onglet === 'bilan') monterBarre();
   } catch (e) {
     coffre.l = [];
     coffre.dit = 'Votre réserve ne répond pas. Vous pouvez entrer avec le pistolet, ou réessayer en revenant au menu.';
@@ -363,14 +385,31 @@ async function ouvrirCoffre() {
 let paquet = null; // ce que j'emporte, le temps d'entrer
 async function entrerAuVillage() {
   if (coffre.occupe || !prep) return;
-  if (net.etat !== 'salle') return dire('Connexion perdue, on réessaie : attendez un instant');
   coffre.occupe = true;
   majPrep();
+  // seul pour l'instant : on ouvre une partie, où les amis pourront venir
+  if (net.etat === 'hors') {
+    $('aExtra').checked = true;
+    appeler('creer', codeNeuf());
+    for (let k = 0; k < 100 && net.etat === 'appel'; k++) await new Promise(r => setTimeout(r, 100));
+  }
+  if (net.etat !== 'salle' || !prep) {
+    coffre.occupe = false;
+    if (prep) {
+      majPrep();
+      dire(
+        net.etat === 'hors'
+          ? 'Le village est injoignable : vérifiez votre connexion'
+          : 'Connexion perdue, on réessaie : attendez un instant'
+      );
+    }
+    return;
+  }
   // ce que j'emporte quitte la réserve avant que j'entre. Sans réponse, on répète la même demande : elle ne comptera qu'une fois
-  if (coffre.pret && surMoi().length) {
+  if (coffre.pret && surMoi(1).length) {
     const corps = {op: neufOp(), v: coffre.v, l: coffre.l.map(pourCoffre)};
     // si la réponse se perd ou si la page se ferme juste là, ce qui a quitté la réserve y retournera
-    const retour = {code: coffre.code, op: neufOp(), si: corps.op, plus: surMoi().map(pourCoffre)};
+    const retour = {code: coffre.code, op: neufOp(), si: corps.op, plus: surMoi(1).map(pourCoffre)};
     coffre.attente.push(retour);
     noterAttente();
     let ok = null;
@@ -396,6 +435,7 @@ async function entrerAuVillage() {
     }
   }
   coffre.occupe = false;
+  partir_();
   paquet = {
     inv: [...me.inv],
     att: me.att.map(a => ({...a})),
@@ -430,24 +470,23 @@ function equiper() {
 }
 // fini pour cette fois : sorti vivant avec ce qu'on portait, ou tombé
 function rentrer(vivant) {
-  const l = vivant ? surMoi() : [],
+  const {l, g, lignes} = recolte(vivant),
     n = l.length;
-  if (vivant) {
-    rangerAuCoffre(l);
-    A.kill(true, 3);
-  }
+  retour = {lignes, x: coffre.x};
+  rangerAuCoffre(l, g);
+  if (vivant) A.kill(true, 3);
   envoyer(['d', vivant ? 1 : 0]);
   const bilan = !vivant
     ? `${me.by}. Ce que vous portiez est resté au village.`
     : n
       ? `Sorti vivant ! ${nb(n, 'objet')} de plus dans votre réserve.`
-      : 'Sorti vivant, mais les poches vides.';
+      : 'Sorti vivant, sans rien à ranger.';
   me.inv = [-1, -1];
   for (const c of cercles) c.visible = false;
   viderGren();
   bul.length = 0;
   clearLoot();
-  preparer(bilan);
+  preparer(bilan, 'bilan');
 }
 $('sEntrer').onclick = entrerAuVillage;
 $('sRanger').onclick = () => {
@@ -487,7 +526,10 @@ $('sOuvrir').onclick = async () => {
   preparer(`Réserve ouverte. Votre ancien code : ${ecrit}`);
 };
 // ce qui n'avait pas pu être rangé la dernière fois
-if (enLigne && coffre.attente.length) viderAttente().catch(() => {});
+if (enLigne)
+  viderAttente()
+    .then(() => allerAuCoffre({}))
+    .catch(() => {});
 // fermer la page en plein village, c'est tout y laisser : le navigateur demande d'abord
 addEventListener('beforeunload', e => {
   if (jeu && jeu.sortir && dansLeJeu() && !me.dead) e.preventDefault();

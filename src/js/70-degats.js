@@ -142,7 +142,7 @@ function spawnMe() {
   me.vel.set(0, 0, 0);
   me.am = W.map(w => ({m: w.mag, r: sansFin() ? 999 : w.res}));
   me.rar.fill(0);
-  Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1]});
+  Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1], jet: 0, mdl: []});
   if (jeu.sortir) equiper();
   else if (jeu.multi && jeu.butin) kitDeBase();
   $('dead').hidden = true;
@@ -178,7 +178,12 @@ function hud() {
   hudLoot();
   kills();
   const mode = w.auto || w.raf ? (me.semi ? ', coup par coup' : w.raf ? ', par ' + w.raf : ', rafale') : '';
-  $('wn').textContent = [w.name + mode, jeu.butin && me.med ? `${me.med} soin${me.med > 1 ? 's' : ''}` : '', texteGren()]
+  $('wn').textContent = [
+    w.name + mode,
+    jeu.butin && me.med ? `${me.med} soin${me.med > 1 ? 's' : ''}` : '',
+    texteGren(),
+    me.jet ? nb(me.jet, 'jeton') : ''
+  ]
     .filter(Boolean)
     .join(' · ');
 }

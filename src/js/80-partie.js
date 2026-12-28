@@ -123,7 +123,8 @@ function menu(t, s, res) {
   $('ttl').textContent = t;
   $('sub').textContent = s;
   $('res').hidden = !res;
-  $('play').className = res ? '' : 'go';
+  $('play').className = res || enLigne ? '' : 'go';
+  $('extra').hidden = res || !enLigne;
   $('menu').hidden = false;
   $('touch').hidden = true;
   $('menu').scrollTop = 0;
@@ -165,5 +166,6 @@ function finish_(t, s) {
   );
 }
 function endLoot(win) {
+  carriere(me.k * XP.bot + (win ? XP.victoire : me.rank <= 3 ? XP.podium : 0));
   finish_(win ? 'Dernier debout' : `${me.rank}e sur ${bots.length + 1}`, win ? 'Vous avez survécu à tous les autres.' : me.by + '.');
 }

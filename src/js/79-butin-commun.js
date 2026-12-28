@@ -2,7 +2,7 @@
 // Le village est semé de la même façon chez tout le monde, à partir d'un nombre tiré par le serveur : on ne se dit ensuite que ce qui change.
 // Ramasser, c'est demander : le serveur sert le premier et prévient les autres. Poser passe aussi par lui, qui numérote l'objet.
 const NEUFS = 10000, // numéros des objets posés par les joueurs ; en dessous, ceux que le village avait au départ
-  SORTES_SOL = 'wxampgfl', // toutes les sortes d'objets au sol (72-butin.js), dans un ordre fixe
+  SORTES_SOL = 'wxampgfljy', // toutes les sortes d'objets au sol (72-butin.js), dans un ordre fixe
   IDS = Object.keys(PIECES),
   KIT = 2; // l'arme qu'on a en revenant : le pistolet
 let semis = -1; // pendant qu'on sème : nombre d'objets déjà posés
@@ -10,7 +10,7 @@ let semis = -1; // pendant qu'on sème : nombre d'objets déjà posés
 const enListe = it => [
   SORTES_SOL.indexOf(it.k),
   it.k === 'x' ? IDS.indexOf(it.id) : (it.i ?? 0),
-  it.k === 'a' ? balles(it) : (it.m ?? 0),
+  it.k === 'a' ? balles(it) : it.k === 'j' ? it.q : (it.m ?? 0),
   it.rar ?? 0,
   ...auCm(it),
   it.old ? 1 : 0,
@@ -26,6 +26,7 @@ function poserRecu(n, [s, v, m, rar, x, y, z, old, ...att]) {
     for (const id of att.map(a => IDS[a])) if (id && va(v, id)) o.att[PIECES[id].s] = id;
     return addW(v, x, z, rar, {...o, m, old});
   }
+  if (k === 'y') return MEDAILLES[v] && addI(k, x, z, {...o, i: v, rar: 2});
   if (k && (k !== 'a' || AMMO[v])) return addI(k, x, z, {...o, i: v, q: m});
 }
 function semer() {
@@ -115,16 +116,18 @@ function kitDeBase() {
   me.sac = [];
   me.med = 1;
 }
-// ce que je porte, comme autant d'objets à poser ; le pistolet de départ n'intéresse personne
-function surMoi() {
+// ce que je porte, comme autant d'objets à poser ; le pistolet de départ n'intéresse personne, sauf si l'on veut tout
+function surMoi(tout) {
   const l = [],
-    neuf = i => i === KIT && !me.rar[i] && !Object.keys(me.att[i]).length;
+    neuf = i => !tout && i === KIT && !me.rar[i] && !Object.keys(me.att[i]).length;
   for (const i of me.inv) if (i >= 0 && !neuf(i)) l.push({k: 'w', i, rar: me.rar[i], m: me.am[i].m, att: {...me.att[i]}, old: 1});
   for (const {id} of me.sac) l.push(PIECES[id] ? {k: 'x', id, rar: PIECES[id].r} : {k: sorteDe(id)});
   me.am.forEach((a, i) => {
-    if (a.r > (i === KIT ? BASEW[i].mag * 2 : 0) && !W[i].melee) l.push({k: 'a', i, q: a.r});
+    if (a.r > (i === KIT && !tout ? BASEW[i].mag * 2 : 0) && !W[i].melee) l.push({k: 'a', i, q: a.r});
   });
   for (let n = floor(me.ar / 50); n > 0; n--) l.push({k: 'p'});
+  if (me.jet) l.push({k: 'j', q: me.jet});
+  for (const i of me.mdl) l.push({k: 'y', i, rar: 2});
   return l;
 }
 // tout tombe autour de soi, à la portée de celui qui nous a eu
@@ -143,6 +146,7 @@ function viderPoches() {
   me.inv = [-1, -1];
   me.wi = FIST;
   me.sac = [];
-  me.ar = 0;
+  me.ar = me.jet = 0;
+  me.mdl = [];
   hud();
 }

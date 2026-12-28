@@ -52,13 +52,17 @@ const vieDe = (f, butin) => (butin ? f.vie : Math.min(100, f.vie + (Math.max(0, 
   json = (o, status = 200) =>
     new Response(JSON.stringify(o), {status, headers: {'content-type': 'application/json', 'cache-control': 'no-store'}});
 
-// La réserve d'un joueur : ce qu'il a sorti vivant du village. Pas de compte : qui connaît le code de seize lettres y a accès.
-// Toujours en POST, et la réponse est toujours {v : numéro de cet état, l : objets}.
+// La réserve d'un joueur : ce qu'il a sorti vivant du village, et sa carrière. Pas de compte : qui connaît le code de seize lettres y a accès.
+// Toujours en POST, et la réponse est toujours {v : numéro de cet état, l : objets, j : jetons, x : expérience, md : médailles,
+// c : avancée des missions, f : missions finies et payées, s : quelques totaux}.
 // Un objet : ["w", arme, balles, rareté, accessoires...], ["a", arme, balles], ["x", accessoire], ou [sorte] pour le reste ; des noms, pas
 // des numéros : une réserve doit survivre aux versions du jeu
 //   {} : la lire
 //   {op, plus : objets} : y ranger ce qu'on vient de sortir ; avec si : numéro d'une autre demande, seulement si celle-là a compté
-//   {op, v, l : objets} : la remplacer par ce qu'il en reste une fois équipé ; refusé (409) si elle a changé depuis l'état v
+//   {op, v, l : objets} : la remplacer, par ce qu'il en reste une fois équipé, ou après être passé chez le marchand ;
+//     refusé (409) si elle a changé depuis l'état v
+//   g, avec l'une ou l'autre ou tout seul : ce qu'on gagne ou dépense, {j : jetons, x : expérience, md : [médailles], c : {mission : avancée},
+//   f : [missions payées], s : {totaux}} ; j peut être négatif ; une avancée de -1 remet la mission à zéro
 // op : numéro tiré par le jeu. Une demande répétée, faute de réponse, ne compte qu'une fois : rien ne se perd et rien ne se dédouble
 export class Reserve extends DurableObject {
   async fetch(req) {
@@ -68,33 +72,54 @@ export class Reserve extends DurableObject {
     try {
       q = t.length < 6e4 && JSON.parse(t);
     } catch {}
-    const objets = l =>
-      Array.isArray(l) &&
-      l.length <= RESERVE &&
-      l.every(
-        o =>
-          Array.isArray(o) &&
-          o.length &&
-          o.length < 12 &&
-          o.every(v => (typeof v === 'string' ? /^[\w-]{1,12}$/.test(v) : Number.isFinite(v)))
-      );
-    if (!q || typeof q !== 'object' || (q.plus && !objets(q.plus)) || (q.l && !objets(q.l))) return json({}, 400);
+    const mot = v => typeof v === 'string' && /^[\w-]{1,12}$/.test(v),
+      objets = l =>
+        !l ||
+        (Array.isArray(l) &&
+          l.length <= RESERVE &&
+          l.every(o => Array.isArray(o) && o.length && o.length < 12 && o.every(v => mot(v) || Number.isFinite(v)))),
+      nombres = o =>
+        !o || (typeof o === 'object' && Object.entries(o).length < 40 && Object.entries(o).every(([k, v]) => mot(k) && Number.isFinite(v))),
+      mots = l => !l || (Array.isArray(l) && l.length < 40 && l.every(mot)),
+      gains = g =>
+        !g ||
+        (typeof g === 'object' &&
+          [g.j ?? 0, g.x ?? 0].every(Number.isFinite) &&
+          Math.abs(g.j || 0) < 1e6 &&
+          !(g.x < 0 || g.x > 1e5) &&
+          mots(g.md) &&
+          mots(g.f) &&
+          nombres(g.c) &&
+          nombres(g.s));
+    if (!q || typeof q !== 'object' || ![q.plus, q.l].every(objets) || !gains(q.g)) return json({}, 400);
     // une première réserve n'est pas vide : de quoi tenter une vraie sortie
-    const r = (await this.ctx.storage.get('r')) || {v: 0, l: DOTATION, ops: []},
-      rend = (n = 200) => json({v: r.v, l: r.l}, n);
-    if (!q.plus && !q.l) return rend();
+    const r = {l: DOTATION, v: 0, j: BOURSE, x: 0, md: [], c: {}, f: [], s: {}, ops: [], ...(await this.ctx.storage.get('r'))},
+      rend = (n = 200) => json({...r, ops: undefined}, n);
+    if (!q.plus && !q.l && !q.g) return rend();
     if (typeof q.op !== 'string' || !q.op || q.op.length > 40) return json({}, 400);
     if (r.ops.includes(q.op) || (q.si && !r.ops.includes(q.si))) return rend();
     if (q.l && q.v !== r.v) return rend(409);
+    const g = q.g || {};
+    // une mission ne se paie qu'une fois, et on ne dépense que ce qu'on a
+    if (g.f && g.f.some(i => r.f.includes(i))) return rend();
+    if (r.j + (g.j || 0) < 0) return rend(409);
     // pleine : les plus anciens objets laissent leur place
-    r.l = (q.l || [...r.l, ...q.plus]).slice(-RESERVE);
+    r.l = (q.l || [...r.l, ...(q.plus || [])]).slice(-RESERVE);
+    r.j = Math.round(r.j + (g.j || 0));
+    r.x = Math.round(r.x + (g.x || 0));
+    r.md = [...new Set([...r.md, ...(g.md || [])])];
+    r.f = [...r.f, ...(g.f || [])];
+    r.c = {...r.c};
+    for (const k in g.c) r.c[k] = g.c[k] === -1 ? 0 : (r.c[k] || 0) + g.c[k];
+    r.s = {...r.s, ...g.s};
     r.v++;
     r.ops = [...r.ops, q.op].slice(-20);
     await this.ctx.storage.put('r', r);
     return rend();
   }
 }
-const DOTATION = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']];
+const DOTATION = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']],
+  BOURSE = 100; // jetons de départ
 
 // Messages, tous en listes JSON.
 // du jeu :
@@ -102,18 +127,18 @@ const DOTATION = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']
 //   ["t", arme, silencieux, x, y, z, dx, dy, dz] : je tire, d'ici, dans cette direction
 //   ["h", cible, dégâts, tête, arme, distance] : ma balle a touché ; arme 99 : ma grenade ; ["a", dégâts, 1 si c'est ma grenade] : je me suis fait mal tout seul
 //   ["g", sorte, x, y, z, vx, vy, vz] : je lance une grenade ; ["b", sorte, x, y, z] : elle éclate ici. Sortes : 0 explosive, 1 fumigène, 2 flash
-//   ["r"] : je reviens dans la partie ; ["c", objet, objet...] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
+//   ["z", niveau] : mon niveau ; ["r"] : je reviens dans la partie ; ["c", objet, objet...] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
 //   à l'extraction : ["d", 1] : je suis sorti du village vivant ; ["d", 0] : je l'ai quitté après être tombé ; ["l", sortie] : je commence à partir par là
 //   au butin : ["q", numéro] : je veux cet objet ; ["o", sorte, objet, balles, rareté, x, y, z, déjà servi, accessoires...] : je pose ça ; ["s", 0] : je me suis soigné ; ["s", 1] : j'ai mis une plaque
 // vers le jeu :
-//   ["bienvenue", id, joueurs, portes, casse, moi, partie, sol], chaque joueur : [id, nom, état, kills, morts, à terre, sorties] ; moi : [kills, morts, vie, à terre, armure, sorties, hors du village]
+//   ["bienvenue", id, joueurs, portes, casse, moi, partie, sol], chaque joueur : [id, nom, état, kills, morts, à terre, sorties, niveau] ; moi : [kills, morts, vie, à terre, armure, sorties, hors du village]
 //     partie : [kills à atteindre, tour, fin, sorte, graine du butin, portes de sortie], sorte : 0 toutes les armes, 1 avec butin, 2 extraction ; portes de sortie : [l'une, l'autre, temps restant]
 //     fin : 0, ou [id du gagnant, son nom, temps avant la suivante]
 //     sol : [numéros déjà pris, objets posés], chaque objet posé : [numéro, ...comme dans "o"]
 //   ["q", numéro, id] : ce joueur a l'objet (-1 : personne, il a disparu) ; ["o", numéro, id, ...] : il a posé celui-ci ; ["s", vie, armure] : où j'en suis après un soin
 //   à l'extraction : ["d", id, vivant, sorties] : ce joueur n'est plus au village ; ["l", id, sortie] : il est en train de partir ; ["x", l'une, l'autre, temps] : les sorties changent
 //     ["w", numéro] : cet objet du village est revenu ; ["u", graine] : plus personne au village, il est remis à neuf
-//   ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "g", "b", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
+//   ["z", id, niveau] : il a monté de niveau ; ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "g", "b", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
 //   ["v", id, vie, auteur, tête, arme, armure] : quelqu'un est touché ; ["m", id, auteur, tête, arme, distance, kills de l'auteur, morts de la victime]
 //   ["f", id, nom, temps] : quelqu'un a gagné, la partie suivante commence dans ce temps ; ["n", tour, graine] : elle commence
 export class Salle extends DurableObject {
@@ -137,7 +162,7 @@ export class Salle extends DurableObject {
     this.debits = new Map(); // connexion → [seconde en cours, messages reçus]
     this.vus = new Map(); // id → dernier message
     this.menage = 0;
-    // connexion → fiche du joueur {id, nom, cle, version, vie, coup : heure du dernier, abri : intouchable jusque-là, mort : heure ou 0, ar : armure, k, d, s : sorties, dehors : pas au village} ; après une mise en sommeil, on les relit sur les connexions
+    // connexion → fiche du joueur {id, nom, cle, version, vie, coup : heure du dernier, abri : intouchable jusque-là, mort : heure ou 0, ar : armure, k, d, s : sorties, niv : niveau, dehors : pas au village} ; après une mise en sommeil, on les relit sur les connexions
     this.fiches = new Map();
     for (const w of ctx.getWebSockets()) {
       const f = w.deserializeAttachment();
@@ -197,7 +222,22 @@ export class Salle extends DurableObject {
       const base = nom;
       for (let k = 2; autres.some(([, f]) => f.nom === nom); k++) nom = `${base.slice(0, 12)} ${k}`;
       this.etats.delete(id);
-      fiche = {id, nom, cle, version, vie: 100, coup: 0, abri: 0, mort: 0, ar: 0, k: 0, d: 0, s: 0, dehors: this.butin === 2 ? 1 : 0};
+      fiche = {
+        id,
+        nom,
+        cle,
+        version,
+        vie: 100,
+        coup: 0,
+        abri: 0,
+        mort: 0,
+        ar: 0,
+        k: 0,
+        d: 0,
+        s: 0,
+        niv: 0,
+        dehors: this.butin === 2 ? 1 : 0
+      };
     }
     this.ctx.acceptWebSocket(ws);
     ws.serializeAttachment(fiche);
@@ -207,7 +247,7 @@ export class Salle extends DurableObject {
       JSON.stringify([
         'bienvenue',
         id,
-        autres.map(([, f]) => [f.id, f.nom, this.etats.get(f.id) || null, f.k, f.d, f.mort ? 1 : 0, f.s]),
+        autres.map(([, f]) => [f.id, f.nom, this.etats.get(f.id) || null, f.k, f.d, f.mort ? 1 : 0, f.s, f.niv]),
         [...this.portes],
         [...this.casse],
         [fiche.k, fiche.d, vieDe(fiche, this.butin), fiche.mort ? 1 : 0, fiche.ar, fiche.s, fiche.dehors ? 1 : 0],
@@ -280,7 +320,12 @@ export class Salle extends DurableObject {
       this.portes.set(a[0], a[1] ? 1 : 0);
       this.dire(['p', a[0], a[1] ? 1 : 0], f.id);
     } else if (quoi === 'i' && a.length === 1) ws.send(t);
-    else if (this.butin) this.objets(ws, f, quoi, a);
+    else if (quoi === 'z' && a.length === 1 && numero(a[0], 100)) {
+      if (f.niv === a[0]) return;
+      f.niv = a[0];
+      ws.serializeAttachment(f);
+      this.dire(['z', f.id, f.niv], f.id);
+    } else if (this.butin) this.objets(ws, f, quoi, a);
     if (ici - this.menage > 5000) {
       this.menage = ici;
       if (this.butin === 2) this.entretenir(ici);

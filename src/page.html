@@ -17,10 +17,12 @@
   <div id="dead" hidden><b>Vous êtes à terre</b><span id="dtx"></span></div>
 </div>
 <div id="sacoche" role="dialog" aria-label="Inventaire" hidden>
+  <div class="pan" id="sProfil" hidden></div>
   <div class="pan" id="sArmes"></div>
   <div class="pan" id="sSac"><h2>Sac</h2><div id="sGrille"></div><div id="fiche" role="status"></div>
     <div id="sPrep" hidden><p id="sBilan" role="status"></p>
       <div class="bt"><button type="button" class="go" id="sEntrer">Entrer dans le village</button><button type="button" id="sRanger">Tout ranger</button></div>
+      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p>
       <details><summary>Ma réserve sur un autre ordinateur</summary>
         <p>Pas de compte : ce code est la clé de votre réserve. Gardez-le pour vous.</p>
         <p><b id="sCode"></b> <button type="button" class="pt" id="sCopier">Copier</button></p>
@@ -46,8 +48,9 @@
 <div id="menu"><div class="in">
   <h1 id="ttl">Ligne de rupture</h1>
   <p id="sub">Vous arrivez les mains vides, et la zone se referme. Fouillez les maisons, armez-vous et survivez aux quatorze autres.</p>
-  <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="play" disabled>Chargement…</button><button id="range">Stand de tir</button><button id="ecran" type="button">Plein écran</button></div>
+  <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="extra" type="button" hidden>Extraction</button><button class="go" id="play" disabled>Chargement…</button><button id="range">Stand de tir</button><button id="ecran" type="button">Plein écran</button></div>
   <p id="ecranDit" role="status" hidden></p>
+  <div class="car" id="mProfil" hidden></div>
   <details class="car" id="amis"><summary>Jouer entre amis</summary>
     <div id="aIci">
       <div id="aHors">

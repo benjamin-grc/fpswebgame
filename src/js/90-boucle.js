@@ -257,6 +257,10 @@ window.__g = {
     return prep;
   },
   SORTIES,
+  MEDAILLES,
+  semer,
+  clearLoot,
+  sousPieds: (x, y, z) => (castWorld(V(x, y, z), V(0, -1, 0), 4) ? y - hitR.t : H(x, z)),
   coffre,
   get sacO() {
     return sacO;

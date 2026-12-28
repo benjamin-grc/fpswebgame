@@ -38,6 +38,9 @@ const CADENCE = 50, // ms entre deux envois
   };
 // il faut être sur le site : ni un fichier ouvert sur l'ordinateur, ni la page d'essai de claude.ai n'ont de serveur en face
 const enLigne = /^http/.test(location.protocol) && window.top === window;
+if (enLigne)
+  $('sub').textContent =
+    'Extraction : entrez au village, fouillez, et ressortez vivant avec votre butin. Dernier debout : la zone se referme, survivez aux quatorze autres.';
 // au début d'une partie, les places sont en cercle autour du village, une par joueur, et tournent d'une partie à l'autre ;
 // ensuite, on revient à une quarantaine de mètres du plus proche des autres, et si possible hors de leur vue
 const MILIEU = [3, -11];
@@ -179,7 +182,7 @@ const RECU = {
     net.but = but;
     net.tour = tour;
     net.fin = fin ? {id: fin[0], nom: fin[1], a: performance.now() + fin[2]} : null;
-    for (const [i, nom, e, kj, dj, mj, sj] of l) {
+    for (const [i, nom, e, kj, dj, mj, sj, niv] of l) {
       // après une coupure, on garde les corps déjà en place
       const j = avant.get(i);
       if (j && j.nom === nom) net.gens.set(i, j);
@@ -187,7 +190,7 @@ const RECU = {
         if (j) debrancher(j);
         arrive(i, nom);
       }
-      Object.assign(net.gens.get(i), {k: kj, d: dj, mort: !!mj, s: sj, dehors: butin === 2 && !e});
+      Object.assign(net.gens.get(i), {k: kj, d: dj, mort: !!mj, s: sj, niv, dehors: butin === 2 && !e});
       if (e) RECU.e(i, ...e);
     }
     for (const [i, j] of avant) if (!net.gens.has(i)) debrancher(j);
@@ -207,6 +210,7 @@ const RECU = {
     // le serveur me croit encore au village
     else if (butin === 2 && !dehors) envoyer(['d', 0]);
     if (retour) annonce('Connexion rétablie');
+    direNiveau();
     direA('');
     majAmis();
   },
@@ -219,6 +223,12 @@ const RECU = {
       direA(REFUS[raison] || 'Le serveur a refusé.');
       majAmis();
     }
+  },
+  // un joueur a monté de niveau
+  z(id, niv) {
+    const j = net.gens.get(id);
+    if (j) j.niv = niv;
+    majAmis();
   },
   entre(id, nom) {
     arrive(id, nom);
@@ -341,6 +351,11 @@ const RECU = {
     if (parMoi && !moi) {
       me.k = k;
       kills();
+      if (jeu.sortir) {
+        exped.kills++;
+        exped.tetes += tete ? 1 : 0;
+        exped.pist += !gre && W[arme] && W[arme].pis ? 1 : 0;
+      }
       if (v && v.b) onKill(v.b, tete);
     }
   },
@@ -356,6 +371,7 @@ const RECU = {
   f(id, nom, reste) {
     net.fin = {id, nom, a: performance.now() + reste};
     if (dansLeJeu() && id === net.id) apres(0.5, () => A.kill(true, 4));
+    if (dansLeJeu()) carriere(net.k * 15 + (id === net.id ? 100 : 20));
     majAmis();
   },
   // tout le monde repart de zéro
@@ -487,6 +503,7 @@ function arrive(id, nom) {
     b: null,
     k: 0,
     d: 0,
+    niv: 0,
     mort: false,
     corps: false,
     feu: 0
@@ -699,9 +716,10 @@ const sorte = () => ($('aExtra').checked ? 2 : +$('aButin').checked);
 const lien = () => `${location.origin}${location.pathname}#${net.code}`;
 // du premier au dernier : le plus de sorties à l'extraction, puis le plus de kills, puis le moins de morts
 const classement = () =>
-    [{nom: propre($('aNom').value), k: net.k, d: net.d, s: net.s, dehors: !dansLeJeu(), moi: 1}, ...net.gens.values()].sort(
-      (a, b) => (net.butin === 2 && b.s - a.s) || b.k - a.k || a.d - b.d
-    ),
+    [
+      {nom: propre($('aNom').value), k: net.k, d: net.d, s: net.s, niv: coffre.lu ? niveauDe(coffre.x) : 0, dehors: !dansLeJeu(), moi: 1},
+      ...net.gens.values()
+    ].sort((a, b) => (net.butin === 2 && b.s - a.s) || b.k - a.k || a.d - b.d),
   nb = (n, t) => `${n} ${t}${n > 1 ? 's' : ''}`;
 function majAmis() {
   const dedans = net.etat === 'salle' || net.etat === 'coupe',
@@ -725,7 +743,7 @@ function majAmis() {
   }
   if (!dedans) return;
   const l = classement(),
-    dit = l.map(j => [j.nom, j.k, j.d, j.s, !!j.dehors].join()).join() + joue;
+    dit = l.map(j => [j.nom, j.k, j.d, j.s, j.niv, !!j.dehors].join()).join() + joue;
   if (dit === net.tableau) return;
   net.tableau = dit;
   $('aGens').replaceChildren(
@@ -735,6 +753,7 @@ function majAmis() {
         '',
         j.nom +
           (j.moi ? ' (vous)' : '') +
+          (j.niv ? `, niveau ${j.niv}` : '') +
           (extra
             ? `, ${nb(j.s || 0, 'sortie')}${j.moi || j.dehors ? '' : ', au village'}`
             : joue

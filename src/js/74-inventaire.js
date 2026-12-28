@@ -241,20 +241,43 @@ function dessiner() {
     if (n) n.focus({focusVisible: true});
   }
 }
+// la page ouverte à droite, avant d'entrer (797-carriere.js)
+let onglet = 'reserve';
 const pres = () => (prep ? rayons() : aTerre());
 const aTerre = () =>
   items
     .filter(it => hypot(it.x - me.p.x, it.z - me.p.z) < 3.2 && abs(it.y - me.p.y) < 1.6)
     .sort((a, b) => hypot(a.x - me.p.x, a.z - me.p.z) - hypot(b.x - me.p.x, b.z - me.p.z))
     .slice(0, 24);
-const NOMS = {a: it => `${balles(it)} balles\n${court(it.i)}`, p: () => 'Plaque de blindage'};
+const NOMS = {
+  j: it => nb(it.q, 'jeton'),
+  y: it => `Médaille : ${MEDAILLES[it.i].n}`,
+  a: it => `${balles(it)} balles\n${court(it.i)}`,
+  p: () => 'Plaque de blindage'
+};
+// une arme, des balles ou une plaque : ce qui n'a pas de place dans le sac
+function boite_(it) {
+  const b = el('button', 'obj ' + (it.k === 'w' ? 'ar r' + (it.rar || 0) : 'tx'));
+  b.type = 'button';
+  if (it.k === 'w') {
+    const im = el('img');
+    im.src = vignette(it.i, it.att);
+    im.alt = '';
+    im.draggable = false;
+    b.append(im, el('em', '', court(it.i)));
+  } else b.append(el('span', '', NOMS[it.k](it)));
+  return b;
+}
 function sol() {
   const s = $('sSol'),
     l = jeu.butin ? pres() : Object.keys(PIECES);
   solS = prep ? 'c' : jeu.butin ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
   for (const [b, q] of srcs) if (q.t === 'sol') srcs.delete(b);
   s.textContent = '';
-  s.append(el('h2', '', prep ? 'Ma réserve' : jeu.butin ? 'À terre' : 'Réserve'));
+  if (prep) {
+    s.append(onglets());
+    if (onglet !== 'reserve') return PAGES[onglet](s);
+  } else s.append(el('h2', '', jeu.butin ? 'À terre' : 'Réserve'));
   const g = el('div', 'li');
   s.append(g);
   if (!l.length)
@@ -265,15 +288,7 @@ function sol() {
     else if (it.k === 'x') b = objet(it.id, {t: 'sol', it});
     else if (PARK[it.k]) b = objet(PARK[it.k], {t: 'sol', it});
     else {
-      b = el('button', 'obj ' + (it.k === 'w' ? 'ar r' + it.rar : 'tx'));
-      b.type = 'button';
-      if (it.k === 'w') {
-        const im = el('img');
-        im.src = vignette(it.i, it.att);
-        im.alt = '';
-        im.draggable = false;
-        b.append(im, el('em', '', court(it.i)));
-      } else b.append(el('span', '', NOMS[it.k](it)));
+      b = boite_(it);
       srcs.set(b, {t: 'sol', it, id: null});
     }
     if (b.className.includes('obj r')) {
@@ -289,16 +304,20 @@ function fiche(b) {
   const q = b && srcs.get(b),
     f = $('fiche');
   f.textContent = '';
+  if (q && (q.t === 'achat' || q.t === 'vente')) return ficheMarchand(q);
   if (!q) {
-    f.textContent = prep
-      ? 'Cliquez sur ce que vous voulez emporter, ou glissez-le. Si vous tombez au village, tout ce que vous portez est perdu.'
-      : !jeu.butin
-        ? 'Choisissez un accessoire : il se monte sur votre arme.'
-        : isT
-          ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
-          : pad.on
-            ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
-            : 'Glissez un objet où vous voulez. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
+    f.textContent =
+      prep && onglet !== 'reserve'
+        ? DITS[onglet]
+        : prep
+          ? 'Cliquez sur ce que vous voulez emporter, ou glissez-le. Si vous tombez au village, tout ce que vous portez est perdu.'
+          : !jeu.butin
+            ? 'Choisissez un accessoire : il se monte sur votre arme.'
+            : isT
+              ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
+              : pad.on
+                ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
+                : 'Glissez un objet où vous voulez. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
     return;
   }
   if (q.it && q.it.k === 'w') {
@@ -342,6 +361,7 @@ function monterait(q, v) {
 }
 // déplace un objet vers un emplacement d'arme, une case du sac ou le sol
 function deplacer(q, v) {
+  if (q.t === 'achat' || q.t === 'vente') return commercer(q);
   const id = q.id,
     arme = v.t === 'em' || v.t === 'arme';
   let ok = false;
@@ -399,6 +419,7 @@ function deplacer(q, v) {
 function agir(b) {
   const q = srcs.get(b);
   if (!q) return;
+  if (q.t === 'achat' || q.t === 'vente') return commercer(q);
   if (q.it && q.it.k === 'w') {
     deplacer(q, {t: 'arme', k: max(0, me.inv.indexOf(me.wi))});
     return;
@@ -454,7 +475,7 @@ function agir(b) {
 }
 function jeter(b) {
   const q = srcs.get(b);
-  if (q && q.t !== 'sol' && q.id) deplacer(q, {t: 'sol'});
+  if (q && !['sol', 'achat', 'vente'].includes(q.t) && q.id) deplacer(q, {t: 'sol'});
 }
 function dire(t) {
   $('fiche').textContent = t;
@@ -472,7 +493,8 @@ function quitter(k) {
 }
 function ouvrir() {
   if (!prep && (state !== 'play' || me.dead || sacO)) return;
-  $('sPrep').hidden = !prep;
+  $('sPrep').hidden = $('sProfil').hidden = !prep;
+  $('sacoche').classList.toggle('prep', prep);
   $('sFermer').textContent = prep ? 'Revenir au menu' : 'Refermer le sac';
   sacO = true;
   toutLacher();
@@ -606,6 +628,18 @@ function vise(x, y) {
   s.addEventListener('click', e => {
     if (e.target.closest('[data-plaque]')) {
       rangerPlaque();
+      return;
+    }
+    const o = e.target.closest('[data-page]');
+    if (o) {
+      onglet = o.dataset.page;
+      dessiner();
+      fiche();
+      return;
+    }
+    const mi = e.target.closest('[data-mission]');
+    if (mi) {
+      toucherMission(mi.dataset.mission);
       return;
     }
     const p = e.target.closest('[data-poser]');

@@ -84,6 +84,27 @@ const LM = {
     .add(cy(0.0415, 0.03), S('#7fb0d0', 0.6, 0), 0, 0.1, 0, PI / 2)
     .add(cy(0.022, 0.03), gm, 0, 0.205, 0, PI / 2)
     .add(rb(0.016, 0.12, 0.028, 0.004), gm, 0.058, 0.16, 0, 0, 0, 0.1)
+    .out(),
+  // jetons : une pile penchée et deux pièces à côté
+  j: (() => {
+    const k = new Mk(),
+      or = S('#e0a73e', 0.4, 0.3),
+      bord = S('#a87428', 0.5, 0.3);
+    for (let i = 0; i < 5; i++)
+      k.add(cy(0.052, 0.016, 0.052, 12), i % 2 ? bord : or, 0.004 * sin(i * 2), 0.01 + i * 0.017, 0.004 * cos(i * 3), PI / 2);
+    return k
+      .add(cy(0.052, 0.016, 0.052, 12), or, 0.1, 0.01, 0.04, PI / 2)
+      .add(cy(0.052, 0.016, 0.052, 12), bord, 0.02, 0.045, -0.085, 0.45)
+      .out();
+  })(),
+  // médaille : disque d'or debout, ruban plié au-dessus
+  y: new Mk()
+    .add(cy(0.09, 0.022, 0.09, 14), S('#a87428', 0.5, 0.3), 0, 0.12, 0)
+    .add(cy(0.074, 0.032, 0.074, 14), S('#e8b44e', 0.4, 0.3), 0, 0.12, 0)
+    .add(rb(0.03, 0.09, 0.04, 0.004), S('#8a5c22', 0.5, 0.2), 0, 0.12, 0)
+    .add(rb(0.09, 0.03, 0.04, 0.004), S('#8a5c22', 0.5, 0.2), 0, 0.125, 0)
+    .add(rb(0.09, 0.11, 0.014, 0.003), S('#a34a38', 0.8, 0), 0, 0.26, 0)
+    .add(rb(0.024, 0.112, 0.017, 0.002), S('#f4ead2', 0.8, 0), 0, 0.26, 0)
     .out()
 };
 // objets du sac d'après leur sorte au sol
@@ -101,7 +122,7 @@ const halos = rarM.map(([a, b]) =>
 );
 function halo(it) {
   const [a, b] = halos[it.rar],
-    petit = it.k === 'x',
+    petit = it.k !== 'w',
     {x, y, z} = it.g.position;
   if (a.count >= 200) return;
   _o.rotation.set(0, 0, 0);
@@ -136,7 +157,7 @@ function put(it) {
     m.scale.setScalar(2.1);
     m.position.set(0, 0.3, 0);
     m.rotation.z = 0.2;
-  } else m.scale.setScalar(1.15);
+  } else m.scale.setScalar(it.k === 'y' ? 1.6 : 1.15);
   it.sp = new T.Group();
   it.sp.add(m);
   it.sp.rotation.y = rnd(6);
@@ -205,35 +226,64 @@ function pair(x, z, rar, o) {
   if (o && o.roof) addI('a', x + 0.8, z + 0.3, {i, ...o});
   else if (near(x, z, 1.6, q)) addI('a', q.x, q.z, {i});
 }
+const haut = (b, f) => (f ? (b.y1 ?? 0.3) + f * 3 : (b.y0 ?? 0.14));
+// une place libre à l'étage f de cette maison
+function coin(b, f) {
+  const y = haut(b, f);
+  for (let t = 0; t < 16; t++) {
+    const x = b.x + sr() * (b.nx - 1.2),
+      z = b.z + sr() * (b.nz - 1.2);
+    if (f && (b.trou ? x > b.trou[0] && x < b.trou[2] && z > b.trou[1] && z < b.trou[3] : x < b.x - b.nx + 2.4)) continue;
+    // dans la grange, l'étage ne couvre pas toute la surface
+    if (f && !castWorld(V(x, y + 0.6, z), V(0, -1, 0), 0.8)) continue;
+    if (
+      f
+        ? !cells[cid(x, z)].some(
+            e => e.on && abs(e.x - x) < e.hx + 0.35 && abs(e.z - z) < e.hz + 0.35 && e.y + e.hy > y + 0.2 && e.y - e.hy < y + 1.2
+          )
+        : free(x, z) &&
+          !cells[cid(x, z)].some(e => e.on && abs(e.x - x) < e.hx + 0.2 && abs(e.z - z) < e.hz + 0.2 && e.y + e.hy > 0.4 && e.y - e.hy < 1)
+    )
+      return [x, z];
+  }
+  return null;
+}
+// à l'extraction : des jetons un peu partout, davantage dans les étages, et les médailles, chacune dans son lieu une fois sur trois
+function tresors() {
+  const q = V();
+  for (const b of blds)
+    for (let f = 0; f < b.F; f++)
+      for (let k = 0; k < 2; k++)
+        if (random() < (f ? 0.5 : 0.36)) {
+          const s = coin(b, f);
+          if (s) addI('j', s[0], s[1], {q: 4 + floor(rnd(f ? 15 : 9)), ...(f && {y: haut(b, f), roof: b})});
+        }
+  for (let k = 0; k < 10; k++) if (near(rnd(-95, 95), rnd(-95, 95), 12, q)) addI('j', q.x, q.z, {q: 3 + floor(rnd(6))});
+  MEDAILLES.forEach((m, i) => {
+    if (random() > 0.34) return;
+    if (m.s) {
+      const [x, y, z] = m.s[floor(rnd(m.s.length))];
+      return addI('y', x, z, {i, rar: 2, y, roof: {}});
+    }
+    const b = maisonDe(m),
+      f = floor(rnd(b.F)),
+      s = coin(b, f);
+    if (s) addI('y', s[0], s[1], {i, rar: 2, ...(f && {y: haut(b, f), roof: b})});
+  });
+}
+const maisonDe = m =>
+  typeof m.b === 'string'
+    ? blds.find(b => b.nom === m.b)
+    : blds.reduce((a, b) => (hypot(b.x - m.b[0], b.z - m.b[1]) < hypot(a.x - m.b[0], a.z - m.b[1]) ? b : a));
 function scatter() {
   const q = V();
   // immeubles : du butin à chaque étage, les étages rapportent plus
   for (const b of blds) {
-    const X = b.nx - 1.2,
-      Z = b.nz - 1.2,
-      big = b.nx * b.nz > 36;
+    const big = b.nx * b.nz > 36;
     for (let f = 0; f < b.F; f++) {
-      const y = f ? (b.y1 ?? 0.3) + f * 3 : (b.y0 ?? 0.14),
+      const y = haut(b, f),
         o = f ? {y, roof: b} : {},
-        spot = () => {
-          for (let t = 0; t < 16; t++) {
-            const x = b.x + sr() * X,
-              z = b.z + sr() * Z;
-            if (f && (b.trou ? x > b.trou[0] && x < b.trou[2] && z > b.trou[1] && z < b.trou[3] : x < b.x - b.nx + 2.4)) continue;
-            if (
-              f
-                ? !cells[cid(x, z)].some(
-                    e => e.on && abs(e.x - x) < e.hx + 0.35 && abs(e.z - z) < e.hz + 0.35 && e.y + e.hy > y + 0.2 && e.y - e.hy < y + 1.2
-                  )
-                : free(x, z) &&
-                  !cells[cid(x, z)].some(
-                    e => e.on && abs(e.x - x) < e.hx + 0.2 && abs(e.z - z) < e.hz + 0.2 && e.y + e.hy > 0.4 && e.y - e.hy < 1
-                  )
-            )
-              return [x, z];
-          }
-          return null;
-        };
+        spot = () => coin(b, f);
       for (let k = 0; k < (big ? 2 : 1); k++)
         if (random() < (f ? 0.4 : 0.68)) {
           const s = spot();
@@ -265,6 +315,7 @@ function scatter() {
       if (random() < 0.5) addI(random() < 0.6 ? 'm' : 'p', q.x + 0.8, q.z);
       if (random() < 0.5) addX(tirer(), q.x - 0.8, q.z + 0.3);
     }
+  if (jeu.sortir) tresors();
 }
 /* zone */
 const wallM = new T.Mesh(
@@ -721,13 +772,22 @@ function survivants(dt) {
   if (!me.dead && n === 1 && (winT += dt) > 1.6) endLoot(true);
 }
 // ce qui se ramasse en marchant dessus : ça me sert, et j'ai la place
-const utile = it => it.k === 'a' || (PARK[it.k] ? !!place_(PARK[it.k]) : it.k === 'p' && me.ar < 100);
+const utile = it => 'ajy'.includes(it.k) || (PARK[it.k] ? !!place_(PARK[it.k]) : it.k === 'p' && me.ar < 100);
 function ramasser(it) {
   let t = '';
   if (prep && it.k === 'a') return puiser(it, 2);
   if (it.k === 'a') {
     me.am[it.i].r += balles(it);
     t = `+${balles(it)} munitions, ${W[it.i].name}`;
+  } else if (it.k === 'j') {
+    me.jet += it.q;
+    t = `+${nb(it.q, 'jeton')}`;
+    A.piece();
+  } else if (it.k === 'y') {
+    me.mdl.push(it.i);
+    t = `Médaille : ${MEDAILLES[it.i].n}`;
+    annonce('Une médaille ! Ressortez vivant');
+    A.piece(1);
   } else if (PARK[it.k] && ranger(PARK[it.k])) {
     t = `${inf(PARK[it.k]).n}, dans le sac`;
     premiere(PARK[it.k]);
@@ -762,7 +822,7 @@ function upLoot(dt) {
     it.g.visible =
       hypot(ps.x - cam.position.x, ps.z - cam.position.z) < (it.k === 'x' ? 26 : cur !== MA ? 38 : 60) &&
       (cur === MA || abs(ps.y - cam.position.y) < 7);
-    if (it.g.visible && it.rar !== undefined && (it.k === 'w' || it.k === 'x')) {
+    if (it.g.visible && it.rar !== undefined && (it.k === 'w' || it.k === 'x' || it.k === 'y')) {
       it.sp.rotation.y += dt * 0.9;
       halo(it);
     }

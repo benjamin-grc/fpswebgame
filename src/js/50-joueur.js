@@ -35,6 +35,8 @@ const me = {
   ar: 0,
   med: 0,
   heal: 0,
+  jet: 0, // jetons et médailles trouvés au village, encore à ressortir
+  mdl: [],
   hv: 0,
   breath: 1,
   air: 0,
