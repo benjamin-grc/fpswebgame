@@ -59,8 +59,10 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/466-arbres.js`, `64-corps.js` | feuillages du village ; tenue et chapeau des soldats, cousus en un seul maillage |
 | `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes et soldats qui posent dans le menu |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
-| `src/js/44-arsenal.js`, `445-arsenal2.js` | modèles des armes ajoutées en v0.4, puis en v0.22 |
-| `src/js/45-armes.js` | modèles et **réglages des armes** (tableau `W`) |
+| `src/js/435-pieces.js` | **atelier des armes** : `Forge` découpe des pièces de profil, en millimètres, aux arêtes cassées |
+| `src/js/44-arsenal.js`, `445-arsenal2.js` | modèles des dix-sept armes |
+| `src/js/45-armes.js` | **réglages des armes** (tableau `W`) |
+| `src/js/452-mains.js`, `755-gestes.js` | **mains** articulées et leurs prises ; **animations** : `PARTITIONS` (rechargement), `VERROU`, `VERIF`, grenade, soin ; `LIEUX` : où vont les mains ; en bas, une ligne de repères par arme |
 | `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`), **difficulté du tir** (table `TIR`, la même pour tout le monde : c'est le niveau « exigeant » ; `paral` règle la parallaxe en visée) |
 | `src/js/455-accessoires.js`, `53-laser.js` | **accessoires** : viseurs, poignées, lasers, canon, chargeurs (tableau `PIECES` : effets ; `MONT` : ce qui va sur quelle arme et où) ; point et faisceau du laser |
 | `src/js/74-inventaire.js` | **inventaire** : sac en grille, armes et leurs emplacements, objets à terre, glisser-déposer, manette |
@@ -91,7 +93,7 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte. Pour que ça se joue bien : deux sorties par pièce, un passage ouvert plutôt qu'une porte là où l'on court, le pied de l'escalier visible depuis l'entrée.
 - **Un objet déjà rangé doit rester lisible** : la réserve garde les noms courts des armes et les clés de `PIECES`, de `MEDAILLES` et de `MISSIONS`. En renommer ou en retirer une fait disparaître l'objet des réserves.
-- **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque.
+- **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle fait avec `Forge`, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque. Les pièces que les gestes font bouger portent toujours le même nom : `g.mag` (chargeur), `g.bolt` (culasse), `g.lvr` (levier d'armement), `g.lev`, `g.cyl`, `g.cap`.
 - **Une action de plus** : une ligne dans `CLAVIER` (et dans `MANETTE` si elle a un bouton), son effet dans `APPUI`. Le code demande `key.avance` ou `press('agit')`, jamais une touche ; un texte à l'écran passe par `K('agit')`.
 - **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`).
 - **Ce que voient les ennemis** passe par `los` (murs) et `voile` (fumée) : toute nouvelle façon de repérer quelqu'un doit demander les deux.

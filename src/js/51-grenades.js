@@ -22,6 +22,8 @@ function nade() {
   // la dernière est partie : on passe à une sorte qu'on a encore
   if (stock(id) <= 0) me.gs = SORTES.find(q => stock(q) > 0) || id;
   me.gt = 0.55;
+  me.jT = 0.0001; // le geste, un peu plus long que l'attente
+  me.jI = id;
   me.rel = 0;
   apres(0.2, () => {
     if (me.dead) return;

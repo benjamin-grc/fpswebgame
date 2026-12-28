@@ -365,105 +365,429 @@ const ptM = reti(g => {
     g.stroke();
   }, '#ff4a26');
 const LASM = {};
+// verres des lunettes : un fond sombre, un halo et deux reflets, en aplats
+const VERRE = ['#171a22', '#262a3d', '#3b3d5c', '#9a94c4'].map(q => new T.MeshBasicMaterial({color: C(q), toneMapped: false}));
+for (const m of VERRE) m.userData.nu = 1; // sans trait d'encre
+// les accessoires se taillent au même atelier que les armes, en millimètres
+const etabli = k => Object.assign(Object.create(Forge.prototype), {k});
+// tube creux aux deux bagues, avec sa molette de réglage : les viseurs où l'œil passe au travers
+const oeilleton = (f, r, z0, z1, y) => {
+  f.k
+    .add(tube(r / 1e3, (z0 - z1) / 1e3, 26), dk, 0, y / 1e3, (z0 + z1) / 2e3)
+    .add(
+      new T.CylinderGeometry((r + 2.6) / 1e3, (r + 2.6) / 1e3, (z0 - z1 - 6) / 1e3, 26, 1, true).rotateX(PI / 2),
+      dk,
+      0,
+      y / 1e3,
+      (z0 + z1) / 2e3
+    );
+  for (const z of [z0, z1]) f.k.add(new T.TorusGeometry((r + 1) / 1e3, 0.0026, 8, 26), dk, 0, y / 1e3, z / 1e3);
+};
+// une lunette : objectif, corps, oculaire, tourelles et colliers. o : rayon de l'objectif, c : corps, e : oculaire
+function lunette(f, y, {o, c, e, za, zo, zc, ze, tour = 0, bague}) {
+  f.t(dk, c, zc, za, y, c, 0, 18)
+    .t(dk, o, zo, za - 6, y, o, 0, 22)
+    .t(dk, o, za - 4, za + 34, y, c, 0, 22)
+    .t(gm, o + 1.2, zo + 3, zo + 9, y, o + 1.2, 0, 22)
+    .t(dk, c, zc - 26, zc, y, e, 0, 22)
+    .t(dk, e, zc - 2, ze, y, e, 0, 22)
+    .t(gm, e + 1.2, ze - 9, ze - 3, y, e + 1.2, 0, 22);
+  // bague crantée de l'oculaire
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * PI * 2;
+    f.b(gm, 3.4, 2, 15, cos(a) * (e + 0.4), y + sin(a) * (e + 0.4), ze - 22, 0, 0, a + PI / 2);
+  }
+  // tourelles : hauteur dessus, dérive à droite, parallaxe à gauche
+  const T0 = (r, h, p, rz) => {
+    f.k.add(
+      tourne(
+        [
+          [0, 0],
+          [r * 0.8, 0],
+          [r * 0.8, h * 0.35],
+          [r, h * 0.4],
+          [r, h - 1.6],
+          [r - 1.6, h],
+          [0, h]
+        ],
+        12
+      ).rotateX(-PI / 2),
+      gm,
+      p[0] / 1e3,
+      p[1] / 1e3,
+      p[2] / 1e3,
+      0,
+      0,
+      rz
+    );
+  };
+  T0(10, 19, [0, y + c - 2, tour], 0);
+  T0(9.4, 17, [c - 2, y, tour], -PI / 2);
+  T0(8.4, 13, [2 - c, y, tour], PI / 2);
+  f.p(
+    dk,
+    [
+      [tour + 15, y + c - 5],
+      [tour + 13, y + c + 3],
+      [tour - 13, y + c + 3],
+      [tour - 15, y + c - 5]
+    ],
+    22,
+    2.4
+  );
+  if (bague) f.t(tn, c + 3.4, bague + 9, bague - 9, y, c + 3.4, 0, 22).b(tn, 6, 17, 7, 9, y + c + 8, bague, 0, 0, -0.5);
+  // colliers vissés sur le rail
+  for (const z of [za + 52, zc - 44]) {
+    f.t(gm, c + 3.4, z + 9, z - 9, y, c + 3.4, 0, 18).p(
+      gm,
+      [
+        [z + 11, 0],
+        [z + 9, y - c + 3],
+        [z - 9, y - c + 3],
+        [z - 11, 0]
+      ],
+      27,
+      2.4
+    );
+    miroir(s => f.a(dk, 2.6, 4, y - 2, z + 4.5, s * (c + 3.6), 8).a(dk, 2.6, 4, y - 2, z - 4.5, s * (c + 3.6), 8));
+    f.a(dk, 5, 34, 5, z, 0, 8);
+  }
+  const V_ = (r, z, s) => {
+    for (const [m, q, x, h] of [
+      [0, 1, 0, 0],
+      [1, 0.82, 0, 0],
+      [2, 0.5, -0.2, 0.22],
+      [3, 0.17, -0.42, 0.44],
+      [3, 0.07, -0.2, 0.62]
+    ])
+      f.k.add(
+        new T.CircleGeometry((r * q) / 1e3, 24),
+        VERRE[m],
+        (x * r) / 1e3,
+        (y + h * r) / 1e3,
+        (z + s * (0.1 + 0.15 * (1 - q))) / 1e3,
+        0,
+        s < 0 ? PI : 0
+      );
+  };
+  V_(o - 2.4, zo, -1);
+  V_(e - 2.6, ze, 1);
+}
+// une pièce déjà montée, versée dans une autre
+function verser(k, g, y) {
+  for (const m of g.children) k.add(m.geometry.clone(), m.material, 0, y);
+}
 const FAB = {
   rouge: k => {
-    k.add(bloc(0.028, 0.016, 0.05), dk, 0, 0.008, 0).add(tube(0.0215, 0.056, 24), dk, 0, 0.036, 0);
-    for (const z of [-0.028, 0.028]) {
-      const t = new T.TorusGeometry(0.0215, 0.0028, 8, 26);
-      k.add(t, dk, 0, 0.036, z);
-    }
-    k.add(tige(0.0075, 0.012), gm, 0.027, 0.036, 0, 0, PI / 2);
-  },
-  holo: k =>
-    k
-      .add(bloc(0.044, 0.016, 0.085), dk, 0, 0.008, 0)
-      .add(bloc(0.0045, 0.046, 0.055), dk, -0.025, 0.036, -0.005)
-      .add(bloc(0.0045, 0.046, 0.055), dk, 0.025, 0.036, -0.005)
-      .add(bloc(0.0545, 0.0045, 0.055), dk, 0, 0.06, -0.005)
-      .add(tige(0.007, 0.01), gm, 0.031, 0.021, 0.02, 0, PI / 2),
-  x2: k => {
-    k.add(bloc(0.032, 0.018, 0.07), tn, 0, 0.009, 0).add(tube(0.0225, 0.085, 24), dk, 0, 0.037, -0.005);
-    for (const z of [-0.047, -0.02, 0.038]) {
-      const t = new T.TorusGeometry(0.0228, 0.0034, 8, 26);
-      k.add(t, z === -0.02 ? gm : dk, 0, 0.037, z);
-    }
-    k.add(bloc(0.012, 0.012, 0.022), gm, 0, 0.064, 0.004).add(tige(0.008, 0.014), gm, 0.028, 0.037, 0.006, 0, PI / 2);
-  },
-  x3: k => {
-    k.add(tige(0.0165, 0.17), dk, 0, 0.0385, -0.02)
-      .add(tige(0.0165, 0.05, 0.024), dk, 0, 0.0385, -0.13)
-      .add(tige(0.024, 0.04), dk, 0, 0.0385, -0.175)
-      .add(tige(0.022, 0.055), dk, 0, 0.0385, 0.09)
-      .add(tige(0.011, 0.04), gm, 0, 0.0595, -0.02, PI / 2)
-      .add(tige(0.011, 0.034), gm, 0.02, 0.0385, -0.02, 0, PI / 2);
-    for (const z of [-0.075, 0.04]) k.add(bloc(0.028, 0.034, 0.02), gm, 0, 0.014, z);
-  },
-  x6: k => {
-    k.add(tige(0.0165, 0.24), dk, 0, 0.0415, -0.02)
-      .add(tige(0.0165, 0.07, 0.028), dk, 0, 0.0415, -0.17)
-      .add(tige(0.028, 0.05), dk, 0, 0.0415, -0.23)
-      .add(tige(0.024, 0.075), dk, 0, 0.0415, 0.13)
-      .add(tige(0.012, 0.05), gm, 0, 0.0635, -0.01, PI / 2)
-      .add(tige(0.012, 0.05), gm, 0.02, 0.0415, -0.01, 0, PI / 2);
-    for (const z of [-0.09, 0.06]) k.add(bloc(0.028, 0.037, 0.022), gm, 0, 0.0155, z);
-  },
-  vari: k => {
-    k.add(tige(0.018, 0.18), dk, 0, 0.04, -0.02)
-      .add(tige(0.018, 0.04, 0.0235), dk, 0, 0.04, -0.13)
-      .add(tige(0.0235, 0.03), dk, 0, 0.04, -0.165)
-      .add(tige(0.0235, 0.06), dk, 0, 0.04, 0.115)
-      .add(tige(0.0255, 0.018), tn, 0, 0.04, 0.07)
-      .add(bloc(0.006, 0.03, 0.008), tn, 0.018, 0.066, 0.07, 0, 0, -0.5)
-      .add(tige(0.012, 0.04), gm, 0, 0.062, -0.02, PI / 2)
-      .add(bloc(0.03, 0.036, 0.11), gm, 0, 0.0145, -0.025);
-  },
-  vert: k =>
-    k
-      .add(bloc(0.026, 0.012, 0.052), gm, 0, -0.005, 0)
-      .add(bloc(0.029, 0.078, 0.032), py, 0, -0.048, 0)
-      .add(bloc(0.031, 0.01, 0.034), dk, 0, -0.088, 0),
-  incl: k =>
-    k
-      .add(bloc(0.026, 0.01, 0.11), gm, 0, -0.004, 0)
-      .add(bloc(0.028, 0.03, 0.1), py, 0, -0.022, -0.004, 0.3)
-      .add(bloc(0.028, 0.034, 0.03), py, 0, -0.026, 0.036),
-  courte: k =>
-    k
-      .add(bloc(0.026, 0.012, 0.046), gm, 0, -0.005, 0)
-      .add(bloc(0.03, 0.044, 0.036), py, 0, -0.03, 0)
-      .add(bloc(0.032, 0.008, 0.038), tn, 0, -0.054, 0),
-  bipied: k => k.add(bloc(0.036, 0.018, 0.036), gm, 0, -0.008, 0),
-  lrouge: (k, id) =>
-    k
-      .add(bloc(0.024, 0.024, 0.062), py, 0, 0, 0)
-      .add(bloc(0.026, 0.008, 0.026), dk, 0, 0.013, 0.008)
-      .add(tige(0.0075, 0.012), dk, 0, 0, -0.034)
-      .add(
-        new T.SphereGeometry(0.0052, 10, 8),
-        LASM[id] || (LASM[id] = new T.MeshBasicMaterial({color: C(PIECES[id].col), toneMapped: false})),
-        0,
-        0,
-        -0.04
+    const f = etabli(k);
+    oeilleton(f, 21.5, 30, -30, 36);
+    f.p(
+      dk,
+      [
+        [27, 0],
+        [24, 15],
+        [-24, 15],
+        [-27, 0]
+      ],
+      27,
+      2.4
+    )
+      .p(
+        dk,
+        [
+          [15, 52],
+          [11, 63],
+          [-11, 63],
+          [-15, 52]
+        ],
+        15,
+        2
       )
-      .add(bloc(0.008, 0.006, 0.014), LASM[id], 0, 0.0155, 0.02),
+      .a(gm, 8, 12, 36, 2, 29, 12)
+      .a(gm, 2.4, 13.4, 36, 2, 29, 8)
+      .a(gm, 3.4, 31, 6, 14, 0, 8)
+      .a(gm, 3.4, 31, 6, -14, 0, 8);
+  },
+  holo: k => {
+    const f = etabli(k);
+    f.p(
+      dk,
+      [
+        [46, 0],
+        [46, 12],
+        [40, 18],
+        [-38, 18],
+        [-44, 10],
+        [-44, 0]
+      ],
+      44,
+      3
+    );
+    // capot : deux joues ajourées et un toit
+    miroir(s =>
+      f.p(
+        dk,
+        [
+          [24, 14],
+          [22, 60],
+          [16, 64],
+          [-30, 64],
+          [-34, 58],
+          [-34, 14]
+        ],
+        5,
+        1.4,
+        [
+          [
+            [14, 26],
+            [13, 48],
+            [-22, 48],
+            [-24, 26]
+          ]
+        ],
+        s * 25.4
+      )
+    );
+    f.p(
+      dk,
+      [
+        [21, 58.6],
+        [18, 64.4],
+        [-32, 64.4],
+        [-34, 58.6]
+      ],
+      54,
+      1.6
+    )
+      .a(gm, 7.5, 9, 21, 28, 27, 12)
+      .a(gm, 4, 6, 8, 34, -23, 10)
+      .a(gm, 4, 6, 8, 20, -23, 10)
+      .a(dk, 4, 48, 5, -20, 0, 8)
+      .b(py, 20, 1.6, 22, 0, 18.2, 34);
+  },
+  x2: k => {
+    const f = etabli(k);
+    oeilleton(f, 22.5, 38, -47, 37);
+    f.p(
+      tn,
+      [
+        [32, 0],
+        [30, 17],
+        [-32, 17],
+        [-36, 0]
+      ],
+      33,
+      3
+    )
+      .p(
+        dk,
+        [
+          [16, 56],
+          [13, 68],
+          [-13, 68],
+          [-18, 56]
+        ],
+        17,
+        2.4
+      )
+      .a(gm, 9, 15, 37, 6, 30, 12)
+      .a(gm, 4, 36, 7, 18, 0, 8)
+      .a(gm, 4, 36, 7, -18, 0, 8);
+    f.k.add(new T.TorusGeometry(0.0258, 0.0022, 8, 26), gm, 0, 0.037, -0.02);
+  },
+  x3: k => lunette(etabli(k), 38.5, {o: 23.5, c: 15.5, e: 21, za: -120, zo: -194, zc: 62, ze: 118, tour: -18}),
+  x6: k => lunette(etabli(k), 41.5, {o: 27.5, c: 16, e: 23, za: -150, zo: -254, zc: 96, ze: 168, tour: -8}),
+  vari: k => lunette(etabli(k), 40, {o: 23, c: 17, e: 22.5, za: -120, zo: -180, zc: 84, ze: 145, tour: -20, bague: 70}),
+  vert: k => {
+    const f = etabli(k);
+    f.p(
+      gm,
+      [
+        [27, 0],
+        [25, -11],
+        [-25, -11],
+        [-27, 0]
+      ],
+      26,
+      2
+    ).p(
+      py,
+      [
+        [15, -9],
+        [17, -32],
+        [14, -58],
+        [18, -86],
+        [12, -92],
+        [-13, -92],
+        [-18, -86],
+        [-14, -58],
+        [-17, -32],
+        [-15, -9]
+      ],
+      30,
+      6
+    );
+    for (let i = 0; i < 5; i++) f.b(dk, 31.4, 3, 24, 0, -26 - i * 12, 0);
+  },
+  incl: k =>
+    etabli(k)
+      .p(
+        gm,
+        [
+          [56, 0],
+          [54, -9],
+          [-52, -9],
+          [-55, 0]
+        ],
+        26,
+        1.8
+      )
+      .p(
+        py,
+        [
+          [54, -7],
+          [54, -40],
+          [44, -46],
+          [30, -42],
+          [-46, -16],
+          [-52, -7]
+        ],
+        28,
+        5
+      )
+      .p(
+        dk,
+        [
+          [40, -38],
+          [36, -43],
+          [-30, -20],
+          [-28, -15]
+        ],
+        20,
+        1.4
+      ),
+  courte: k =>
+    etabli(k)
+      .p(
+        gm,
+        [
+          [24, 0],
+          [22, -11],
+          [-22, -11],
+          [-24, 0]
+        ],
+        26,
+        2
+      )
+      .p(
+        py,
+        [
+          [16, -9],
+          [19, -30],
+          [16, -54],
+          [-16, -54],
+          [-20, -30],
+          [-16, -9]
+        ],
+        31,
+        6
+      )
+      .p(
+        tn,
+        [
+          [18, -52],
+          [16, -60],
+          [-16, -60],
+          [-18, -52]
+        ],
+        33,
+        2
+      ),
+  bipied: k =>
+    etabli(k).p(
+      gm,
+      [
+        [18, 0],
+        [18, -16],
+        [-18, -18],
+        [-18, 0]
+      ],
+      37,
+      3
+    ),
+  lrouge: (k, id) => {
+    const L = LASM[id] || (LASM[id] = new T.MeshBasicMaterial({color: C(PIECES[id].col), toneMapped: false}));
+    const f = etabli(k);
+    f.p(
+      py,
+      [
+        [32, -11],
+        [32, 9],
+        [27, 13],
+        [-28, 13],
+        [-33, 8],
+        [-33, -11]
+      ],
+      24,
+      3
+    )
+      .p(
+        dk,
+        [
+          [20, 11],
+          [18, 17],
+          [-8, 17],
+          [-10, 11]
+        ],
+        18,
+        2
+      )
+      .t(dk, 7.6, -30, -40, 1, 7.6, -4, 12)
+      .t(dk, 5, -30, -37, 1, 5, 7, 10)
+      .a(gm, 2.4, 25.4, -4, 22, 0, 8)
+      .a(gm, 2.4, 25.4, -4, -22, 0, 8);
+    k.add(new T.SphereGeometry(0.0048, 10, 8), L, -0.004, 0.001, -0.039).add(bloc(0.008, 0.004, 0.012), L, 0, 0.0175, 0.006);
+  },
   sil: k => {
-    k.add(tige(0.0205, 0.165), dk, 0, 0, -0.0835).add(tige(0.0165, 0.014), gm, 0, 0, -0.004);
-    for (let i = 0; i < 3; i++) k.add(tige(0.0215, 0.006), gm, 0, 0, -0.05 - i * 0.045);
+    const f = etabli(k);
+    f.t(dk, 20.5, 0, -168, 0, 20.5, 0, 20).t(gm, 17, 4, -6, 0, 17, 0, 16);
+    for (const z of [-14, -64, -114, -156]) f.t(gm, 21.6, z, z - 7, 0, 21.6, 0, 20);
+    // cannelures
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * PI * 2;
+      for (const z of [-42, -92, -138]) f.b(gm, 4, 1.8, 26, cos(a) * 20.4, sin(a) * 20.4, z, 0, 0, a + PI / 2);
+    }
+    f.t(py, 6.4, -164, -169, 0, 6.4, 0, 12);
   },
   comp: k => {
-    k.add(tige(0.0185, 0.05), gm, 0, 0, -0.026);
-    for (let i = 0; i < 3; i++) k.add(bloc(0.042, 0.007, 0.008), dk, 0, 0.004, -0.014 - i * 0.013);
-    k.add(bloc(0.012, 0.012, 0.034), dk, 0, 0.016, -0.026);
+    const f = etabli(k);
+    frein(f, gm, 19, 0, -52, 0, 3);
+    f.b(dk, 11, 8, 40, 0, 18, -26).t(dk, 20, 1, -7, 0, 20, 0, 18);
   },
-  grand: k => {
-    for (let i = 0; i < 6; i++) k.add(bloc(0.026, 0.04, 0.062), i === 5 ? dk : py, 0, 0.09 - i * 0.034, -i * i * 0.0018, i * 0.045);
-    k.add(tige(0.0045, 0.03), br, 0, 0.114, 0);
-  },
+  grand: k => verser(k, chargeurDe(py, dk, 210, 62, 0.4, 25), 0.108),
   rapide: k => {
-    for (let i = 0; i < 4; i++) k.add(bloc(0.026, 0.04, 0.062), py, 0, 0.055 - i * 0.034, -i * i * 0.0022, i * 0.05);
-    k.add(bloc(0.03, 0.012, 0.05), tn, 0, -0.075, -0.022, 0.2)
-      .add(bloc(0.008, 0.03, 0.034), tn, 0, -0.094, -0.026, 0.2)
-      .add(tige(0.0045, 0.03), br, 0, 0.079, 0);
+    verser(k, chargeurDe(py, tn, 150, 62, 0.3, 25), 0.073);
+    k.add(
+      profil(
+        [
+          [4, -78],
+          [6, -108],
+          [-40, -104],
+          [-38, -72]
+        ],
+        9,
+        2,
+        [
+          [
+            [-2, -84],
+            [-1, -100],
+            [-32, -97],
+            [-31, -80]
+          ]
+        ]
+      ),
+      tn
+    );
   }
 };
 FAB.lvert = FAB.linfra = FAB.lrouge;

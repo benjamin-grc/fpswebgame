@@ -1,31 +1,59 @@
 /* ---------- matière unie des armes, objets et personnages ---------- */
 // tirage au hasard à partir d'une position, partagé par toutes les matières
 const HASH = `float hp_(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n`;
-// grain peint, reflets discrets et liseré de lumière ; fin : rayures serrées des armes, sinon taches plus larges
-function brut(m, fin) {
+const BRUIT = `float br_(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(mix(hp_(i),hp_(i+vec3(1,0,0)),f.x),mix(hp_(i+vec3(0,1,0)),hp_(i+vec3(1,1,0)),f.x),f.y),mix(mix(hp_(i+vec3(0,0,1)),hp_(i+vec3(1,0,1)),f.x),mix(hp_(i+vec3(0,1,1)),hp_(i+vec3(1)),f.x),f.y),f.z);}\n`;
+// ce qui distingue les matières vues de près : couleur, puis brillance. vU vaut 1 sur une arête cassée, où la peinture est partie
+const GRAIN = {
+  metal: [
+    'float a=br_(lP*vec3(260.,260.,34.)),b=br_(lP*vec3(38.,38.,22.)+7.);diffuseColor.rgb*=.74+.12*a+.10*b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.45+vec3(.07,.066,.06),vU*(.35+.65*b));',
+    'metalnessFactor*=.3;roughnessFactor=clamp(roughnessFactor+.10*(br_(lP*vec3(60.))-.5),.5,1.);'
+  ],
+  poly: [
+    'float a=br_(lP*620.),b=br_(lP*30.+3.);diffuseColor.rgb*=.90+.12*a+.08*b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.22+vec3(.022),vU*(.3+.5*b));',
+    'metalnessFactor=0.;roughnessFactor=max(roughnessFactor,.58);'
+  ],
+  bois: [
+    'float a=br_(vec3(lP.xy*150.,lP.z*9.)),b=br_(vec3(lP.xy*48.,lP.z*5.)+4.),v=.5+.5*sin((lP.y*210.+b*7.+a*1.5));diffuseColor.rgb*=.74+.22*b+.16*v+.10*a;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.3+vec3(.03,.018,.008),vU*(.3+.6*a));',
+    'metalnessFactor=0.;roughnessFactor=max(roughnessFactor-.06,.42);'
+  ],
+  cuir: [
+    'float a=br_(lP*420.),b=br_(lP*70.);diffuseColor.rgb*=.86+.16*a+.12*b;',
+    'metalnessFactor=0.;roughnessFactor=max(roughnessFactor,.7);'
+  ]
+};
+// grain peint, reflets discrets et liseré de lumière ; genre : une des matières ci-dessus, sinon des taches larges
+function brut(m, genre) {
+  const G = GRAIN[genre];
   m.onBeforeCompile = s => {
-    s.vertexShader = 'varying vec3 lP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nlP=position;');
+    s.vertexShader =
+      (G ? 'attribute float us;varying float vU;\n' : '') +
+      'varying vec3 lP;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nlP=position;${G ? 'vU=us;' : ''}`);
     s.fragmentShader =
+      (G ? 'varying float vU;\n' : '') +
       'varying vec3 lP;\n' +
       HASH +
+      BRUIT +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
-          `#include <color_fragment>
-  {vec3 q_=lP*${fin ? 'vec3(210.,210.,46.)' : 'vec3(26.)'},i_=floor(q_),f_=fract(q_);f_=f_*f_*(3.-2.*f_);float a0=mix(mix(mix(hp_(i_),hp_(i_+vec3(1,0,0)),f_.x),mix(hp_(i_+vec3(0,1,0)),hp_(i_+vec3(1,1,0)),f_.x),f_.y),mix(mix(hp_(i_+vec3(0,0,1)),hp_(i_+vec3(1,0,1)),f_.x),mix(hp_(i_+vec3(0,1,1)),hp_(i_+vec3(1)),f_.x),f_.y),f_.z);vec3 j_=floor(lP*${fin ? '34.' : '7.'});float b0=hp_(j_+3.);diffuseColor.rgb*=${fin ? '.86+.24*a0' : '.84+.27*a0'};}`
+          G
+            ? // le dessous reste dans l'ombre
+              `#include <color_fragment>\n{${G[0]}diffuseColor.rgb*=mix(.80,1.05,smoothstep(-.11,.06,lP.y));}`
+            : `#include <color_fragment>\n{diffuseColor.rgb*=.84+.27*br_(lP*26.);}`
         )
         .replace(
           '#include <metalnessmap_fragment>',
-          `#include <metalnessmap_fragment>
-  metalnessFactor*=.1;roughnessFactor=max(roughnessFactor,.58);`
+          `#include <metalnessmap_fragment>\n${G ? G[1] : 'metalnessFactor*=.1;roughnessFactor=max(roughnessFactor,.58);'}`
         )
         .replace(
           '#include <output_fragment>',
           `
+  ${G ? '// en plein soleil, un flanc plat ne doit pas virer au blanc\n  {vec3 k_=diffuseColor.rgb*4.6+vec3(.26);outgoingLight=k_*(1.-exp(-outgoingLight/k_));}' : ''}
   {float f_=1.-saturate(dot(normal,normalize(vViewPosition)));outgoingLight+=diffuseColor.rgb*vec3(1.,.93,.8)*smoothstep(.58,.72,f_)*.22*saturate(normal.y*.6+.6);}
   #include <output_fragment>`
         );
   };
-  m.customProgramCacheKey = () => 'brut' + !!fin;
+  m.customProgramCacheKey = () => 'brut' + (G ? genre : '');
   return m;
 }

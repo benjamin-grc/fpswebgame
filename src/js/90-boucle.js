@@ -257,6 +257,10 @@ window.__g = {
     return prep;
   },
   SORTIES,
+  MAIN,
+  vs,
+  vc,
+  rig,
   MEDAILLES,
   semer,
   clearLoot,

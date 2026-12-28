@@ -212,8 +212,9 @@ function reload() {
   if (w.melee || me.heal > 0 || me.rel || me.sw || me.gt > 0 || a.m >= w.mag || a.r <= 0) return;
   me.rE = a.m === 0;
   me.rel = 0.0001;
-  me.rD = w.rt[me.rE ? 1 : 0] * 1.22;
-  me.ev = 0;
+  me.ges = {...partition(w, me.rE, min(w.mag - a.m, a.r)), no: tm};
+  me.rD = me.ges.duree || w.rt[me.rE ? 1 : 0] * 1.22;
+  me.ev = me.dn = 0;
   gun.mc = 0;
 }
 // touche 1 à 5 : une arme, ou un emplacement d'inventaire au loot

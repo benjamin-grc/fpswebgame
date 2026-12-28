@@ -158,7 +158,7 @@ function upMe(dt) {
   me.rp = damp(me.rp, me.tp, 38, dt);
   me.ry = damp(me.ry, me.ty, 38, dt);
   /* culasse manuelle */
-  if (w.bolt && me.cd > 0 && me.since < 1.25) {
+  if (w.bolt && !me.rel && !me.sw && me.cd > 0 && me.since < 1.25) {
     const o = me.bc || 0;
     me.bc = clamp(w.lev ? (me.since - 0.09) / 0.43 : w.pump ? (me.since - 0.14) / 0.52 : (me.since - 0.28) / 0.8, 0, 1);
     if (o < 0.2 && me.bc >= 0.2) {
@@ -167,52 +167,8 @@ function upMe(dt) {
     }
     if (o < 0.68 && me.bc >= 0.68) A.click(1200, 0.55, 0.05);
   } else me.bc = 0;
-  /* rechargement */
-  let rP = 0;
-  if (me.rel) {
-    me.rel += dt;
-    rP = me.rel / me.rD;
-    const E = [
-      [
-        0.2,
-        () => {
-          A.meca('sort', heft());
-          if (w.rev || w.brk) for (let i = 0, n = w.mag - me.am[me.wi].m; i < n; i++) eject(w);
-        }
-      ],
-      [
-        0.58,
-        () => {
-          A.meca('entre', heft());
-          sp.rx.v += 0.9;
-          sp.z.v += 0.25;
-        }
-      ],
-      [
-        me.rE ? 0.84 : 0.72,
-        () => {
-          if (me.rE) {
-            A.meca('culasse', heft());
-            sp.z.v -= 0.5;
-          } else A.click(1500, 0.25, 0.03);
-        }
-      ]
-    ];
-    while (me.ev < 3 && rP > E[me.ev][0]) E[me.ev++][1]();
-    if (rP > (me.rE ? 0.86 : 0.62) && !me.dn) {
-      const a = me.am[me.wi],
-        n = min(w.mag + (rl && a.m > 0 && !w.nc ? 1 : 0) - a.m, a.r);
-      a.m += n;
-      if (!sansFin()) a.r -= n;
-      me.dn = 1;
-      hud();
-    }
-    if (rP >= 1) {
-      me.rel = 0;
-      me.dn = 0;
-      rP = 0;
-    }
-  } else me.dn = 0;
+  const rP = recharger(dt, w);
+  if (me.jT > 0 && (me.jT += dt) > 0.85) me.jT = 0;
   if (me.sw) {
     const o = me.sw;
     me.sw = max(0, me.sw - dt * (me.swT || 1));
@@ -282,154 +238,37 @@ function upMe(dt) {
   sp.ry.up(dt);
   sp.rz.up(dt);
   const S1 = ss(me.spr),
-    sw = me.sw ? sin(clamp(1 - me.sw / 0.42, 0, 1) * PI) : 0,
+    // changer d'arme : l'une plonge, l'autre monte d'un trait et se pose en dépassant un peu
+    sU = me.sw ? clamp(1 - me.sw / 0.42, 0, 1) : 1,
+    s0 = sU < 0.5 ? (sU / 0.5) ** 1.7 : 0,
+    s1 = sU >= 0.5 && sU < 1 ? 1 - retourSouple((sU - 0.5) / 0.5) : 0,
     gt = me.gt > 0 ? sin((1 - me.gt / 0.55) * PI) : 0,
-    hl = (me.hv = damp(me.hv, me.heal > 0 ? 1 : me.cT > 0 ? 0.55 : 0, 10, dt));
-  let rr = [0, 0, 0, 0, 0, 0],
-    ml = [0, 0, 0, 0],
-    lh = [0, 0, 0],
-    bo = 0;
-  if (rP) {
-    const pi = w.pis,
-      e = me.rE;
-    rr = tr(
-      rP,
-      pi
-        ? [
-            [0, 0, 0, 0, 0, 0, 0],
-            [0.16, -0.01, 0.02, 0.02, 0.35, 0.25, 0.3],
-            [0.5, -0.01, 0.03, 0.03, 0.42, 0.2, 0.35],
-            [0.66, 0, 0.02, 0.0, 0.3, 0.1, 0.1],
-            [1, 0, 0, 0, 0, 0, 0]
-          ]
-        : [
-            [0, 0, 0, 0, 0, 0, 0],
-            [0.14, -0.02, 0.012, 0.02, 0.2, 0.12, -0.32],
-            [0.34, -0.024, 0.02, 0.03, 0.26, 0.16, -0.42],
-            [0.56, -0.02, 0.025, 0.02, 0.24, 0.12, -0.36],
-            [0.62, -0.02, 0.04, 0.01, 0.28, 0.1, -0.3],
-            [0.78, -0.01, 0.0, 0.03, 0.1, -0.08, 0.3],
-            [0.88, -0.005, 0, 0.03, 0.06, -0.05, 0.2],
-            [1, 0, 0, 0, 0, 0, 0]
-          ]
-    );
-    ml = tr(rP, [
-      [0.18, 0, 0, 0, 0],
-      [0.3, 0, -0.26, 0.03, 0.3],
-      [0.44, -0.08, -0.34, 0.1, 0.5],
-      [0.575, 0, 0, 0, 0]
-    ]);
-    const dm = w.M0.clone().sub(w.L0);
-    lh = tr(
-      rP,
-      e && !pi
-        ? [
-            [0, 0, 0, 0],
-            [0.15, dm.x, dm.y - 0.09, dm.z],
-            [0.3, dm.x, dm.y - 0.35, dm.z + 0.05],
-            [0.44, dm.x - 0.08, dm.y - 0.42, dm.z + 0.1],
-            [0.575, dm.x, dm.y - 0.09, dm.z],
-            [0.64, dm.x, dm.y - 0.1, dm.z],
-            [0.78, -0.02, 0.08, 0.38],
-            [0.86, -0.02, 0.075, 0.45],
-            [1, 0, 0, 0]
-          ]
-        : [
-            [0, 0, 0, 0],
-            [0.15, dm.x, dm.y - (pi ? 0.05 : 0.09), dm.z],
-            [0.3, dm.x, dm.y - 0.35, dm.z + 0.05],
-            [0.44, dm.x - 0.08, dm.y - 0.42, dm.z + 0.1],
-            [0.575, dm.x, dm.y - (pi ? 0.05 : 0.09), dm.z],
-            [0.66, dm.x, dm.y - (pi ? 0.06 : 0.1), dm.z],
-            [0.86, 0, 0, 0]
-          ]
-    );
-    if (e)
-      bo = tr(
-        rP,
-        pi
-          ? [
-              [0, 0.034],
-              [0.8, 0.034],
-              [0.84, 0]
-            ]
-          : [
-              [0.77, 0],
-              [0.84, 0.055],
-              [0.87, 0]
-            ]
-      )[0];
+    hl = (me.hv = damp(me.hv, me.heal > 0 ? 1.5 : me.cT > 0 ? 0.55 : 0, 10, dt));
+  // le geste en cours : recharger, manœuvrer le verrou, ou regarder son chargeur
+  let ges = rP ? me.ges : null,
+    P = rP;
+  if (!ges && w.bolt && !w.pump && me.bc > 0) {
+    ges = VERROU;
+    P = me.bc;
+  } else if (!ges && gun.mc > 0) {
+    ges = w.g.prise ? VERIF : VERIF_SEC;
+    P = 1 - gun.mc / 2.1;
   }
-  let hg = 0;
-  if (rP && w.rev) {
-    rr = tr(rP, [
-      [0, 0, 0, 0, 0, 0, 0],
-      [0.12, -0.03, 0.03, 0.05, 0.75, 0.2, 0.35],
-      [0.3, -0.03, 0.04, 0.06, 0.95, 0.2, 0.5],
-      [0.42, -0.03, 0.03, 0.06, -0.35, 0.25, 0.75],
-      [0.8, -0.03, 0.03, 0.06, -0.3, 0.25, 0.7],
-      [0.9, -0.01, 0.02, 0.03, 0.1, 0.1, 0.1],
-      [1, 0, 0, 0, 0, 0, 0]
-    ]);
-    ml = tr(rP, [
-      [0.1, 0, 0, 0, 0],
-      [0.17, -0.034, -0.006, 0, 0],
-      [0.82, -0.034, -0.006, 0, 0],
-      [0.88, 0, 0, 0, 0]
-    ]);
-    lh = tr(rP, [
-      [0, 0, 0, 0],
-      [0.15, -0.02, 0.05, -0.05],
-      [0.34, -0.02, 0.05, -0.06],
-      [0.44, -0.08, -0.3, 0.1],
-      [0.6, -0.03, 0.07, 0.05],
-      [0.74, -0.03, 0.07, 0.0],
-      [0.86, -0.03, 0.05, -0.03],
-      [1, 0, 0, 0]
-    ]);
-    bo = 0;
-  }
-  if (rP && w.brk) {
-    rr = tr(rP, [
-      [0, 0, 0, 0, 0, 0, 0],
-      [0.14, -0.03, 0.03, 0.04, 0.35, 0.2, 0.1],
-      [0.3, -0.03, 0.02, 0.05, 0.45, 0.25, 0.15],
-      [0.78, -0.03, 0.02, 0.05, 0.4, 0.25, 0.15],
-      [0.86, -0.01, 0.04, 0.02, 0.1, 0.1, 0],
-      [1, 0, 0, 0, 0, 0, 0]
-    ]);
-    hg = tr(rP, [
-      [0.06, 0],
-      [0.18, 1],
-      [0.78, 1],
-      [0.86, 0]
-    ])[0];
-    ml = [0, 0, 0, 0];
-    lh = tr(rP, [
-      [0, 0, 0, 0],
-      [0.2, 0, -0.03, 0.02],
-      [0.32, -0.08, -0.3, 0.15],
-      [0.5, 0.0, 0.09, 0.16],
-      [0.66, 0.0, 0.08, 0.14],
-      [0.78, 0, -0.05, 0.02],
-      [1, 0, 0, 0]
-    ]);
-    bo = 0;
-  }
-  if (rP) {
-  } else if (!w.rev && !w.lev && me.am[me.wi].m === 0 && (w.pis || (rl && w.auto && !w.nh))) bo = w.pis ? 0.034 : 0.05;
-  if (rl) {
-    gunTick(dt, w, v, ad, ix, iy);
-    if (gun.mc > 0.8) {
-      const q = tr(clamp((2.1 - gun.mc) / 1.3, 0, 1), [
-        [0, 0, 0, 0],
-        [0.3, 0.42, 0.34, -0.75],
-        [0.7, 0.42, 0.34, -0.75],
-        [1, 0, 0, 0]
-      ]);
-      rr = [-0.03 * q[0], 0.05 * q[0], 0.04 * q[0], q[0] * 0.6, q[1], q[2]];
-    }
-  }
+  const joue = (piste, n) => (ges && ges[piste] ? courbe(P, ges[piste]) : Array(n).fill(0)),
+    rr = joue('arme', 6),
+    ml = joue('mag', 5),
+    [bar] = joue('bar', 1),
+    [cap] = joue('cap', 1),
+    [lvr] = joue('lvr', 1),
+    [tour] = joue('tour', 1);
+  let [bo] = joue('cul', 1),
+    [lv] = joue('lev', 1);
+  // vide, la culasse reste en arrière jusqu'à ce qu'on la lâche
+  const vide = rP
+    ? me.rE && P < (me.ges.armee ??= (me.ges.bruits.find(b => b[1] === 'culasse') || [0.6])[0] - (me.ges.cul ? 0.017 : 0))
+    : me.am[me.wi].m === 0;
+  if (vide && !w.rev && !w.lev && !w.brk && (w.pis || (rl && w.auto && !w.nh))) bo = max(bo, w.pis && w.make !== gVX ? 0.034 : 0.05);
+  if (rl) gunTick(dt, w, v, ad, ix, iy);
   parallaxe(dt, w, v, ad, ix, iy);
   if (w.scope && ad > 0.86) {
     const k = innerHeight * 7.4,
@@ -440,106 +279,124 @@ function upMe(dt) {
     $('tub').style.transform = `translate(${X * 0.3}px,${Y * 0.3}px)`;
   }
   me.bt = max(0, me.bt - dt * (w.auto ? 22 : 15));
-  bo = max(bo, sin(min(1, me.bt) * PI * 0.5 + 0) * (w.pis ? 0.038 : 0.05));
-  let br_ = 0,
-    lv = 0;
-  if (w.bolt && me.bc > 0) {
-    const b = me.bc;
-    br_ = w.pump
-      ? 0
-      : tr(b, [
-          [0, 0],
-          [0.18, -0.9],
-          [0.72, -0.9],
-          [0.92, 0]
-        ])[0];
-    bo = tr(b, [
-      [0.18, 0],
-      [0.42, 0.085],
-      [0.5, 0.085],
-      [0.72, 0]
-    ])[0];
-    rr = tr(b, [
-      [0, 0, 0, 0, 0, 0, 0],
-      [0.3, 0.0, -0.012, 0.03, 0.06, -0.05, 0.2],
-      [0.6, 0, -0.012, 0.02, 0.05, -0.05, 0.16],
-      [1, 0, 0, 0, 0, 0, 0]
-    ]);
-    if (w.pump) {
-      rr = rr.map(v => v * 0.45);
-      lh = [0, 0, bo];
-    }
-    // le levier bascule vers l'avant, la main droite avec
+  bo = max(bo, sin(min(1, me.bt) * PI * 0.5) * (w.pis ? 0.038 : 0.05));
+  // pompe ou levier entre deux tirs
+  if (w.pump && me.bc > 0 && me.bc < 1) {
+    const b = me.bc,
+      q = courbe(b, w.lev ? POMPE_LEV : POMPE);
     if (w.lev) {
-      lv = tr(b, [
-        [0.05, 0],
-        [0.4, 1],
-        [0.55, 1],
-        [0.9, 0]
-      ])[0];
-      rr = [0, 0.012 * lv, 0.02 * lv, 0.16 * lv, 0.05 * lv, 0.1 * lv];
-      lh = [0, 0, 0];
-      bo = 0;
+      lv = q[0];
+      for (const [i, k] of [0, 0.012, 0.02, 0.16, 0.05, 0.1].entries()) rr[i] += k * lv;
+    } else {
+      bo = q[0] * 0.085;
+      for (const [i, k] of [0, -0.008, 0.02, 0.035, -0.03, 0.11].entries()) rr[i] += k * q[0];
     }
   }
-  if (w.lev) {
-    g.lev.rotation.x = lv * 1.05;
-    g.R.position.set(w.R0.x, w.R0.y - lv * 0.05, w.R0.z - lv * 0.06);
-    g.R.rotation.x = lv * 0.5;
+  w.lv = lv;
+  if (w.lev) g.lev.rotation.x = lv * 1.05;
+  if (w.rev) {
+    // le chien, et le barillet qui avance d'un cran
+    bo *= 0.22;
+    g.cyl.rotation.z = damp(g.cyl.rotation.z, (me.shots * PI) / 3, 22, dt);
   }
-  if (w.rev) bo *= 0.22;
-  g.bolt.position.z = bo;
-  if (w.bolt) {
-    g.bolt.rotation.z = br_ * -0.9;
-    g.bolt.position.y = 0.036 * (1 - cos(br_ * 0.9));
-    g.bolt.position.x = -0.036 * sin(br_ * -0.9) * -1 * 0.0;
+  g.bolt.position.set(0, 0, bo);
+  if (w.bolt && !w.pump) {
+    // le verrou tourne autour de l'axe du canon
+    const a = tour * 0.95;
+    g.bolt.rotation.z = a;
+    g.bolt.position.set(0.036 * sin(a), 0.036 * (1 - cos(a)), bo);
   }
+  if (g.lvr) {
+    g.lvr.position.z = lvr;
+    g.lvr.rotation.z = w.g.claque ? clamp(lvr / 0.055, 0, 1) * 0.5 : 0;
+  }
+  if (g.cap) g.cap.rotation.x = cap;
   g.mag.position.set(w.M0.x + ml[0], w.M0.y + ml[1], w.M0.z + ml[2]);
-  g.mag.rotation.z = ml[3] * 0.6;
-  g.mag.rotation.x = -hg * 0.62;
-  if (w.rev) g.cyl.rotation.z = damp(g.cyl.rotation.z, (me.shots * PI) / 3, 22, dt);
-  g.L.position.set(w.L0.x + lh[0], w.L0.y + lh[1] - gt * 0.3, w.L0.z + lh[2]);
+  g.mag.rotation.set(ml[3], 0, ml[4]);
+  if (w.brk) g.mag.rotation.x = -bar * 0.62;
+  if (w.rev) {
+    const a = bar * 1.5;
+    g.mag.position.x -= 0.036 * sin(a);
+    g.mag.position.y -= 0.03 * (1 - cos(a));
+    g.mag.rotation.z = a;
+  }
   const br1 = sin(tm * 1.5) * 0.0022 * (1 - ad * 0.85),
     bw = mvk * lerp(1, 0.07, ad),
-    h = w.hip;
-  const px = lerp(h[0], 0, ad) + sin(me.bob) * 0.011 * bw + sp.sx.x * 0.16 + oeil.x.x * ad + rr[0] * 1 - 0.045 * S1,
+    h = w.hip,
+    // la course : l'arme se couche sur le côté et balance à chaque foulée
+    foul = S1 * mvk;
+  const px =
+      lerp(h[0], 0, ad) +
+      sin(me.bob) * lerp(0.011, 0.024, foul) * bw +
+      sp.sx.x * 0.16 +
+      oeil.x.x * ad +
+      rr[0] -
+      0.045 * S1 +
+      0.02 * s0 -
+      0.03 * s1,
     pyy =
       lerp(h[1], -g.sy, ad) -
-      abs(cos(me.bob)) * 0.014 * bw +
+      abs(cos(me.bob)) * lerp(0.014, 0.026, foul) * bw +
       br1 +
       sp.sy.x * 0.14 +
       oeil.y.x * ad +
       rr[1] -
       0.055 * S1 -
-      sw * 0.3 -
+      0.33 * s0 -
+      0.36 * s1 -
       hl * 0.3 -
       gt * 0.05 +
       sp.dip.x * 0.12 * (1 - ad) -
       me.vy * 0.0035 * (1 - ad) * (me.ground ? 0 : 1) -
       me.cw * (0.035 + abs(sin(me.bob)) * 0.014),
-    pz = lerp(h[2], g.sz, ad) + sp.z.x + rr[2] + 0.03 * S1;
+    pz = lerp(h[2], g.sz, ad) + sp.z.x + rr[2] + 0.03 * S1 + 0.05 * (s0 + s1);
   const co = rl ? gun.col : 0,
     rX = rl ? gun.x.x + gun.sy + gun.ly.x : 0,
     rY = rl ? gun.y.x + gun.sx + gun.lx.x : 0;
   // l'arme pivote autour de l'épaule, 28 cm derrière la poignée
   g.position.set(px - 0.28 * rY - 0.02 * co, pyy + 0.28 * rX - 0.05 * co, pz + 0.1 * co);
   const rx =
-      rX + 0.75 * co + sp.rx.x + rr[3] + sp.sy.x * 0.9 * (1 - ad * 0.7) - 0.2 * S1 - sw * 0.7 - hl * 0.7 + cos(me.bob * 2) * 0.006 * bw,
-    ry = rY + 0.25 * co + sp.ry.x + rr[4] + sp.sx.x * 1.1 * (1 - ad * 0.7) + 0.62 * S1 + sin(me.bob) * 0.03 * S1 + me.cw * 0.42,
+      rX +
+      0.75 * co +
+      sp.rx.x +
+      rr[3] +
+      sp.sy.x * 0.9 * (1 - ad * 0.7) -
+      0.2 * S1 -
+      0.8 * s0 -
+      0.6 * s1 -
+      hl * 0.7 +
+      cos(me.bob * 2) * lerp(0.006, 0.03, foul) * bw,
+    ry =
+      rY +
+      0.25 * co +
+      sp.ry.x +
+      rr[4] +
+      sp.sx.x * 1.1 * (1 - ad * 0.7) +
+      0.62 * S1 +
+      sin(me.bob) * 0.045 * foul +
+      0.15 * s0 +
+      0.45 * s1 +
+      me.cw * 0.42,
     rz =
       sp.rz.x * lerp(1, 0.45, ad) +
       rr[5] +
       sp.sx.x * 0.7 * (1 - ad * 0.6) +
       (1 - ad) * -0.03 +
       0.12 * S1 +
+      sin(me.bob + 0.6) * 0.05 * foul +
       gt * 0.2 +
+      0.3 * s0 -
+      0.4 * s1 +
       sp.lean.x * 3 +
       me.cw * (0.3 + sin(me.bob) * 0.07);
   g.rotation.set(rx, ry, rz, 'YXZ');
-  // garder l'axe de visée au centre : pivot sur l'épaule
-  if (ad > 0) {
-    g.position.y += -rx * 0.0 * ad;
+  if (!ges && s1) {
+    // la main gauche rejoint l'arme qui monte
+    ges = MONTEE;
+    P = (sU - 0.5) / 0.5;
   }
+  placerMains(dt, w, ges, P, w.scope && ad > 0.86);
+  placerTenus(w, rP ? me.ges : null, P);
   if (me.fT > 0) {
     me.fT -= dt;
     if (me.fT <= 0) w.fl.visible = false;

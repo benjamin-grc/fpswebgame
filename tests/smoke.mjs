@@ -77,6 +77,15 @@ for (let i = 0; i < NA; i++) {
     `arme ${i + 1} ne recharge pas`
   );
 }
+// gestes fluides : entre deux images, ni l'arme ni une main ne saute, quels que soient l'arme et le geste
+const sauts = await ev(`(()=>{const g=__g,m=g.me,o=[];
+ for(let i=0;i<${NA};i++)for(const v of ['vide','entamé','chargeur']){m.wi=i;m.rel=m.sw=g.gun.mc=0;m.am[i].m=v==='vide'?0:g.W[i].mag-1;m.am[i].r=99;for(let k=0;k<100;k++)g.step(1/120);
+  const L=[g.MAIN.D,g.MAIN.G,g.W[i].g],pose=()=>L.map(q=>[q.position.clone(),q.quaternion.clone()]);let a=pose(),d=0,r=0,n=0,fin=0;
+  if(v==='chargeur')g.gun.mc=2.1;else g.press('recharge');
+  while(n++<900&&fin<40){g.step(1/120);if(!m.rel&&g.gun.mc<=0)fin++;const c=pose();c.forEach((q,j)=>{d=Math.max(d,q[0].distanceTo(a[j][0]));r=Math.max(r,q[1].angleTo(a[j][1]))});a=c}
+  if(d>.035||r>.2||fin<40)o.push(g.W[i].name+', '+v+' : '+(d*100).toFixed(1)+' cm, '+(r*57.3).toFixed(0)+'°')}
+ return o})()`);
+assert.deepEqual(sauts, [], 'geste saccadé');
 // signature de chaque arme : montée, dérive, temps de retour, délai de visée
 const sig = [];
 for (let i = 0; i < NA; i++) {
