@@ -28,7 +28,7 @@ const js = transformSync(
 ).code;
 
 // adresse du site : les messageries veulent une adresse complète pour afficher l'image du lien (outils/partage.mjs la refait)
-const SITE = 'https://ligne-de-rupture.garcia31benjamin03.workers.dev/';
+const SITE = 'https://tetrazz.com/';
 const {version} = JSON.parse(texte('package.json'));
 const html = texte('src/page.html')
   .replace('NUMERO', version)
@@ -84,6 +84,7 @@ writeFileSync(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>if (location.hostname.startsWith('www.')) location.replace(location.href.replace('//www.', '//'));</script>
 ${tete}<meta name="description" content="${phrase}">
 <meta property="og:title" content="Tetrazz">
 <meta property="og:description" content="${phrase}">

@@ -22,6 +22,8 @@ Ouvrir ensuite `dist/index.html` dans un navigateur.
 Le site est servi par Cloudflare Workers : `wrangler.jsonc` dit quoi assembler, quel dossier envoyer (`dist/`) et quel serveur lancer (`serveur/index.js`, pour les parties entre amis).
 Cloudflare peut surveiller la branche `main` sur GitHub : tout ce qui y arrive est alors mis en ligne tout seul. Sinon, `npx wrangler deploy` le fait à la main.
 On travaille donc sur une autre branche, et on ne fusionne dans `main` que ce qu'on veut montrer. `dist/contenu.html` n'est pas mis en ligne.
+Le domaine est branché au site `ligne-de-rupture` par une seule commande, à ne lancer qu'une fois : `npx wrangler deploy --domain tetrazz.com --domain www.tetrazz.com`. Les mises en ligne suivantes n'y touchent plus. `www` renvoie vers l'adresse courte.
+La réserve et les réglages d'un joueur tiennent à l'adresse qu'il ouvre : l'ancienne adresse marche toujours, mais on n'y retrouve pas les mêmes, sauf en recopiant le code de sa réserve.
 L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `node outils/partage.mjs` la refait. Si l'adresse du site change, la corriger dans `build.mjs` (`SITE`).
 
 ## Parties entre amis
