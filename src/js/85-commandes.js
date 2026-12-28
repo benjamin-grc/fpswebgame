@@ -4,7 +4,13 @@ if (isT) {
   document.body.classList.add('tch');
   $('touches').hidden = true;
 }
-let soft = false;
+let soft = false,
+  rendue = 0; // quand la souris a été rendue exprès, pour le sac : ce n'est pas une pause
+function rendre() {
+  if (!document.pointerLockElement) return;
+  rendue = performance.now();
+  document.exitPointerLock();
+}
 function lock() {
   if (isT) return;
   document.body.style.cursor = 'none';
@@ -59,14 +65,23 @@ document.addEventListener('fullscreenchange', () => {
   if (passage()) setTimeout(reprendreSouris, 150);
 });
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === cv) soft = false;
-  else {
+  // le navigateur prévient avec un temps de retard, et parfois deux fois : on laisse un délai
+  const depuis = performance.now() - rendue,
+    voulu = rendue && depuis < 2000;
+  if (document.pointerLockElement === cv) {
+    soft = false;
+    if (depuis > 300) rendue = 0;
+    // reprise trop tard : le sac est déjà rouvert
+    if (sacO) rendre();
+  } else {
     if (state === 'play' && !sacO && passage()) {
       setTimeout(reprendreSouris, 150);
       return;
     }
     document.body.style.cursor = '';
-    if (!soft && !sacO) pause();
+    if (!soft && !sacO && !voulu) pause();
+    // sac refermé avant que la souris ne soit vraiment rendue : on la reprend
+    if (voulu && !sacO && state === 'play' && !pad.on) lock();
   }
 });
 document.addEventListener('pointerlockerror', () => {

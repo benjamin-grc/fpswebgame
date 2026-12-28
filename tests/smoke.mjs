@@ -181,16 +181,17 @@ await snap('05-equipe');
 assert.ok(await ev('__g.me.hp>=60||__g.me.lastHit<3'), 'soin sans effet');
 // accessoires : au butin tout est nu, on ramasse, on monte, on range, on jette
 {
-  await go('loot');
-  await run(2, 'for(const b of g.bots)b.off=1');
+  // tout de suite : on peut naître à côté d'un objet, qui se ramasse au premier pas
+  const sac0 = await ev(`(()=>{const g=__g;g.soft=true;g.go('loot');g.soft=true;for(const b of g.bots)b.off=1;return g.me.sac.length})()`);
+  await run(2);
   const nu = await ev(
-    `(()=>{const g=__g,m=g.me;return{att:m.att.every(a=>!Object.keys(a).length),vis:g.W.every(w=>w.melee||!w.scope&&w.g.fer.visible),sac:m.sac.length,x:g.items.filter(i=>i.k==='x').length,eq:g.items.filter(i=>i.k==='w'&&Object.keys(i.att).length).length}})()`
+    `(()=>{const g=__g,m=g.me;return{att:m.att.every(a=>!Object.keys(a).length),vis:g.W.every(w=>w.melee||!w.scope&&w.g.fer.visible),x:g.items.filter(i=>i.k==='x').length,eq:g.items.filter(i=>i.k==='w'&&Object.keys(i.att).length).length}})()`
   );
   console.log('butin', JSON.stringify(nu));
-  assert.ok(nu.att && nu.vis && nu.sac === 0 && nu.x > 25 && nu.eq > 2, 'armes pas nues');
+  assert.ok(nu.att && nu.vis && sac0 === 0 && nu.x > 25 && nu.eq > 2, 'armes pas nues');
   await run(
     40,
-    `const m=g.me;for(const i of [...g.items]){i.x+=400}m.p.set(0,0,30);m.inv=[0,-1];m.wi=0;m.am[0]={m:30,r:60};window.pose_=(id,o)=>g.addX(id,m.p.x-Math.sin(m.yaw)*.9,m.p.z-Math.cos(m.yaw)*.9,o)`
+    `const m=g.me;for(const i of [...g.items]){i.x+=400}m.p.set(0,0,30);m.sac=[];m.inv=[0,-1];m.wi=0;m.am[0]={m:30,r:60};window.pose_=(id,o)=>g.addX(id,m.p.x-Math.sin(m.yaw)*.9,m.p.z-Math.cos(m.yaw)*.9,o)`
   );
   for (const id of ['x3', 'vert', 'lrouge', 'x6', 'sil', 'grand', 'bipied']) {
     await run(3, `pose_('${id}',{y:g.me.p.y})`);
@@ -247,6 +248,21 @@ assert.ok(await ev('__g.me.hp>=60||__g.me.lastHit<3'), 'soin sans effet');
   await run(40, "const m=g.me,i=g.items.find(i=>i.k==='w'&&i.att.vis==='x6');m.yaw=Math.atan2(-(i.x-m.p.x),-(i.z-m.p.z))");
   await run(60, "g.press('agit')");
   assert.equal(await ev('__g.me.att[0].vis+__g.me.wi+__g.me.am[0].m'), 'x6030', 'arme reprise sans ses accessoires');
+}
+// sac ouvert et refermé coup sur coup : la souris rendue pour le sac ne met pas la partie en pause
+{
+  await ev("__g.go('loot')");
+  for (let i = 0; i < 40 && !(await ev('!!document.pointerLockElement')); i++) {
+    await pg.mouse.click(300, 200);
+    await pg.waitForTimeout(150);
+  }
+  const prise = await ev('!!document.pointerLockElement');
+  await ev(
+    `(()=>{const t=()=>{for(const y of ['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(y,{code:'Tab',key:'Tab',bubbles:true}))};t();t()})()`
+  );
+  await pg.waitForTimeout(600);
+  console.log('sac coup sur coup : souris prise', prise, await ev('__g.state'));
+  assert.equal(await ev('__g.sacO+__g.state'), 'falseplay', 'fausse pause en refermant le sac');
 }
 // effets : laser au jugé, poignée contre le recul, visée rapide, silencieux
 {

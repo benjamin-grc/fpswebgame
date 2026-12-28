@@ -500,7 +500,7 @@ function ouvrir() {
   toutLacher();
   inp.jx = inp.jy = 0;
   document.body.style.cursor = '';
-  if (document.pointerLockElement) document.exitPointerLock();
+  rendre();
   $('sacoche').hidden = false;
   $('touch').hidden = true;
   dessiner();
