@@ -228,25 +228,12 @@ const dessin_ = (cle, l, h, d) =>
   (dessins[cle] ||=
     'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${l} ${h}">${d}</svg>`));
 // une étoile à cinq branches, de rayon r
-const etoile = (x, y, r) =>
-  `M${Array.from({length: 10}, (_, k) => {
-    const q = k % 2 ? r * 0.42 : r,
-      a = (k * PI) / 5 - PI / 2;
-    return `${(x + q * cos(a)).toFixed(1)} ${(y + q * sin(a)).toFixed(1)}`;
-  }).join('L')}z`;
-const imgJeton = () =>
-  dessin_(
-    'jeton',
-    24,
-    24,
-    `<circle cx="12" cy="12" r="11" fill="#e2b04f"/><circle cx="12" cy="12" r="8.6" fill="none" stroke="#b27f2b" stroke-width="1.3"/><path d="${etoile(12, 12.3, 5.4)}" fill="#8f601c"/>`
-  );
 // ruban à la couleur du métier, disque d'or et motif ; pas encore trouvée : une ombre
 const imgMedaille = (i, eue) => {
   const m = MEDAILLES[i],
     [ru, li, bord, or, enc] = eue
-      ? [m.c, '#f4ead2', '#a87527', '#e2b04f', '#6b4413']
-      : ['#3b424c', '#464e59', '#2a3038', '#3b424c', '#262b32'];
+      ? [m.c, '#f1ead9', '#8a6a34', '#c9a45a', '#1e2636']
+      : ['#cbbfa2', '#d6cbb1', '#c0b495', '#d0c5a9', '#a59a7e'];
   return dessin_(
     `m${i}${+!!eue}`,
     64,

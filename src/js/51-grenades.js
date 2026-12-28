@@ -322,7 +322,7 @@ function faireRoue() {
   roue.el = SORTES.map((id, i) => {
     const d = el('div', 'rq'),
       im = el('img');
-    im.src = icone(id);
+    im.src = icone(id, 1);
     im.alt = '';
     d.append(im, el('span', '', GREN[id].r), el('b'));
     d.style.left = 50 + 35 * cos(ANG[i] * deg) + '%';

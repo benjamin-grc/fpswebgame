@@ -22,6 +22,7 @@ pg.setDefaultTimeout(180000); // les machines de GitHub n'ont pas de carte graph
 const servir = r => {
   const u = r.request().url();
   if (u.startsWith('http://jeu.test/lib/')) return r.fulfill({body: rd('dist' + new URL(u).pathname), contentType: 'text/javascript'});
+  if (u.startsWith('http://jeu.test/img/')) return r.fulfill({body: readFileSync(new URL('dist' + new URL(u).pathname, root))});
   if (u === 'http://jeu.test/') return r.fulfill({body: html, contentType: 'text/html'});
   return r.abort();
 };

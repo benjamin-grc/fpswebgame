@@ -1,6 +1,6 @@
-# Ligne de rupture
+# Tetrazz
 
-FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
+FPS 3D jouable dans le navigateur, avec three.js. (Ancien nom : « Ligne de rupture ». Il reste dans l'adresse du site et dans `wrangler.jsonc` : le changer créerait un autre site, avec des réserves vides.) Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
 
 ## Modes
 - **Dernier debout** (principal) : au village, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des maisons étage par étage, zone qui se referme, 14 bots en chacun pour soi.
@@ -36,7 +36,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 - `src/js/79-butin-commun.js`, le butin partagé : le serveur tire un nombre au hasard, et chaque jeu sème le même village à partir de lui ; on n'échange ensuite que ce qui change. Pour ramasser, on demande au serveur, qui sert le premier. On part avec un pistolet et une trousse (`kitDeBase`), et celui qui tombe ou s'en va laisse sur place tout ce qu'il portait (`viderPoches`). Le serveur tient aussi l'armure et les soins ; la vie ne revient pas toute seule.
 - `src/js/795-extraction.js`, l'extraction : la réserve, l'écran de préparation (l'inventaire, ouvert hors du village : variable `prep`) et les cinq sorties (`SORTIES`). Deux sont ouvertes à la fois, et changent toutes les quatre minutes ; il faut y tenir dix secondes, et la cloche prévient tout le monde. Le butin ramassé revient au bout de quatre minutes si personne n'est à côté, et le village est remis à neuf quand il est vide (`OUVERTES`, `REPOUSSE`, en tête de `serveur/index.js`).
 - La réserve d'un joueur est gardée par le serveur (classe `Reserve`, une par joueur, adresse `/reserve/CODE`). Pas de compte : un code de seize lettres, tiré au hasard et retenu par le navigateur, en est la clé ; on peut le recopier sur un autre ordinateur. Ce qu'on emporte en sort au moment d'entrer, ce qu'on rapporte y retourne. Chaque demande porte un numéro : répétée, elle ne compte qu'une fois. Un dépôt qui n'a pas pu se faire attend dans le navigateur. Un second site (`ligne-de-rupture-essai`) a ses propres réserves.
-- La carrière est gardée avec la réserve : jetons, expérience, médailles, avancée des missions. `src/js/715-valeurs.js` contient tous les nombres (niveaux, prix, niveau où le marchand vend chaque objet, lieux des médailles, missions) ; `src/js/797-carriere.js` fait le bilan d'une expédition et dessine les pages. Les jetons et les médailles se trouvent au village (`tresors`, dans `72-butin.js`) et ne comptent qu'une fois ressortis. Les autres modes rapportent aussi un peu d'expérience.
+- La carrière est gardée avec la réserve : jetons, expérience, médailles, avancée des missions. `src/js/715-valeurs.js` contient tous les nombres (niveaux, prix, niveau où le marchand vend chaque objet, lieux des médailles, missions) ; `src/js/797-carriere.js` fait le bilan d'une expédition et dessine les pages. Chez le marchand, un clic choisit et le bouton paie ; à la manette, Croix paie directement. Les jetons et les médailles se trouvent au village (`tresors`, dans `72-butin.js`) et ne comptent qu'une fois ressortis. Les autres modes rapportent aussi un peu d'expérience.
 - Comme les tirs, le contenu du sac et les gains sont annoncés par le jeu de chacun : le serveur ne vérifie pas qu'un objet rapporté vient bien du village. C'est assez entre amis, pas pour des inconnus.
 - Hors extraction, le premier à quinze kills gagne (`VICTOIRE`, en tête de `serveur/index.js`) ; dix secondes plus tard, le serveur remet tout à zéro et relance une partie.
 - La liste des messages est en tête de la classe `Salle`. Deux versions différentes du jeu ne se mélangent pas dans une salle : changer le numéro de version dans `package.json` à chaque mise en ligne.
@@ -45,7 +45,8 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 ## Organisation
 | Fichier | Contenu |
 |---|---|
-| `src/page.html`, `src/style.css` | **interface** : menu, affichage en jeu, sac, commandes tactiles. Du texte posé sur l'image, presque pas de cadres ; cinq tailles de lettres et un seul bleu, en tête de `style.css`. Dans le menu, chaque `details` ouvre son volet à côté |
+| `src/page.html`, `src/style.css` | **interface**, deux mondes. En jeu : du texte clair posé sur l'image, presque pas de cadres. Dans les menus : une affiche, à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) ; deux aplats, encre et papier, des formes découpées (`--f1` à `--f4`) et un seul rouge, pour l'action principale. Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
+| `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent. Le site les sert à part (`dist/img/`), la page partagée les contient |
 | `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
@@ -60,7 +61,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/14-matieres.js`, `15-rendu.js`, `16-image.js`, `17-encre.js` | **image** : matières usées, ciel, lumière en aplats, trait d'encre, ombres de contact, brume et rais de lumière |
 | `src/js/26-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde |
 | `src/js/466-arbres.js`, `64-corps.js` | feuillages du village ; tenue et chapeau des soldats, cousus en un seul maillage |
-| `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes et soldats qui posent dans le menu |
+| `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes, tirées dans les encres des menus (`ENCRES`) ; derrière l'affiche, quelques secondes de rendu qui préparent la carte graphique |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
 | `src/js/435-pieces.js` | **atelier des armes** : `Forge` découpe des pièces de profil, en millimètres, aux arêtes cassées |
 | `src/js/44-arsenal.js`, `445-arsenal2.js` | modèles des dix-sept armes |
@@ -68,7 +69,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/452-mains.js`, `755-gestes.js` | **mains** articulées et leurs prises ; **animations** : `PARTITIONS` (rechargement), `VERROU`, `VERIF`, grenade, soin ; `LIEUX` : où vont les mains ; en bas, une ligne de repères par arme |
 | `src/js/12-audio-tir.js`, `47-tir-realiste.js` | **tir réaliste** : son des coups (tableau `SHOTS`), recul et inertie (tableau `RL`), **difficulté du tir** (table `TIR`, la même pour tout le monde : c'est le niveau « exigeant » ; `paral` règle la parallaxe en visée) |
 | `src/js/455-accessoires.js`, `53-laser.js` | **accessoires** : viseurs, poignées, lasers, canon, chargeurs (tableau `PIECES` : effets ; `MONT` : ce qui va sur quelle arme et où) ; point et faisceau du laser |
-| `src/js/74-inventaire.js` | **inventaire** : sac en grille, armes et leurs emplacements, objets à terre, glisser-déposer, manette |
+| `src/js/74-inventaire.js` | **inventaire** : sac en grille, armes et leurs emplacements, objets à terre, glisser-déposer, manette ; `jauges` : dégâts, recul, chargeur |
 | `src/js/48-pencher.js` | inclinaison automatique en visant près d'un bord |
 | `src/js/52-allonge.js` | s'allonger, ramper, plonger ; place au-dessus de la tête ; discrétion face aux ennemis |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |

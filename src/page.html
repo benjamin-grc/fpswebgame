@@ -1,5 +1,5 @@
-<title>Ligne de rupture</title>
-<meta name="claude:search" content="Jeu de tir à la première personne en 3D jouable dans le navigateur. Mode principal de type battle royale contre des bots : on arrive sans arme, on fouille les bâtiments, la zone se referme. Les accessoires d'arme se ramassent et se montent dans un inventaire en grille. Aussi : stand de tir. Style cartoon au trait d'encre et aux couleurs sourdes, village de campagne, soldats en tenue de terrain.">
+<title>Tetrazz</title>
+<meta name="claude:search" content="Jeu de tir à la première personne en 3D jouable dans le navigateur. Mode principal de type battle royale contre des bots : on arrive sans arme, on fouille les bâtiments, la zone se referme. Les accessoires d'arme se ramassent et se montent dans un inventaire en grille. Aussi : stand de tir. Style cartoon au trait d'encre et aux couleurs sourdes, village de campagne, soldats en tenue de terrain. Menus en affiche : titre découpé aux ciseaux, champ de blé qui bouge au vent.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <!-- STYLE -->
 <canvas id="gl"></canvas>
@@ -20,19 +20,24 @@
   <div id="dead" hidden><b>Vous êtes à terre</b><span id="dtx"></span></div>
 </div>
 <div id="sacoche" role="dialog" aria-label="Inventaire" hidden>
-  <div class="pan" id="sProfil" hidden></div>
-  <div class="pan" id="sArmes"></div>
-  <div class="pan" id="sSac"><h2>Sac</h2><div id="sGrille"></div><div id="fiche" role="status"></div>
-    <details id="sAilleurs"><summary>Ma réserve sur un autre ordinateur</summary>
+  <div id="sMoi">
+    <div id="sTete"><div id="sProfil" hidden></div><button type="button" id="sFermer">Retour</button></div>
+    <div id="sArmes"></div>
+    <div id="sGrille"></div>
+    <div id="sPrep" hidden><button type="button" class="dec go" id="sEntrer">Entrer dans le village</button></div>
+  </div>
+  <div id="sPage">
+    <div id="sHaut"><h1 id="sTitre"></h1><div id="sOng"></div></div>
+    <div id="sDit"><p id="sBilan" role="status"></p>
+      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p></div>
+    <div id="sSol"></div>
+    <div id="sOutils"><details id="sAilleurs"><summary>Ma réserve sur un autre ordinateur</summary>
       <p>Pas de compte : ce code est la clé de votre réserve. Gardez-le pour vous.</p>
       <p><b id="sCode"></b> <button type="button" class="pt" id="sCopier">Copier</button></p>
       <p><label>Autre code <input type="text" id="sAutre" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> <button type="button" class="pt" id="sOuvrir">Ouvrir</button></p>
-    </details></div>
-  <div class="pan" id="sSol"></div>
-  <div id="sPied"><button type="button" id="sFermer">Refermer le sac</button>
-    <div id="sPrep" hidden><div><p id="sBilan" role="status"></p>
-      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p></div>
-      <div class="bt"><button type="button" id="sRanger">Tout ranger</button><button type="button" class="go" id="sEntrer">Entrer dans le village</button></div></div></div>
+    </details><button type="button" id="sRanger" hidden>Tout remettre dans la réserve</button></div>
+    <div id="sBas"><div id="fiche" role="status"></div><button type="button" class="dec go" id="sTraiter" hidden>Acheter</button></div>
+  </div>
 </div>
 <div id="fps" hidden></div>
 <div id="touch" hidden>
@@ -48,16 +53,16 @@
   <button data-k="soin" class="lo" style="right:174px;bottom:226px">Soin</button>
   <button data-k="sac" style="left:128px;top:99px">Sac</button>
 </div>
-<div id="menu"><div class="in">
-  <h1 id="ttl">Ligne de rupture</h1>
-  <p id="sub"></p>
-  <div id="mProfil" hidden></div>
+<div id="menu" class="accueil">
+  <div id="toile" aria-hidden="true"><i class="vil"></i><i class="grain"></i><i class="fo f1"></i><i class="b b1"></i><i class="b b1 z"></i><i class="sld"></i><i class="fo f2"></i><i class="b b2"></i><i class="b b2 z"></i><i class="fo f3"></i><i class="b b3"></i><i class="b b3 z"></i><i class="fo f4"></i></div>
+  <svg id="logo" viewBox="0 -3 546 107" aria-hidden="true"><path fill-rule="evenodd" d="M0.0 7.0 L73.0 0.0 L75.0 27.0 L51.0 28.0 L55.0 100.0 L25.0 99.0 L26.0 30.0 L3.0 33.0ZM85.0 1.0 L143.0 3.0 L140.0 26.0 L113.0 27.0 L114.0 39.0 L136.0 36.0 L135.0 60.0 L114.0 61.0 L115.0 75.0 L145.0 71.0 L147.0 97.0 L81.0 101.0ZM153.0 -3.0 L222.0 4.0 L221.0 31.0 L200.0 29.0 L198.0 99.0 L169.0 102.0 L173.0 28.0 L151.0 25.0ZM230.0 2.0 L273.0 -2.0 L296.0 17.0 L294.0 42.0 L279.0 55.0 L304.0 96.0 L271.0 101.0 L257.0 67.0 L257.0 98.0 L227.0 100.0ZM256.0 22.0 L269.0 22.0 L270.0 35.0 L256.0 38.0ZM335.0 1.0 L363.0 -3.0 L393.0 99.0 L363.0 101.0 L358.0 81.0 L340.0 82.0 L335.0 99.0 L305.0 97.0ZM348.0 31.0 L354.0 58.0 L343.0 59.0ZM399.0 3.0 L465.0 -2.0 L467.0 22.0 L432.0 72.0 L466.0 69.0 L464.0 98.0 L396.0 101.0 L394.0 77.0 L428.0 28.0 L397.0 31.0ZM472.0 -2.0 L538.0 3.0 L538.0 29.0 L506.0 74.0 L545.0 71.0 L548.0 99.0 L475.0 100.0 L471.0 73.0 L502.0 27.0 L475.0 26.0Z"/></svg>
+  <div class="tt"><h1 id="ttl">Tetrazz</h1><p id="sub"></p></div>
   <div class="modes">
-    <button type="button" class="go" id="res" hidden>Reprendre</button>
+    <div><button type="button" class="go" id="res" hidden>Reprendre</button></div>
     <div><button type="button" class="go" id="extra" hidden>Extraction</button><p>Fouillez le village et ressortez vivant : ce que vous ramenez est à vous.</p></div>
-    <div><button class="go" id="play" disabled>Chargement…</button><p>La zone se referme. Survivez aux quatorze autres.</p></div>
-    <details id="amis"><summary>Entre amis<small>Jusqu'à six joueurs, avec un simple lien.</small></summary>
-      <div class="volet"><h2>Entre amis</h2>
+    <div><button type="button" class="go" id="play" disabled>Chargement…</button><p>La zone se referme. Survivez aux quatorze autres.</p></div>
+    <details id="amis"><summary><b>Entre amis</b><span>Jusqu’à six joueurs, avec un simple lien.</span></summary>
+      <div class="volet"><div class="vt"><h2>Entre amis</h2><button type="button" data-ferme>Retour</button></div>
         <div id="aIci">
           <div id="aHors">
             <p id="aPhrase">Créez une partie et envoyez le lien, ou entrez le code d'un ami. Six joueurs au plus.</p>
@@ -80,18 +85,12 @@
       </div></details>
     <div><button type="button" id="range">Stand de tir</button><p>Toutes les armes, sans risque.</p></div>
   </div>
-  <div class="liens">
-    <details id="touches"><summary>Touches</summary>
-      <div class="volet"><h2>Touches</h2>
-        <p id="tDit" role="status"></p>
-        <div class="bind" id="tClavier"></div>
-        <p>Échap met toujours en pause. Les flèches servent aussi à se déplacer.</p>
-        <h2 id="tMan" hidden>Manette</h2>
-        <div class="bind" id="tManette" hidden></div>
-        <button id="tOrigine" type="button">Rétablir les touches d'origine</button>
-      </div></details>
-    <details><summary>Réglages</summary>
-      <div class="volet"><h2>Réglages</h2>
+  <div class="hm">
+    <div id="mProfil" hidden></div>
+    <div class="liens">
+      <details id="regl"><summary>Réglages</summary>
+      <div class="volet"><div class="vt"><h2>Réglages</h2><button type="button" data-ferme>Retour</button></div>
+        <div class="ong"><button type="button" data-volet="regl" class="on">Image et souris</button><button type="button" data-volet="touches">Touches</button><button type="button" data-volet="son">Son</button></div>
         <div class="set">
           <label>Sensibilité de la souris<input type="range" id="sSens" min="0.2" max="3" step="0.05"><output></output></label>
           <label>Sensibilité de la manette<input type="range" id="sPad" min="0.3" max="2.5" step="0.05"><output></output></label>
@@ -99,23 +98,36 @@
           <label>Qualité de l'image<input type="range" id="sQ" min="0" max="2" step="1"><output></output></label>
         </div>
         <div class="ck"><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label><label><input type="checkbox" id="sFps">Afficher les images par seconde : à l'écran, et possibles sans sa limite</label></div>
+        <div id="pads" hidden>
+          <h3>Manette</h3>
+          <p id="padn"></p>
+          <div class="ck"><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>
+        </div>
+        <p id="ver">Version NUMERO</p>
       </div></details>
-    <details><summary>Son</summary>
-      <div class="volet"><h2>Son</h2>
+      <details id="touches"><summary>Touches</summary>
+      <div class="volet"><div class="vt"><h2>Réglages</h2><button type="button" data-ferme>Retour</button></div>
+        <div class="ong"><button type="button" data-volet="regl">Image et souris</button><button type="button" data-volet="touches" class="on">Touches</button><button type="button" data-volet="son">Son</button></div>
+        <p id="tDit" role="status"></p>
+        <div class="bind" id="tClavier"></div>
+        <p>Échap met toujours en pause. Les flèches servent aussi à se déplacer.</p>
+        <h3 id="tMan" hidden>Manette</h3>
+        <div class="bind" id="tManette" hidden></div>
+        <button id="tOrigine" type="button">Rétablir les touches d'origine</button>
+      </div></details>
+      <details id="son"><summary>Son</summary>
+      <div class="volet"><div class="vt"><h2>Réglages</h2><button type="button" data-ferme>Retour</button></div>
+        <div class="ong"><button type="button" data-volet="regl">Image et souris</button><button type="button" data-volet="touches">Touches</button><button type="button" data-volet="son" class="on">Son</button></div>
         <div class="set"><label>Volume<input type="range" id="sVol" min="0" max="1" step="0.05"><output></output></label></div>
         <div class="ck seg" id="outs"><label><input type="radio" name="out" value="0"><b>Automatique</b></label><label><input type="radio" name="out" value="1"><b>Casque 3D</b></label><label><input type="radio" name="out" value="2"><b>Stéréo</b></label><label><input type="radio" name="out" value="3"><b>Surround 5.1</b></label></div>
         <div class="bt"><button id="essai" type="button">Tester les enceintes</button></div>
         <p id="outi" role="status">Le test dit aussi ce que votre sortie accepte.</p>
       </div></details>
-    <button id="ecran" type="button">Plein écran</button>
+      <button id="ecran" type="button">Plein écran</button>
+    </div>
   </div>
   <p id="ecranDit" role="status" hidden></p>
-  <div id="pads" hidden>
-    <p id="padn"></p>
-    <div class="ck"><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>
-  </div>
-  <p id="ver">Version NUMERO</p>
-</div></div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>

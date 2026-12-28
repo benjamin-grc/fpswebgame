@@ -237,37 +237,71 @@ function pads(dt) {
     poser(2);
   }
 }
-/* menu à la manette : croix ou stick pour se déplacer, Croix pour valider */
+/* menus à la manette : la croix ou le stick va vers le bouton le plus proche dans la direction voulue ; Croix pour valider */
+function aller(l, a, dx, dy) {
+  const r = a.getBoundingClientRect(),
+    ax = r.left + r.width / 2,
+    ay = r.top + r.height / 2,
+    // l'écart sur le côté : rien tant qu'on est en face
+    hors = (v, m, n) => max(0, m - v, v - n);
+  let b = null,
+    bd = 1e9;
+  for (const e of l) {
+    if (e === a) continue;
+    const q = e.getBoundingClientRect(),
+      u = q.left + q.width / 2,
+      v = q.top + q.height / 2,
+      p = (u - ax) * dx + (v - ay) * dy,
+      o = dx ? hors(ay, q.top, q.bottom) : hors(ax, q.left, q.right),
+      d = p + o * 2.2 + abs(dx ? v - ay : u - ax) * 0.2;
+    if (p >= 6 && o < p * 5 && d < bd) {
+      bd = d;
+      b = e;
+    }
+  }
+  if (!b) return;
+  b.focus({focusVisible: true});
+  b.scrollIntoView({block: 'nearest'});
+}
+// vrai quand il faut avancer d'un cran : tout de suite, puis en répétant si l'on tient la direction
+function cran(dt, dx, dy, vite) {
+  const tenu = pad.held;
+  pad.held = dx || dy;
+  if (!dx && !dy) pad.rep = 0;
+  else if ((pad.rep -= dt) <= 0) {
+    pad.rep = tenu ? vite : 0.3;
+    return true;
+  }
+  return false;
+}
 function menuPad(dt, hit, now, x, y) {
-  const l = [...document.querySelectorAll('#menu button,#menu input,#menu summary')].filter(
-    e => !e.disabled && (e.checkVisibility ? e.checkVisibility() : e.offsetParent)
-  );
-  if (!l.length) return;
-  let i = l.indexOf(document.activeElement);
+  const v = voletOuvert(),
+    l = [...(v ? v.querySelector('.volet') : $('menu')).querySelectorAll('button,input,summary')].filter(
+      e => !e.disabled && (e.checkVisibility ? e.checkVisibility() : e.offsetParent)
+    );
+  if (v && hit('o')) {
+    fermerVolet();
+    return;
+  }
   if ((hit('opt') || hit(bouton.pause)) && state === 'pause') {
     $('res').click();
     return;
   }
-  if (i < 0) {
-    i = 0;
-    l[0].focus({focusVisible: true});
+  if (!l.length) return;
+  let e = document.activeElement;
+  if (!l.includes(e)) {
+    e = l.find(b => b.classList.contains(v ? 'on' : 'go')) || l[0];
+    e.focus({focusVisible: true});
   }
-  const e = l[i];
   const dx = now[PB.rt] || x > 0.6 ? 1 : now[PB.lf] || x < -0.6 ? -1 : 0,
-    dy = now[PB.dn] || y > 0.6 ? 1 : now[PB.up] || y < -0.6 ? -1 : 0;
-  if (!dx && !dy) pad.rep = 0;
-  else if ((pad.rep -= dt) <= 0) {
-    pad.rep = pad.rep < -0.5 || !pad.held ? 0.32 : 0.09;
-    if (dx && e.type === 'range') {
+    dy = now[PB.dn] || y > 0.6 ? 1 : now[PB.up] || y < -0.6 ? -1 : 0,
+    curseur = e.type === 'range' && dx;
+  if (cran(dt, dx, dy, curseur ? 0.06 : 0.14)) {
+    if (curseur) {
       dx > 0 ? e.stepUp() : e.stepDown();
       e.dispatchEvent(new Event('input'));
-    } else {
-      const n = l[clamp(i + (dy || dx), 0, l.length - 1)];
-      n.focus({focusVisible: true});
-      n.scrollIntoView({block: 'nearest'});
-    }
+    } else aller(l, e, dy ? 0 : dx, dy);
   }
-  pad.held = dx || dy;
   if (hit('x')) e.click();
 }
 // le clavier et la souris reprennent la main dès qu'on s'en sert

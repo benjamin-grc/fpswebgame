@@ -92,7 +92,7 @@ function carriere(x) {
   rangerAuCoffre([], {x, j: primes(x).reduce((s, n) => s + primeDe(n), 0)});
 }
 const direNiveau = () => coffre.lu && envoyer(['z', niveauDe(coffre.x)]);
-/* le bandeau du haut : grade, niveau, barre d'expérience, jetons, médailles */
+/* le bandeau : jetons, niveau, grade, barre d'expérience */
 const img_ = (src, c) => {
   const i = el('img', c);
   i.src = src;
@@ -100,31 +100,26 @@ const img_ = (src, c) => {
   i.draggable = false;
   return i;
 };
-const somme = n => {
-  const s = el('span', 'jt', String(n));
-  s.prepend(img_(imgJeton()));
-  return s;
-};
 function bandeau(b, x) {
   const n = niveauDe(x),
     a = xpPour(n),
     z = xpPour(min(NIVEAU_MAX, n + 1)),
     k = n >= NIVEAU_MAX ? 1 : (x - a) / (z - a);
   if (!b.firstChild) {
-    const g = el('div', 'pg');
-    g.append(el('b', 'pn'), el('span', 'pr'));
-    const c = el('div', 'px');
-    c.append(el('i'), el('span'));
-    const m = el('span', 'jt pm');
-    b.append(g, c, somme(0), m);
+    const j = el('div', 'pj'),
+      g = el('div', 'pg'),
+      c = el('div', 'px');
+    j.append(el('b'), el('span'));
+    g.append(el('span'), el('span', 'pr'));
+    c.append(el('i'));
+    b.append(j, g, c);
   }
-  const [g, c, j, m] = b.children;
-  g.children[0].textContent = `Niveau ${n}`;
-  g.children[1].textContent = gradeDe(n);
+  const [j, g, c] = b.children;
+  j.children[0].textContent = coffre.j;
+  j.children[1].textContent = coffre.j > 1 ? 'jetons' : 'jeton';
+  g.children[0].textContent = `Niveau ${n}, ${gradeDe(n)}`;
+  g.children[1].textContent = n >= NIVEAU_MAX ? 'Niveau maximum' : `${x - a} / ${z - a} XP`;
   c.children[0].style.width = k * 100 + '%';
-  c.children[1].textContent = n >= NIVEAU_MAX ? 'Niveau maximum' : `${x - a} / ${z - a} XP`;
-  j.lastChild.textContent = coffre.j;
-  m.replaceChildren(img_(imgMedaille(6, 1)), `${coffre.md.length} / ${MEDAILLES.length}`);
 }
 let niv_ = 0,
   xpVue = 0; // l'expérience que montre la barre : elle rattrape la vraie
@@ -132,8 +127,9 @@ function majProfil() {
   if (!coffre.lu) return;
   $('mProfil').hidden = false;
   if (!(prep && onglet === 'bilan')) xpVue = coffre.x;
-  for (const id of ['sProfil', 'mProfil']) bandeau($(id), xpVue);
+  bandeau($('sProfil'), xpVue);
   const n = niveauDe(coffre.x);
+  $('mProfil').textContent = `Niveau ${n}, ${nb(coffre.j, 'jeton')}`;
   if (n !== niv_) {
     niv_ = n;
     direNiveau();
@@ -165,10 +161,11 @@ function monterBarre() {
 const TITRES = {bilan: 'Bilan', reserve: 'Réserve', marche: 'Marchand', missions: 'Missions', medailles: 'Médailles'},
   DITS = {
     bilan: 'Ce que votre expédition a rapporté.',
-    marche: 'Cliquez pour acheter ou vendre. Plus votre niveau monte, plus le marchand a de choix.',
     missions: 'Trois missions à la fois. La suivante arrive quand vous touchez la récompense.',
     medailles: 'Chaque médaille ne se trouve qu’en un lieu du village, et pas à chaque fois. Il faut la ressortir vivant.'
   };
+// en revenant du village, la page porte la nouvelle en grand
+const titre_ = () => (onglet === 'bilan' ? (retour.vivant ? 'Sorti vivant' : 'Tombé') : TITRES[onglet]);
 function onglets() {
   const d = el('div', 'ong');
   d.setAttribute('role', 'tablist');
@@ -185,7 +182,13 @@ function onglets() {
   }
   return d;
 }
-let sens = 'achat';
+let sens = 'achat',
+  choisi = ''; // l'article choisi à l'étal
+const etale = () => [...document.querySelectorAll('#sSol .obj')].find(b => b.dataset.c === choisi);
+const nomDe = it => {
+  const id = it.k === 'x' ? it.id : PARK[it.k];
+  return it.k === 'w' ? W[it.i].name : id ? inf(id).n : NOMS[it.k](it).replace('\n', ' ');
+};
 // ce que le marchand propose : les plus faciles d'accès d'abord
 function etal() {
   const mes = new Set([...coffre.l, ...me.inv.filter(i => i >= 0).map(i => ({k: 'w', i}))].filter(it => it.k === 'w').map(it => it.i)),
@@ -197,23 +200,35 @@ function etal() {
     ['Accessoires', tri(Object.keys(PIECES).map(id => ({k: 'x', id, rar: PIECES[id].r})))]
   ];
 }
+const dessinEtal = k =>
+  ({
+    a: trait_(
+      34,
+      30,
+      '<g fill="#1e2636"><path d="M4 28V13c0-4 1.8-7 3.5-9C9.2 6 11 9 11 13v15zM14 28V13c0-4 1.8-7 3.5-9C19.2 6 21 9 21 13v15zM24 28V13c0-4 1.8-7 3.5-9C29.2 6 31 9 31 13v15z"/></g><path d="M4 23h7M14 23h7M24 23h7" stroke="#c9a45a" stroke-width="2.2"/>'
+    ).m,
+    p: trait_(
+      30,
+      30,
+      '<path fill="#6b8296" d="M7 2h5c0 3.5 6 3.5 6 0h5v7c0 3 2 4 3.5 5v14H3.5V14C5 13 7 12 7 9z"/><path d="M3.5 20h23M15 14v14" stroke="#1e2636" stroke-width="1.8"/>'
+    ).m
+  })[k];
 function etiquette(it, t, n) {
   const id = it.k === 'x' ? it.id : PARK[it.k],
     q = {t, it, id: null},
     b = id ? objet(id, q) : boite_(it),
     niv = t === 'achat' ? niveauPour(it) : 0,
     p = t === 'achat' ? prixAchat(it) : prixVente(it),
-    e = el('i', 'eq');
+    e = el('i', 'eq', String(p));
   srcs.set(b, q);
-  if (id && inf(id).w > 1) b.classList.add('lg');
+  if (it.k === 'w') b.style.setProperty('--t', taille_(it.i, it.att));
+  // les balles et les plaques n'ont pas de photo : un dessin
+  if (!id && it.k !== 'w') b.replaceChildren(img_(dessinEtal(it.k)));
   if (niv > niveauDe(coffre.x)) {
     b.classList.add('ferme');
-    e.textContent = `niveau ${niv}`;
-  } else {
-    if (t === 'achat' && p > coffre.j) b.classList.add('cher');
-    e.append(img_(imgJeton()), String(p));
-  }
-  b.append(e);
+    e.textContent = `Niveau ${niv}`;
+  } else if (t === 'achat' && p > coffre.j) b.classList.add('cher');
+  b.append(el('span', 'no', nomDe(it)), e);
   if (it.nb > 1 && t === 'vente') b.append(el('i', 'nb', '×' + it.nb));
   b.dataset.c = t + n;
   return b;
@@ -225,11 +240,13 @@ const PAGES = {
       ['achat', 'Acheter'],
       ['vente', 'Vendre']
     ]) {
-      const b = el('button', 'pt' + (sens === k ? ' on' : ''), t);
+      const b = el('button', sens === k ? 'on' : '', t);
       b.type = 'button';
       b.dataset.c = 'v' + k;
       b.onclick = () => {
         sens = k;
+        choisi = '';
+        fiche();
         dessiner();
       };
       d.append(b);
@@ -239,17 +256,26 @@ const PAGES = {
     s.append(z);
     if (!coffre.pret) return z.append(el('p', '', coffre.dit));
     let n = 0;
-    const l = sens === 'achat' ? etal() : [['', rayons()]];
+    const r = rayons(),
+      l =
+        sens === 'achat'
+          ? etal()
+          : [
+              ['', r.filter(it => it.k === 'w')],
+              ['', r.filter(it => it.k !== 'w')]
+            ];
+    if (sens === 'vente' && !r.length) return z.append(el('p', '', 'Rien à vendre : votre réserve est vide.'));
     for (const [t, q] of l) {
-      if (!q.length) {
-        if (sens === 'vente') z.append(el('p', '', 'Rien à vendre : votre réserve est vide.'));
-        continue;
-      }
-      if (t) z.append(el('h3', '', t));
-      const g = el('div', 'li ma');
+      if (!q.length) continue;
+      if (t && n) z.append(el('h3', '', t));
+      const g = el('div', 'li ma' + (q[0].k === 'w' ? '' : ' pi'));
       g.append(...q.map(it => etiquette(it, sens, n++)));
       z.append(g);
     }
+    // sans choix, le premier article ; après un achat, le même qu'avant
+    if (!etale()) choisi = sens + 0;
+    const dit = $('fiche').textContent;
+    choisirEtal(etale(), !!dit);
   },
   missions(s) {
     const z = el('div', 'def');
@@ -270,9 +296,9 @@ const PAGES = {
         fini = v >= m.b;
       i.style.width = (v / m.b) * 100 + '%';
       ba.append(i, el('span', '', `${v} / ${m.b}`));
-      re.append(somme(m.j), el('span', '', `+${m.x} XP`));
+      re.append(el('span', '', nb(m.j, 'jeton')), el('span', '', `${m.x} XP`));
       if (fini) {
-        const b = el('button', 'pt go', 'Récupérer');
+        const b = el('button', 'pt', 'Récupérer');
         b.type = 'button';
         b.dataset.mission = m.id;
         b.dataset.c = 'mi' + m.id;
@@ -297,11 +323,11 @@ const PAGES = {
     // tant que le serveur n'a pas répondu, ce qu'on rapporte attend ici
     if (!coffre.pret) z.append(el('h3', '', coffre.dit));
     retour.lignes.forEach(([t, x, j], k) => {
-      const p = el('p', /^Niveau/.test(t) ? 'niv' : '');
+      const p = el('p', 'lig' + (/^Niveau/.test(t) ? ' niv' : ''));
       p.style.animationDelay = k * 0.09 + 's';
       p.append(el('span', '', t));
       if (x) p.append(el('b', '', `+${x} XP`));
-      if (j) p.append(somme('+' + j));
+      if (j) p.append(el('span', 'jt', `+${nb(j, 'jeton')}`));
       z.append(p);
     });
     const neuf = primesVues();
@@ -329,42 +355,43 @@ function primesVues() {
     .map(([, t]) => t);
 }
 /* acheter, vendre */
+// l'article choisi se pose sur une découpe jaune ; muet : on garde ce que la fiche vient de dire
+function choisirEtal(b, muet) {
+  const q = srcs.get(b);
+  if (!q) return;
+  choisi = b.dataset.c;
+  for (const e of document.querySelectorAll('#sSol .sel')) e.classList.remove('sel');
+  b.classList.add('sel');
+  const ferme = b.classList.contains('ferme');
+  $('sTraiter').hidden = ferme;
+  $('sTraiter').textContent = q.t === 'achat' ? 'Acheter' : 'Vendre';
+  $('sTraiter').disabled = coffre.occupe || b.classList.contains('cher');
+  if (!muet) ficheMarchand(q);
+}
 function ficheMarchand(q) {
   const f = $('fiche'),
     {it} = q,
     id = it.k === 'x' ? it.id : PARK[it.k],
     p = id && inf(id),
-    niv = niveauPour(it);
+    niv = niveauPour(it),
+    note = t => f.append(el('small', '', t));
   f.textContent = '';
-  f.append(el('b', '', it.k === 'w' ? W[it.i].name : p ? p.n : NOMS[it.k](it).replace('\n', ' ')));
-  f.append(
-    el(
-      'span',
-      '',
-      it.k === 'w'
-        ? `${it.rar ? RAR[it.rar].n + ', ' : ''}${
-            Object.values(it.att || {})
-              .map(k => inf(k).n)
-              .join(', ') || 'nue, chargeur plein'
-          }`
-        : p
-          ? p.d
-          : it.k === 'p'
-            ? 'Arrête les deux tiers d’un coup, tant qu’elle tient'
-            : 'Deux chargeurs'
-    )
-  );
+  if (it.k === 'w') {
+    const l = [RAR[it.rar || 0].n, ...Object.values(it.att || {}).map(k => inf(k).n)].join(', ');
+    if (it.rar || l.includes(',')) f.append(el('span', '', l[0].toUpperCase() + l.slice(1)));
+    f.append(...jauges(it.i, it));
+  } else f.append(el('span', '', p ? p.d : it.k === 'p' ? 'Arrête les deux tiers d’un coup, tant qu’elle tient' : 'Deux chargeurs'));
   if (q.t === 'vente') return;
-  if (niv > niveauDe(coffre.x)) f.append(el('small', '', `Il faut être au niveau ${niv}`));
-  else if (prixAchat(it) > coffre.j) f.append(el('small', '', `Il vous manque ${nb(prixAchat(it) - coffre.j, 'jeton')}`));
+  if (niv > niveauDe(coffre.x)) note(`Il faut être au niveau ${niv}`);
+  else if (prixAchat(it) > coffre.j) note(`Il vous manque ${nb(prixAchat(it) - coffre.j, 'jeton')}`);
   else if (it.k === 'x') {
     const l = [...new Set(coffre.l.filter(e => e.k === 'w' && va(e.i, it.id)).map(e => court(e.i)))];
-    f.append(el('small', '', l.length ? `Va sur : ${l.join(', ')}` : 'Ne va sur aucune arme de votre réserve'));
+    note(l.length ? `Va sur : ${l.join(', ')}` : 'Ne va sur aucune arme de votre réserve');
   }
 }
 // une demande au serveur pendant qu'on se prépare. Faute de réponse, la même est répétée : elle ne comptera qu'une fois
 async function traiter(corps) {
-  coffre.occupe = true;
+  coffre.occupe = $('sTraiter').disabled = true;
   majPrep();
   let ok = null;
   for (let k = 0; k < 4 && ok === null; k++)
@@ -393,10 +420,8 @@ async function commercer({t, it}) {
   // rien n'a encore quitté le serveur : on lui redit tout ce qu'on possède, y compris ce qu'on s'apprête à emporter
   if (!(await traiter({op: neufOp(), v: coffre.v, l: [...coffre.l, ...surMoi(1)].map(pourCoffre), g: {j: achat ? -p : p}}))) return;
   A.piece(!achat);
+  $('fiche').textContent = achat ? `${nomDe(it)} : dans votre réserve.` : `${nomDe(it)} : vendu ${nb(p, 'jeton')}.`;
   dessiner();
-  const id = it.k === 'x' ? it.id : PARK[it.k],
-    nom = it.k === 'w' ? W[it.i].name : id ? inf(id).n : NOMS[it.k](it).replace('\n', ' ');
-  $('fiche').textContent = achat ? `${nom} : dans votre réserve.` : `${nom} : vendu ${nb(p, 'jeton')}.`;
 }
 async function toucherMission(id) {
   const m = MISSIONS.flat().find(m => m.id === id);

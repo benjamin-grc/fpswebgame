@@ -146,7 +146,7 @@ function auMenu() {
   for (const j of net.gens.values()) debrancher(j);
   for (const b of bots) b.net = null;
   $('hud').hidden = true;
-  menu('Ligne de rupture', SOUS_TITRE, false);
+  menu(JEU, '', false);
 }
 const REFUS = {
   pleine: 'Cette partie est complète : six joueurs au maximum.',

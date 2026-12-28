@@ -151,6 +151,7 @@ export async function touches({pg, ev, run, go, snap}) {
       for (let i = 0; i < 60 && (await plein()) !== on; i++) await pg.waitForTimeout(50);
       assert.equal(await plein(), on, on ? 'pas de plein écran' : 'encore en plein écran');
     };
+  await ev("document.getElementById('touches').open=false");
   await clic('ecran');
   await attend(true);
   assert.match(await ev("document.getElementById('ecran').textContent"), /Quitter/);

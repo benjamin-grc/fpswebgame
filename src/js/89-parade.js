@@ -1,7 +1,9 @@
 /* ---------- vignettes des armes et parade du menu ---------- */
-// photo de profil de chaque arme, prise une fois avec l'éclairage du jeu
+// photo de profil de chaque arme, prise une fois avec l'éclairage du jeu, puis tirée dans les encres des menus
 const vig_ = {},
-  vigR = {};
+  vigR = {},
+  vigM = {}; // longueur de l'arme sur sa photo, en mètres : chez le marchand, un pistolet reste plus petit qu'un fusil
+let cadre_ = 1; // ce que couvre la dernière photo, en mètres
 function vignette(i, at) {
   const k = i + signe(at);
   if (vig_[k]) return vig_[k];
@@ -17,7 +19,51 @@ function vignette(i, at) {
       for (const c of g.children)
         if (c.children.length && abs(c.position.y - W[i].M0.y) < 1e-4 && abs(c.position.z - W[i].M0.z) < 1e-4) c.scale.y = 1.32;
   }
-  return (vig_[k] = photo(g, 448, 208, 1, c => (silh_[k] = silhouette(c))));
+  const c = rogner(photo(g, 640, 296, 1));
+  silh_[k] = {m: c.toDataURL(), k: c.width / c.height};
+  vigM[k] = (c.width / 640) * cadre_;
+  return (vig_[k] = affiche_(c).toDataURL());
+}
+// la part de la place qu'une arme occupe à l'étal : à l'échelle, mais adoucie, sinon les pistolets seraient minuscules
+function taille_(i, at) {
+  vignette(i, at);
+  return clamp((vigM[i + signe(at)] / 1.15) ** 0.62, 0.3, 1);
+}
+// les encres des menus : chaque couleur de la photo est tirée vers la plus proche
+const ENCRES = 'f9e7bb f6c15c e18b3a ce4e2e 8b3031 644c83 2c325e 397a8a 8ec3b9 9ea74d 3b654f 1b213a 593a37 3e568f'
+    .split(' ')
+    .map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255)),
+  tirees = {};
+function tirer_(r, v, b) {
+  const k = ((r >> 3) << 10) | ((v >> 3) << 5) | (b >> 3);
+  if (tirees[k]) return tirees[k];
+  const c = [r, v, b].map(q => min(1, (q / 255) * 1.45 + 0.02)),
+    t = [0, 0, 0];
+  let s = 1e-6;
+  for (const e of ENCRES) {
+    const d = e.map((q, i) => c[i] - q),
+      l = d[0] * 0.3 + d[1] * 0.59 + d[2] * 0.11,
+      p = exp(-((d[0] ** 2 + d[1] ** 2 + d[2] ** 2) * 0.7 + l * l * 2.2) / 0.0144);
+    s += p;
+    e.forEach((q, i) => (t[i] += q * p));
+  }
+  // puis assourdie, comme le reste des menus
+  const u = t.map((q, i) => (0.12 * c[i] + (0.88 * q) / s) * 243),
+    g = u[0] * 0.3 + u[1] * 0.59 + u[2] * 0.11;
+  return (tirees[k] = u.map(q => g + (q - g) * 0.62));
+}
+function affiche_(c) {
+  const x = c.getContext('2d'),
+    im = x.getImageData(0, 0, c.width, c.height),
+    p = im.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const t = tirer_(p[i], p[i + 1], p[i + 2]),
+      n = (random() - 0.5) * 11;
+    for (let j = 0; j < 3; j++) p[i + j] = t[j] + n;
+  }
+  x.putImageData(im, 0, 0);
+  return c;
 }
 /* silhouettes : la forme de l'arme seule, d'une couleur, pour l'affichage en jeu et le journal. {m : image, k : largeur / hauteur} */
 const silh_ = {};
@@ -26,7 +72,8 @@ function ombre(i, at) {
   if (!silh_[k]) vignette(i, at);
   return silh_[k] || OMBRE_POING;
 }
-function silhouette(c) {
+// ne garde que ce qui n'est pas transparent
+function rogner(c) {
   const {width: L_, height: H_} = c,
     p = c.getContext('2d').getImageData(0, 0, L_, H_).data;
   let x0 = L_,
@@ -45,7 +92,7 @@ function silhouette(c) {
   o.width = max(2, x1 - x0 + 1);
   o.height = max(2, y1 - y0 + 1);
   o.getContext('2d').drawImage(c, -x0, -y0);
-  return {m: o.toDataURL(), k: o.width / o.height};
+  return o;
 }
 const trait_ = (l, h, d) => ({
   m:
@@ -84,10 +131,10 @@ function vigPiece(id) {
   if (vig_[k]) return vig_[k];
   const p = PIECES[id],
     g = piece(id);
-  return (vig_[k] = photo(g, p.w * 160, p.h * 160, 0));
+  return (vig_[k] = affiche_(photo(g, p.w * 160, p.h * 160, 0)).toDataURL());
 }
-// photo de profil sur fond transparent, avec l'éclairage du jeu
-function photo(g, L_, H_, profil, aussi) {
+// photo sur fond transparent, avec l'éclairage du jeu : un canevas
+function photo(g, L_, H_, profil) {
   const vr =
     vigR[L_ + 'x' + H_] ||
     (vigR[L_ + 'x' + H_] = (() => {
@@ -109,6 +156,7 @@ function photo(g, L_, H_, profil, aussi) {
     s = b.getSize(V()),
     l = profil ? max(s.z * 1.1, (s.y * 1.2 * L_) / H_) / 2 : max(s.z * 1.12 + s.x * 0.4, ((s.y * 1.12 + s.x * 0.3) * L_) / H_) / 2,
     o = new T.OrthographicCamera(-l, l, (l * H_) / L_, (-l * H_) / L_, 0.01, 5);
+  cadre_ = 2 * l;
   o.position.set(c.x + 1.9, c.y + (profil ? 0.35 : 0.62), c.z + (profil ? 0.28 : -0.75));
   o.lookAt(c);
   const pc = ren.getClearColor(new T.Color()),
@@ -137,10 +185,9 @@ function photo(g, L_, H_, profil, aussi) {
     im = x.createImageData(L_, H_);
   for (let y = 0; y < H_; y++) im.data.set(px.subarray((H_ - 1 - y) * L_ * 4, (H_ - y) * L_ * 4), y * L_ * 4);
   x.putImageData(im, 0, 0);
-  if (aussi) aussi(cv_);
-  return cv_.toDataURL();
+  return cv_;
 }
-// dans le menu, quelques joueurs prennent la pose devant l'église
+// derrière l'affiche du menu, quelques joueurs devant l'église : la carte graphique prépare ainsi tout ce que la partie montrera (90-boucle.js)
 let par_ = 0;
 const POSE = [
   [0.17, 4.1, 0, 0.2],

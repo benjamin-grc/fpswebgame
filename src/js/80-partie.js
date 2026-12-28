@@ -11,12 +11,25 @@ const MODES = {
   // et si l'on ressort vivant, on garde ce qu'on a trouvé (795-extraction.js)
   extraction: {nom: 'Extraction', multi: 1, butin: 1, sortir: 1, carte: () => MC}
 };
-const SOUS_TITRE = $('sub').textContent;
+const JEU = $('ttl').textContent;
 // au menu, ouvrir un volet referme l'autre
 for (const d of document.querySelectorAll('#menu details'))
   d.addEventListener('toggle', () => {
     if (d.open) for (const e of document.querySelectorAll('#menu details[open]')) if (e !== d) e.open = false;
   });
+const voletOuvert = () => document.querySelector('#menu details[open]');
+function fermerVolet() {
+  const v = voletOuvert();
+  if (!v) return false;
+  v.open = false;
+  v.querySelector('summary').focus({focusVisible: pad.on});
+  return true;
+}
+$('menu').addEventListener('click', e => {
+  const b = e.target.closest('[data-volet]');
+  if (b) $(b.dataset.volet).open = true;
+  if (e.target.closest('[data-ferme]')) fermerVolet();
+});
 function resetWorld() {
   for (const b of bx) {
     if ((!b.on || b.fuse) && !b.never) {
@@ -124,7 +137,9 @@ function resume() {
   lock();
   if (plein.veut) pleinEcran(true);
 }
+// l'affiche de l'accueil ; en pause, le blé seul, devant la partie ; à la fin, l'affiche avec le résultat à la place du nom
 function menu(t, s, res) {
+  $('menu').className = res ? 'pause' : t === JEU ? 'accueil' : 'fini';
   $('ttl').textContent = t;
   $('sub').textContent = s;
   $('res').hidden = !res;

@@ -122,7 +122,14 @@ const el = (t, c, x) => {
   if (x != null) e.textContent = x;
   return e;
 };
-const icone = id => (PIECES[id] ? vigPiece(id) : vig_['o' + id] || (vig_['o' + id] = photo(LM[sorteDe(id)].clone(), 160, 160, 0)));
+// dans les encres des menus ; brut : telle quelle, pour la roue des grenades
+function icone(id, brut) {
+  if (PIECES[id]) return vigPiece(id);
+  const k = (brut ? 'b' : 'o') + id;
+  if (vig_[k]) return vig_[k];
+  const c = photo(LM[sorteDe(id)].clone(), 160, 160, 0);
+  return (vig_[k] = (brut ? c : affiche_(c)).toDataURL());
+}
 function objet(id, src) {
   const p = inf(id),
     b = el('button', 'obj r' + p.r),
@@ -142,14 +149,14 @@ function dessiner() {
   if (prep) majPrep();
   srcs.clear();
   const f = document.activeElement,
-    cle = f && f.dataset && f.dataset.c;
+    cle = f && f.dataset && f.dataset.c,
+    vu = !!cle && f.matches(':focus-visible');
   // armes
   const A_ = $('sArmes');
   A_.textContent = '';
-  A_.append(el('h2', '', jeu.butin ? 'Armes' : 'Arme en main'));
   for (let k = 0; k < (jeu.butin ? 2 : 1); k++) {
     const i = jeu.butin ? me.inv[k] : w_().melee ? -1 : me.wi,
-      c = el('div', 'arme' + (i < 0 ? ' vide' : i === me.wi ? ' on' : ''));
+      c = el('div', 'arme' + (i < 0 ? ' vide' : ` r${jeu.butin ? me.rar[i] || 0 : 0}${i === me.wi && !prep ? ' on' : ''}`));
     c.dataset.k = k;
     A_.append(c);
     if (i < 0) {
@@ -169,23 +176,25 @@ function dessiner() {
     const w = W[i],
       a = me.am[i],
       h = el('div', 'ti'),
-      nb = el('b', w.name.length > 17 ? 'fin' : '', w.name);
-    nb.dataset.n = court(i);
-    h.append(nb, el('span', '', `${a.m} / ${a.r}`));
+      im = el('img'),
+      t = el('button', 'tuile');
+    t.type = 'button';
+    t.dataset.c = 'a' + k;
+    t.setAttribute('aria-label', w.name);
+    im.src = vignette(i, me.att[i]);
+    im.alt = '';
+    im.draggable = false;
+    t.append(im);
+    h.append(el('b', '', w.name), el('span', '', `${a.m} / ${a.r}`));
     if (jeu.butin) {
-      const q = el('button', 'pt', 'Poser');
+      const q = el('button', '', 'Poser');
       q.type = 'button';
       q.dataset.poser = k;
       q.dataset.c = 'p' + k;
       h.append(q);
     }
-    const im = el('img', 'ph');
-    im.src = vignette(i, me.att[i]);
-    im.alt = '';
-    im.draggable = false;
-    c.append(h, im);
     const em = el('div', 'ems');
-    c.append(em);
+    c.append(t, h, em);
     for (const s in EMPL) {
       const ok = MONT[i].ok[s],
         id = me.att[i][s],
@@ -202,21 +211,6 @@ function dessiner() {
       }
       em.append(e);
     }
-    const st = el('div', 'sts');
-    for (const [n, v] of [
-      ['Contrôle', 1 / (w.mo.v * (0.6 + 0.4 * w.mo.l))],
-      ['Au jugé', 1 / w.mo.j],
-      ['Visée', BASEW[i].ads / w.ads]
-    ]) {
-      const l = el('div', 'st'),
-        b = el('i');
-      b.style.width = clamp(v / 2.3, 0.05, 1) * 100 + '%';
-      if (v > 1.02) b.className = 'bon';
-      else if (v < 0.98) b.className = 'mal';
-      l.append(el('span', '', n), b);
-      st.append(l);
-    }
-    c.append(st);
   }
   if (prep) A_.append(lignePlaques());
   // sac
@@ -236,9 +230,12 @@ function dessiner() {
     g.append(b);
   }
   sol();
+  // sur les autres pages que la réserve, les accessoires s'effacent
+  $('sacoche').classList.toggle('page', prep && onglet !== 'reserve');
+  $('sRanger').hidden = !prep || !surMoi(1).length;
   if (cle) {
     const n = [...document.querySelectorAll('#sacoche [data-c]')].find(e => e.dataset.c === cle);
-    if (n) n.focus({focusVisible: true});
+    if (n) n.focus({focusVisible: vu});
   }
 }
 // la page ouverte à droite, avant d'entrer (797-carriere.js)
@@ -274,10 +271,10 @@ function sol() {
   solS = prep ? 'c' : jeu.butin ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
   for (const [b, q] of srcs) if (q.t === 'sol') srcs.delete(b);
   s.textContent = '';
-  if (prep) {
-    s.append(onglets());
-    if (onglet !== 'reserve') return PAGES[onglet](s);
-  } else s.append(el('h2', '', jeu.butin ? 'À terre' : 'Réserve'));
+  $('sOng').replaceChildren(...(prep ? [onglets()] : []));
+  $('sTitre').textContent = prep ? titre_() : jeu.butin ? 'À terre' : 'Réserve';
+  $('sTraiter').hidden = true;
+  if (prep && onglet !== 'reserve') return PAGES[onglet](s);
   const g = el('div', 'li');
   s.append(g);
   if (!l.length)
@@ -304,11 +301,13 @@ function fiche(b) {
   const q = b && srcs.get(b),
     f = $('fiche');
   f.textContent = '';
-  if (q && (q.t === 'achat' || q.t === 'vente')) return ficheMarchand(q);
+  const tu = b && !q && b.closest('.arme');
+  if (tu) return f.append(...jauges(jeu.butin ? me.inv[+tu.dataset.k] : me.wi));
+  if (q && (q.t === 'achat' || q.t === 'vente')) return choisirEtal(b);
   if (!q) {
     f.textContent =
       prep && onglet !== 'reserve'
-        ? DITS[onglet]
+        ? DITS[onglet] || ''
         : prep
           ? 'Cliquez sur ce que vous voulez emporter, ou glissez-le. Si vous tombez au village, tout ce que vous portez est perdu.'
           : !jeu.butin
@@ -321,16 +320,8 @@ function fiche(b) {
     return;
   }
   if (q.it && q.it.k === 'w') {
-    f.append(
-      el('b', '', W[q.it.i].name + ', ' + RAR[q.it.rar].n),
-      el(
-        'span',
-        '',
-        Object.values(q.it.att || {})
-          .map(id => inf(id).n)
-          .join(', ') || 'Sans accessoire'
-      )
-    );
+    const l = Object.values(q.it.att || {}).map(id => inf(id).n);
+    f.append(el('b', '', [W[q.it.i].name, RAR[q.it.rar].n, ...l].join(', ')), ...jauges(q.it.i, q.it));
     return;
   }
   const p = inf(q.id);
@@ -346,6 +337,36 @@ function fiche(b) {
       .map(court);
     f.append(el('small', '', l.length ? `Va sur : ${l.join(', ')}` : 'Ne va sur aucune de vos armes'));
   }
+}
+// de quoi juger une arme : dégâts, recul, chargeur ; it : un objet, sinon l'arme que je porte, avec l'effet de ses accessoires
+function jauges(i, it) {
+  const B = BASEW[i],
+    w = W[i],
+    rar = it ? it.rar || 0 : me.rar[i] || 0,
+    d = el('div', 'jau'),
+    barre = (n, v, c) => {
+      const e = el('div', '', n),
+        u = el('u'),
+        b = el('i', c);
+      b.style.width = clamp(v, 0.04, 1) * 100 + '%';
+      u.append(b);
+      e.append(u);
+      d.append(e);
+    };
+  barre('Dégâts', sqrt((w.dmg * (w.pel || 1) * (1 + 0.09 * rar)) / 150));
+  if (it) barre('Recul', sqrt((RL[i].rk * (1 - 0.12 * rar)) / 3));
+  else
+    for (const [n, v] of [
+      ['Contrôle', 1 / (w.mo.v * (0.6 + 0.4 * w.mo.l))],
+      ['Au jugé', 1 / w.mo.j],
+      ['Visée', B.ads / w.ads]
+    ])
+      barre(n, v / 2.3, v > 1.02 ? 'bon' : v < 0.98 ? 'mal' : '');
+  const m = el('div', '', 'Chargeur'),
+    n = it ? (it.att && it.att.cha === 'grand' ? Math.round(B.mag * PIECES.grand.mag) : B.mag) : w.mag;
+  m.append(el('strong', '', nb(n, w.nc && w.pel ? 'cartouche' : 'balle')));
+  d.append(m);
+  return [d];
 }
 function sortir(q) {
   if (q.t === 'sac') me.sac.splice(me.sac.indexOf(q.o), 1);
@@ -415,11 +436,11 @@ function deplacer(q, v) {
   dessiner();
   return ok;
 }
-// un clic : monter, démonter, prendre ou utiliser
-function agir(b) {
+// un clic : monter, démonter, prendre ou utiliser ; chez le marchand, la souris choisit seulement, et c'est le bouton qui paie
+function agir(b, souris) {
   const q = srcs.get(b);
   if (!q) return;
-  if (q.t === 'achat' || q.t === 'vente') return commercer(q);
+  if (q.t === 'achat' || q.t === 'vente') return souris ? choisirEtal(b) : commercer(q);
   if (q.it && q.it.k === 'w') {
     deplacer(q, {t: 'arme', k: max(0, me.inv.indexOf(me.wi))});
     return;
@@ -493,9 +514,9 @@ function quitter(k) {
 }
 function ouvrir() {
   if (!prep && (state !== 'play' || me.dead || sacO)) return;
-  $('sPrep').hidden = $('sProfil').hidden = !prep;
+  $('sPrep').hidden = $('sProfil').hidden = $('sDit').hidden = !prep;
   $('sacoche').classList.toggle('prep', prep);
-  $('sFermer').textContent = prep ? 'Revenir au menu' : 'Refermer le sac';
+  $('sFermer').textContent = prep ? 'Retour' : 'Refermer';
   sacO = true;
   toutLacher();
   inp.jx = inp.jy = 0;
@@ -507,8 +528,8 @@ function ouvrir() {
   fiche();
   A.click(900, 0.4, 0.07);
   if (pad.on) {
-    const b = $('sacoche').querySelector('button');
-    if (b) b.focus({focusVisible: true});
+    const b = $('sSol').querySelector('button') || $('sFermer');
+    b.focus({focusVisible: true});
   }
 }
 function fermer(sec) {
@@ -560,11 +581,12 @@ function vise(x, y) {
   if (e.closest('#sGrille')) {
     const r = $('sGrille').getBoundingClientRect(),
       u = r.width / SW,
+      h = r.height / SH,
       p = inf(tire.q.id) || {w: 1, h: 1};
     return {
       t: 'sac',
       x: clamp(Math.round((x - r.left) / u - p.w / 2), 0, SW - p.w),
-      y: clamp(Math.round((y - r.top) / u - p.h / 2), 0, SH - p.h),
+      y: clamp(Math.round((y - r.top) / h - p.h / 2), 0, SH - p.h),
       e: null
     };
   }
@@ -620,7 +642,7 @@ function vise(x, y) {
     const {q, b, g} = tire,
       v = g ? vise(e.clientX, e.clientY) : null;
     lacher();
-    if (!g) agir(b);
+    if (!g) agir(b, 1);
     else if (v) deplacer(q, v);
     else dessiner();
   });
@@ -633,8 +655,14 @@ function vise(x, y) {
     const o = e.target.closest('[data-page]');
     if (o) {
       onglet = o.dataset.page;
-      dessiner();
       fiche();
+      dessiner();
+      $('sSol').scrollTop = 0;
+      return;
+    }
+    if (e.target.closest('#sTraiter')) {
+      const q = srcs.get(etale());
+      if (q) commercer(q);
       return;
     }
     const mi = e.target.closest('[data-mission]');
@@ -659,11 +687,13 @@ function vise(x, y) {
   for (const n of ['pointerover', 'focusin'])
     s.addEventListener(n, e => {
       if (tire) return;
-      const b = e.target.closest('.obj');
-      if (b) fiche(b);
+      const b = e.target.closest('.obj,.tuile'),
+        q = b && srcs.get(b);
+      // survoler l'étal ne change pas ce qu'on a choisi
+      if (b && !(n === 'pointerover' && q && /achat|vente/.test(q.t))) fiche(b);
     });
 }
-/* manette : la croix ou le stick va vers l'objet le plus proche dans la direction voulue */
+/* à la manette (aller et cran : 87-manette.js) */
 function sacPad(dt, hit, now, x, y) {
   if (hit('o')) {
     fermer();
@@ -678,34 +708,7 @@ function sacPad(dt, hit, now, x, y) {
   }
   const dx = now[PB.rt] || x > 0.6 ? 1 : now[PB.lf] || x < -0.6 ? -1 : 0,
     dy = now[PB.dn] || y > 0.6 ? 1 : now[PB.up] || y < -0.6 ? -1 : 0;
-  if (!dx && !dy) pad.rep = 0;
-  else if ((pad.rep -= dt) <= 0) {
-    pad.rep = pad.held ? 0.13 : 0.3;
-    const c = e => {
-        const r = e.getBoundingClientRect();
-        return [r.left + r.width / 2, r.top + r.height / 2];
-      },
-      [ax, ay] = c(a);
-    let b = null,
-      bd = 1e9;
-    for (const e of l) {
-      if (e === a) continue;
-      const [u, v] = c(e),
-        p = (u - ax) * dx + (v - ay) * dy,
-        o = abs((u - ax) * dy) + abs((v - ay) * dx);
-      if (p < 6) continue;
-      const d = p + o * 2.2;
-      if (d < bd) {
-        bd = d;
-        b = e;
-      }
-    }
-    if (b) {
-      b.focus({focusVisible: true});
-      b.scrollIntoView({block: 'nearest'});
-    }
-  }
-  pad.held = dx || dy;
+  if (cran(dt, dx, dy, 0.13)) aller(l, a, dx, dy);
   if (hit('x')) a.click();
   if (hit('c')) jeter(a);
 }

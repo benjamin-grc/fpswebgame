@@ -46,6 +46,12 @@ Découpés, renommés et parfois raccourcis ici.
 
 Vent, blé, cloche, eau, moulin, échos et tout le reste sont calculés par le jeu.
 
-# Police
+# Images des menus
+
+`menu/village.webp` et `menu/soldat.webp` sont des vues du jeu lui-même, repeintes comme une affiche ; `menu/ble*.webp` et `menu/grain.png` sont dessinés par un programme. Le titre découpé est un tracé de `src/page.html`.
+
+# Polices
 
 `polices/sofia-sans.woff2` est **Sofia Sans Semi Condensed**, de Lettersoup (https://github.com/lettersoup/Sofia-Sans), licence SIL OFL 1.1 (texte dans `polices/OFL.txt`), sous-ensemble latin fourni par `@fontsource-variable/sofia-sans-semi-condensed`.
+
+Dans les menus : `polices/gasoek-one.woff2` est **Gasoek One**, de JAMO Typeface (https://github.com/JAMO-TYPEFACE/Gasoek), et `polices/jost.woff2` est **Jost**, d'indestructible type* (https://github.com/indestructible-type/Jost). Toutes deux sous licence SIL OFL 1.1, sous-ensembles latins fournis par `@fontsource/gasoek-one` et `@fontsource-variable/jost`.

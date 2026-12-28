@@ -38,7 +38,8 @@ let last = performance.now(),
   fW = 0,
   smT = 0,
   slow = 0,
-  fr = 0;
+  fr = 0,
+  chauffe = 0;
 function step(dt) {
   tm += dt;
   gU.value = tm;
@@ -190,7 +191,10 @@ function image(t) {
   dt = slowTick(dt, raw);
   if (state !== 'pause' || jeu.multi) step(dt);
   reseauTick();
-  draw();
+  // l'affiche cache tout : une fois les armes et le village passés par la carte graphique, on ne dessine plus rien derrière
+  // (deux secondes, ou quelques images sur une machine lente ; les soldats arrivent un peu après le reste)
+  if (state === 'play' || state === 'pause' || !SV) chauffe = 0;
+  if ((chauffe += max(1, raw * 40)) < 120) draw();
   // baisse la résolution si la machine peine
   if (state === 'play' && ++fr > 60 && raw < 0.5) {
     slow = damp(slow, raw > 0.024 ? 1 : 0, 1.2, dt);
@@ -368,11 +372,8 @@ window.__g = {
     soft = v;
   }
 };
-document.fonts &&
-  document.fonts.load('600 15px Ligne').then(
-    () => {},
-    () => {}
-  );
+// les polices sont dans la page : on les ouvre tout de suite, pour qu'aucun texte ne change d'allure en route
+for (const f of ['600 15px Ligne', '600 15px Jost', '15px Gasoek']) document.fonts && document.fonts.load(f).catch(() => {});
 useMap(MC);
 nav();
 quality();

@@ -472,15 +472,15 @@ function equiper() {
 function rentrer(vivant) {
   const {l, g, lignes} = recolte(vivant),
     n = l.length;
-  retour = {lignes, x: coffre.x};
+  retour = {lignes, vivant, x: coffre.x};
   rangerAuCoffre(l, g);
   if (vivant) A.kill(true, 3);
   envoyer(['d', vivant ? 1 : 0]);
   const bilan = !vivant
     ? `${me.by}. Ce que vous portiez est resté au village.`
     : n
-      ? `Sorti vivant ! ${nb(n, 'objet')} de plus dans votre réserve.`
-      : 'Sorti vivant, sans rien à ranger.';
+      ? `${nb(n, 'objet')} de plus dans votre réserve.`
+      : 'Rien à ranger, cette fois.';
   me.inv = [-1, -1];
   for (const c of cercles) c.visible = false;
   viderGren();

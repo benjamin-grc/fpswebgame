@@ -920,7 +920,7 @@ await A.attend("/^Sortie dans/.test(document.getElementById('tip').textContent)"
 await P.attend('/cloche sonne ! Départ/.test(__g.lireJournal())', 'la cloche ne prévient pas');
 await A.attend('__g.prep', 'il ne sort pas', 25000);
 await pretes(A);
-assert.match(await texte(A, 'sBilan'), /^Sorti vivant ! \d+ objets? de plus/);
+assert.match(await texte(A, 'sBilan'), /^\d+ objets? de plus/);
 // (on ramasse parfois autre chose en chemin)
 assert.match(await coffre(A), /a,MR-7,\d+ ; .*m ; m ; .*p ; .*w,MR-7,30,0,rouge/);
 await P.attend('__g.net.gens.get(0).s===1&&!__g.bots[0].g.visible', 'sorti, il reste au village');
@@ -929,6 +929,7 @@ const carriere = p => p.ev('(c=>[c.j,c.x,c.md.join(),c.f.join(),c.s.sorties])(__
 {
   const [j, x, md, f, s] = await carriere(A);
   await ongl(A, 'bilan');
+  assert.equal(await texte(A, 'sTitre'), 'Sorti vivant');
   const lignes = await A.ev("document.getElementById('sSol').innerText");
   await ongl(A, 'reserve');
   assert.ok(j > jA && x - xA >= 250 && x - xA < 750, `jetons ${j}, expérience ${x} : ${lignes}`);
@@ -944,13 +945,17 @@ const avantJ = (await carriere(A))[0],
   grenades_ = () => A.ev("__g.coffre.l.reduce((n,i)=>n+(i.k==='g'?i.nb||1:0),0)"),
   avantG = await grenades_();
 await prendre(A, '/^Grenade(?! flash)/');
+assert.equal((await carriere(A))[0], avantJ, 'choisir suffit à acheter');
+await A.click('#sTraiter');
 await A.attend(`__g.coffre.j===${avantJ - 45}&&!__g.coffre.occupe`, 'l’achat ne passe pas');
 assert.equal(await grenades_(), avantG + 1);
 assert.match(await coffre(A), /w,MR-7/);
-await prendre(A, '/^KR-762/');
-assert.match(await texte(A, 'fiche'), /niveau 8/);
+await prendre(A, '/KR-762/');
+assert.match(await texte(A, 'fiche'), /Dégâts.*Recul.*30 balles.*niveau 8/);
+assert.ok(await A.ev("document.getElementById('sTraiter').hidden"), 'on peut acheter au-dessus de son niveau');
 await A.click('#sSol .sens button:nth-child(2)');
 await prendre(A, '/^Grenade(?! flash)/');
+await A.click('#sTraiter');
 await A.attend(`__g.coffre.j===${avantJ - 45 + 18}&&!__g.coffre.occupe`, 'la vente ne passe pas');
 assert.equal(await grenades_(), avantG, 'vendue, elle est encore là');
 // une mission finie se touche une fois

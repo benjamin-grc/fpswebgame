@@ -3,6 +3,7 @@ const isT = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:
 if (isT) {
   document.body.classList.add('tch');
   $('touches').hidden = true;
+  for (const b of document.querySelectorAll('[data-volet=touches]')) b.hidden = true;
 }
 let soft = false,
   rendue = 0; // quand la souris a été rendue exprès, pour le sac : ce n'est pas une pause
@@ -216,6 +217,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (state !== 'play') {
+    if (e.code === 'Escape' && !e.repeat) fermerVolet();
     // on écrit son nom ou un code : les lettres ne commandent rien
     if (e.repeat || e.metaKey || e.ctrlKey || e.target.matches('input[type=text]')) return;
     if (a === 'plein') basculePlein();
