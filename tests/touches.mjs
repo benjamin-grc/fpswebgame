@@ -127,6 +127,24 @@ export async function touches({pg, ev, run, go, snap}) {
   await clic('tOrigine');
   assert.deepEqual(await carte(), t0, 'touches d’origine');
   assert.equal(await ev('__g.bouton.tir'), 'r2');
+  // le menu dit quelle version on regarde
+  assert.match(await ev("document.getElementById('ver').textContent"), /^Version \d+\.\d+\.\d+$/);
+  // dans un cadre qui l'interdit, le bouton reste là et dit pourquoi
+  {
+    const p2 = await pg.context().browser().newPage();
+    await p2.route('**/*', r =>
+      r.request().url() === 'http://hote.test/'
+        ? r.fulfill({body: '<iframe src="http://jeu.test/" width="1100" height="600"></iframe>', contentType: 'text/html'})
+        : pg.servir(r)
+    );
+    await p2.addInitScript('window.requestAnimationFrame=()=>1');
+    await p2.goto('http://hote.test/', {waitUntil: 'load'});
+    const f = p2.frames()[1];
+    for (let i = 0; i < 100 && !(await f.evaluate('!!window.__g')); i++) await p2.waitForTimeout(200);
+    await f.click('#ecran');
+    assert.match(await f.evaluate("document.getElementById('ecranDit').innerText"), /ne permet pas le plein écran/);
+    await p2.close();
+  }
   // plein écran : le bouton, le retour après Échap, la sortie voulue
   const plein = () => ev('!!document.fullscreenElement'),
     attend = async on => {

@@ -25,6 +25,15 @@ const plein = {veut: false, t: -1e4, p: -1e4};
 const enPlein = () => !!document.fullscreenElement;
 // pendant que l'écran change (une bonne seconde sur Mac), le navigateur peut lâcher la souris ou faire croire qu'on a quitté la fenêtre
 const passage = () => performance.now() - plein.t < 2500;
+// une page peut montrer le jeu dans un cadre qui l'interdit : mieux vaut le dire que cacher le bouton
+function refusPlein(non) {
+  $('ecranDit').hidden = !non;
+  $('ecranDit').textContent = !non
+    ? ''
+    : window.top !== window
+      ? 'Cette page ne permet pas le plein écran. Ouvrez le jeu directement, sur son site ou depuis votre ordinateur.'
+      : 'Votre navigateur refuse le plein écran.';
+}
 function pleinEcran(on) {
   plein.veut = on;
   if (on === enPlein()) return;
@@ -33,15 +42,18 @@ function pleinEcran(on) {
   if (p && p.catch)
     p.catch(() => {
       plein.veut = enPlein();
+      refusPlein(on && !plein.veut);
     });
 }
-const basculePlein = () => document.fullscreenEnabled && pleinEcran(!enPlein());
+const basculePlein = () => (document.fullscreenEnabled ? pleinEcran(!enPlein()) : refusPlein(true));
 function reprendreSouris() {
   if (state === 'play' && !sacO && !isT && !pad.on && document.pointerLockElement !== cv) lock();
 }
-$('ecran').hidden = !document.fullscreenEnabled;
+// les téléphones qui n'ont pas de plein écran du tout
+$('ecran').hidden = isT && !document.fullscreenEnabled;
 $('ecran').onclick = basculePlein;
 document.addEventListener('fullscreenchange', () => {
+  refusPlein(false);
   $('ecran').textContent = enPlein() ? 'Quitter le plein écran' : 'Plein écran';
   if (!enPlein() && state !== 'play' && performance.now() - plein.p > 2500) plein.veut = false;
   if (passage()) setTimeout(reprendreSouris, 150);

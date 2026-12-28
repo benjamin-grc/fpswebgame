@@ -27,7 +27,9 @@ const js = transformSync(
   }
 ).code;
 
+const {version} = JSON.parse(texte('package.json'));
 const html = texte('src/page.html')
+  .replace('NUMERO', version)
   .replace('<!-- STYLE -->\n', () => {
     const css = texte('src/style.css').replace('POLICE', () => 'data:font/woff2;base64,' + base64('assets/polices/ligne-pixel.woff2'));
     return `<style>\n${css}</style>\n`;
