@@ -96,6 +96,7 @@ function start(m) {
   });
   $('lt').hidden = !!jeu.stand;
   $('sc').hidden = !jeu.multi;
+  $('fin').hidden = true;
   spawnMe();
   if (jeu.butin) startLoot();
   $('noms').textContent = '';

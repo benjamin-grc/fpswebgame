@@ -126,6 +126,11 @@ details.car{display:block;padding-block:0}summary{cursor:pointer;font:400 18px/4
 /* scores entre amis */
 #sc{position:absolute;left:max(18px,env(safe-area-inset-left,0px));top:calc(46px + env(safe-area-inset-top,0px));list-style:none;margin:0;padding:6px 0;min-width:150px;font-size:13.5px;background:var(--ardoise);border:1px solid var(--encre);border-radius:6px}
 #sc li{display:flex;justify-content:space-between;gap:18px;padding:2px 14px}#sc .moi{color:var(--or)}.tch #sc{display:none}
+#sc .but{font-size:13.5px;opacity:.8;border-bottom:1px solid rgba(255,255,255,.16);margin-bottom:3px;padding-bottom:4px}
+#fin{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(560px,92vw);padding:16px 24px 18px;text-align:center;background:rgba(27,31,38,.93);border:1px solid var(--encre);border-radius:8px}
+#fin>b{display:block;font:400 45px/1.15 var(--ti);color:var(--or);text-shadow:var(--ct);overflow-wrap:anywhere}
+#finL{list-style:none;margin:14px 0;padding:0;text-align:left}#finL li{display:grid;grid-template-columns:minmax(0,1fr) 6.2em 6.2em;gap:10px;padding:5px 10px;border-top:1px solid rgba(255,255,255,.13)}#finL li b{text-align:right}#finL .moi{color:var(--or)}
+#hud:has(#fin:not([hidden])) :is(#dead,#tip,#sc){visibility:hidden}
 /* le nom des amis, au-dessus de leur tête */
 #noms span{position:absolute;left:0;top:0;padding:1px 8px;font-size:13.5px;white-space:nowrap;color:var(--ink);background:rgba(33,37,45,.72);border-radius:4px;opacity:0;transition:opacity .15s}
 /* touches : une ligne par action, la case montre la touche et sert à la changer */

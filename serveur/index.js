@@ -8,6 +8,8 @@ const PLACES = 6, // joueurs par salle
   DEBIT = 120, // messages acceptés par seconde et par joueur
   REPIT = 5000, // sans être touché pendant ce temps, on récupère
   REPRISE = 22, // points de vie rendus par seconde
+  VICTOIRE = 15, // kills à atteindre pour gagner
+  PAUSE = 10e3, // entre deux parties, le temps de lire les scores
   ABRI = 1500; // on ne peut pas être touché juste après être revenu
 
 export default {
@@ -44,15 +46,19 @@ const vieDe = f => Math.min(100, f.vie + (Math.max(0, Date.now() - f.coup - REPI
 //   ["h", cible, dégâts, tête, arme, distance] : ma balle a touché ; ["a", dégâts] : je me suis fait mal tout seul
 //   ["r"] : je reviens dans la partie ; ["c", objet] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
 // vers le jeu :
-//   ["bienvenue", id, joueurs, portes, casse, moi], chaque joueur : [id, nom, état, kills, morts, à terre] ; moi : [kills, morts, vie, à terre]
+//   ["bienvenue", id, joueurs, portes, casse, moi, partie], chaque joueur : [id, nom, état, kills, morts, à terre] ; moi : [kills, morts, vie, à terre]
+//     partie : [kills à atteindre, tour, fin], fin : 0, ou [id du gagnant, son nom, temps avant la suivante]
 //   ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
 //   ["v", id, vie, auteur, tête] : quelqu'un est touché ; ["m", id, auteur, tête, arme, distance, kills de l'auteur, morts de la victime]
+//   ["f", id, nom, temps] : quelqu'un a gagné, la partie suivante commence dans ce temps ; ["n", tour] : elle commence
 export class Salle extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.etats = new Map(); // id → dernier état connu, pour montrer tout de suite les autres à celui qui arrive
     this.portes = new Map(); // porte → ouverte ou fermée, si quelqu'un y a touché
     this.casse = new Set(); // objets détruits
+    this.tour = 0; // numéro de la partie
+    this.fin = null; // entre deux parties : {id, nom, a : heure de la suivante}
     this.debits = new Map(); // connexion → [seconde en cours, messages reçus]
     this.vus = new Map(); // id → dernier message
     this.menage = 0;
@@ -95,6 +101,7 @@ export class Salle extends DurableObject {
       this.etats.clear();
       this.portes.clear();
       this.casse.clear();
+      this.fin = null;
     }
     let id = 0,
       nom = propre(q.get('nom')),
@@ -125,7 +132,8 @@ export class Salle extends DurableObject {
         autres.map(([, f]) => [f.id, f.nom, this.etats.get(f.id) || null, f.k, f.d, f.mort ? 1 : 0]),
         [...this.portes],
         [...this.casse],
-        [fiche.k, fiche.d, vieDe(fiche), fiche.mort ? 1 : 0]
+        [fiche.k, fiche.d, vieDe(fiche), fiche.mort ? 1 : 0],
+        [VICTOIRE, this.tour, this.fin ? [this.fin.id, this.fin.nom, Math.max(0, this.fin.a - Date.now())] : 0]
       ])
     );
     if (!ancien) this.dire(['entre', id, nom], id);
@@ -194,7 +202,7 @@ export class Salle extends DurableObject {
   toucher(cible, degats, auteur, tete, arme, dist) {
     const ici = Date.now(),
       l = [...this.fiches].find(([, q]) => q.id === cible);
-    if (!l || !(degats > 0) || degats > 600) return;
+    if (!l || this.fin || !(degats > 0) || degats > 600) return;
     const v = l[1];
     if (v.mort || ici < v.abri) return;
     v.vie = vieDe(v) - degats;
@@ -209,6 +217,24 @@ export class Salle extends DurableObject {
     if (auteur !== v) auteur.k++;
     this.dire(['m', v.id, auteur.id, tete, arme, dist, auteur.k, v.d]);
     for (const [w, q] of this.fiches) if (q === v || q === auteur) w.serializeAttachment(q);
+    if (auteur.k >= VICTOIRE) {
+      this.fin = {id: auteur.id, nom: auteur.nom, a: ici + PAUSE};
+      this.dire(['f', auteur.id, auteur.nom, PAUSE]);
+      setTimeout(() => this.relancer(), PAUSE);
+    }
+  }
+  // tout le monde repart de zéro, dans un village rangé
+  relancer() {
+    if (!this.fin) return;
+    this.fin = null;
+    this.tour++;
+    this.portes.clear();
+    this.casse.clear();
+    for (const [w, f] of this.fiches) {
+      Object.assign(f, {vie: 100, coup: 0, mort: 0, abri: Date.now() + ABRI, k: 0, d: 0});
+      w.serializeAttachment(f);
+    }
+    this.dire(['n', this.tour]);
   }
   partir(ws, code) {
     const f = this.fiches.get(ws);

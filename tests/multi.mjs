@@ -131,6 +131,23 @@ const r = await p0.evaluate(async () => {
   c1.send('["c",42]');
   await dors(150);
   o.retourAuJeu = [lu(c1, 'rvm'), lu(c1, 'c').length + lu(a2, 'c').length];
+  // quinze kills : la partie est finie, plus personne ne se blesse, puis tout repart de zéro
+  neuf();
+  for (let i = 0; i < 14; i++) {
+    b1.send('["r"]');
+    await dors(1560);
+    a2.send('["h",1,200,0,0,5]');
+    await dors(40);
+  }
+  o.fin = lu(b1, 'mf').slice(-2);
+  c1.send('["h",0,200,0,0,5]');
+  await dors(100);
+  const tard = await va('BCDFG', {mode: 'rejoindre', nom: 'Tard'});
+  o.pleineFin = tard.lu[0];
+  o.pause = lu(c1, 'vm').length;
+  await dors(10200);
+  o.suite = lu(c1, 'n');
+  o.places = lu(a2, 'n').length;
   l[4].close();
   await dors(200);
   o.sort = lu(b1, ['sort']);
@@ -153,14 +170,15 @@ assert.deepEqual(
     ['non', 'pleine']
   ]
 );
-assert.deepEqual(r.a, ['bienvenue', 0, [], [], [], [0, 0, 100, 0]]);
+assert.deepEqual(r.a, ['bienvenue', 0, [], [], [], [0, 0, 100, 0], [15, 0, 0]]);
 assert.deepEqual(r.b, [
   'bienvenue',
   1,
   [[0, '<b>Benjamin</b', [12, 1, 2, 3, 0.5, 0.1, 0, 4, 1, 1], 0, 0, 0]],
   [[3, 1]],
   [],
-  [0, 0, 100, 0]
+  [0, 0, 100, 0],
+  [15, 0, 0]
 ]);
 assert.deepEqual(r.noms, ['Léo', 'Léo 2', 'Léo 3', 'Léo 4', 'Léo 5']);
 assert.deepEqual([r.retour[0], r.retour[1]], [0, ['fermé', 4001]]);
@@ -174,9 +192,15 @@ assert.deepEqual(r.retourAuJeu, [
   ],
   1
 ]);
+assert.deepEqual(r.fin, [
+  ['m', 1, 0, 0, 0, 5, 15, 16],
+  ['f', 0, '<b>Benjamin</b', 10000]
+]);
+assert.equal(r.pause, 14, 'on se blesse encore après la fin');
+assert.deepEqual([r.pleineFin, r.suite, r.places], [['non', 'pleine'], [['n', 1]], 1]);
 assert.deepEqual(r.sort, [['sort', 5]], 'les autres ne doivent voir qu’un vrai départ');
 assert.ok(r.debit >= 110 && r.debit <= 245, 'débit : ' + r.debit);
-assert.deepEqual(r.revenu, ['bienvenue', 0, [], [], [], [0, 0, 100, 0]]);
+assert.deepEqual(r.revenu, ['bienvenue', 0, [], [], [], [0, 0, 100, 0], [15, 1, 0]]);
 assert.equal((await fetch(SITE + 'salle/BCDFG')).status, 426);
 console.log('serveur : bon');
 
@@ -326,6 +350,44 @@ assert.match(await C.ev("document.getElementById('dtx').textContent"), /^Mauvais
 await A.attend('/Zoé est mal tombé/.test(document.getElementById("feed").innerText)', 'la chute n’est pas annoncée');
 await C.attend('!__g.me.dead', 'il ne revient pas de sa chute');
 
+// 4 ter. la fin : A gagne, tout le monde lit les scores, puis repart de zéro, chacun à sa place et dans un village rangé
+await A.ev(
+  `(()=>{const g=__g;window.tueur=setInterval(()=>{const b=g.bots[1];if(g.net.fin||b.dead||g.net.gens.get(1).mort)return;g.me.shots++;g.hurt(b,300,g.me,g.me.p,true,'',new THREE.Vector3(0,0,4),20)},100)})()`
+);
+await B.ev('__g.net.vite=setInterval(()=>{if(__g.me.dead)__g.me.dt=0},50)');
+await A.attend('__g.net.k===14', 'les kills ne montent pas', 60000);
+assert.match(await C.ev("document.getElementById('feed').innerText"), /plus qu’un kill/);
+await C.attend("!document.getElementById('fin').hidden", 'pas d’écran de fin', 20000);
+await A.ev('clearInterval(tueur)');
+await B.ev('clearInterval(__g.net.vite)');
+await dors(200);
+assert.equal(await A.ev("document.getElementById('finT').textContent"), 'Vous gagnez !');
+const fin = await C.ev(
+  "[document.getElementById('finT').textContent,document.getElementById('finL').innerText,document.getElementById('finS').textContent]"
+);
+assert.equal(fin[0], '<img src=x> gagne');
+assert.match(fin[1], /^<img src=x>\s+15 kills\s+0 mort\s/);
+assert.match(fin[2], /^Nouvelle partie dans (9|10|8) s$/);
+await C.ev('__g.draw()');
+await C.screenshot({path: fileURLToPath(new URL('captures/31-fin-de-partie.png', import.meta.url)), timeout: 90000});
+for (const p of [A, B, C]) await p.attend('!__g.net.fin&&__g.net.tour===1', 'la partie suivante ne commence pas', 15000);
+await dors(700);
+for (const p of [A, B, C])
+  assert.deepEqual(
+    await p.ev(
+      `[__g.net.k,__g.me.k,__g.me.hp,__g.me.dead,document.getElementById('fin').hidden,__g.MC.bx[${bois}].on,[...__g.net.gens.values()].every(j=>!j.k&&!j.d&&!j.mort&&j.b.g.visible&&!j.b.dead)]`
+    ),
+    [0, 0, 100, false, true, true, true],
+    'nouvelle partie'
+  );
+const pos = await Promise.all([A, B, C].map(p => p.ev('[__g.me.p.x,__g.me.p.z]')));
+for (const [i, j] of [
+  [0, 1],
+  [0, 2],
+  [1, 2]
+])
+  assert.ok(Math.hypot(pos[i][0] - pos[j][0], pos[i][1] - pos[j][1]) > 25, 'deux joueurs repartent côte à côte : ' + pos.join(' '));
+
 // 5. Échap : la partie continue, on voit les autres bouger et ils nous savent au menu
 await A.keyboard.press('Escape');
 assert.equal(await A.ev('__g.state'), 'pause');
@@ -339,14 +401,21 @@ await B.ev('__g.key.avance=0');
 await A.click('#res');
 await A.ev('__g.soft=true');
 
-// 6. la connexion lâche, puis revient : même place, et les autres n'ont rien vu
+// 6. la connexion lâche, puis revient : même place, même score, et les autres n'ont rien vu
+await dors(1000);
+await A.ev(`__g.hurt(__g.bots[1],300,__g.me,__g.me.p,true,'',new THREE.Vector3(0,0,4),20)`);
+await A.attend('__g.net.k===1', 'le kill ne compte pas');
+await B.attend('__g.me.dead', 'pas de mort');
+await B.attend('!__g.me.dead', 'pas de retour');
+await dors(500);
 await C.ev(
   'window.partis=[];new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>partis.push(n.textContent)))).observe(document.getElementById("feed"),{childList:true})'
 );
-await A.ev('__g.net.ws.onclose();__g.net.ws=null');
+// (et comme si une nouvelle partie avait commencé pendant ce temps-là)
+await A.ev('__g.net.tour=0;__g.net.ws.onclose();__g.net.ws=null');
 assert.equal(await A.ev('__g.net.etat'), 'coupe');
 await A.attend("__g.net.etat==='salle'", 'la connexion ne revient pas');
-assert.deepEqual(await A.ev('[__g.net.id,__g.net.k]'), [0, 1], 'place ou score perdus');
+assert.deepEqual(await A.ev('[__g.net.id,__g.net.k,__g.net.tour]'), [0, 1, 1], 'place ou score perdus');
 await memePlace();
 assert.deepEqual(await C.ev('partis'), []);
 // un ami s'en va : son corps et son nom disparaissent

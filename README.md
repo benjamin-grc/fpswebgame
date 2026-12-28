@@ -30,6 +30,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 - `serveur/index.js` : une salle par code (un « Durable Object »), six joueurs au plus. Il donne les places, passe les messages, garde l'état des portes, et rend sa place à celui dont la connexion a lâché.
 - `src/js/78-reseau.js` : connexion, menu, corps et nom des autres joueurs. Chacun envoie sa position vingt fois par seconde ; on montre les autres avec un dixième de seconde de retard, un peu plus si la liaison est irrégulière, pour qu'ils glissent au lieu de sauter.
 - Les tirs : chacun décide de ce qu'il touche, sur son écran, et l'annonce ; le serveur seul retire de la vie, compte les kills et les morts, et protège un instant celui qui revient. La balle d'un ami vole aussi chez les autres, mais elle n'y blesse et n'y casse rien. Ce que l'un casse est cassé pour tous.
+- Le premier à quinze kills gagne (`VICTOIRE`, en tête de `serveur/index.js`) ; dix secondes plus tard, le serveur remet tout à zéro et relance une partie.
 - La liste des messages est en tête de la classe `Salle`. Deux versions différentes du jeu ne se mélangent pas dans une salle : changer le numéro de version dans `package.json` à chaque mise en ligne.
 - Fait : se voir, portes et objets cassés, tirs, scores. À venir : grenades, butin et zone communs, extraction.
 

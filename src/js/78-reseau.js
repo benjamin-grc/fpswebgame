@@ -16,6 +16,9 @@ const CADENCE = 50, // ms entre deux envois
     juge: false, // vrai pendant qu'on applique une décision du serveur
     k: 0,
     d: 0,
+    but: 0, // kills à atteindre
+    tour: 0, // numéro de la partie
+    fin: null, // entre deux parties : {id, nom, a : heure de la suivante}
     ping: 0,
     tE: 0, // dernier envoi
     dit: '', // dernier état envoyé
@@ -24,21 +27,16 @@ const CADENCE = 50, // ms entre deux envois
   };
 // il faut être sur le site : ni un fichier ouvert sur l'ordinateur, ni la page d'essai de claude.ai n'ont de serveur en face
 const enLigne = /^http/.test(location.protocol) && window.top === window;
-// le premier arrivé apparaît sur la place du village
-const MILIEU = [3, -11],
-  DEPARTS = [
-    [3, -1],
-    [3, -22.5],
-    [14.3, -4.5],
-    [-3.7, -17.7],
-    [12.1, -16.2],
-    [-7, -5.2]
-  ];
+// au début d'une partie, les places sont en cercle autour du village, une par joueur, et tournent d'une partie à l'autre ;
 // ensuite, on revient à une quarantaine de mètres du plus proche des autres, et si possible hors de leur vue
+const MILIEU = [3, -11];
 function depart() {
-  const l = [...net.gens.values()].filter(j => !j.mort && j.file.length).map(j => j.file[j.file.length - 1]);
-  let lieu = DEPARTS[max(0, net.id) % DEPARTS.length],
+  const l = net.neuve ? [] : [...net.gens.values()].filter(j => !j.mort && j.file.length).map(j => j.file[j.file.length - 1]),
+    a = (max(0, net.id) * PI) / 3 + net.tour * 0.4,
+    q = V();
+  let lieu = near(MILIEU[0] + sin(a) * 48, MILIEU[1] + cos(a) * 48, 9, q) ? [q.x, q.z] : MILIEU,
     note = 1e9;
+  net.neuve = false;
   for (let i = 0; l.length && i < 80; i++) {
     const x = MILIEU[0] + rnd(-60, 60),
       z = MILIEU[1] + rnd(-60, 60);
@@ -108,6 +106,7 @@ function quitterSalle() {
   net.portes.clear();
   net.casse.clear();
   net.k = net.d = 0;
+  net.fin = null;
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   if (jeu && jeu.multi && state !== 'menu') {
     if (state === 'play') pause();
@@ -126,12 +125,14 @@ const REFUS = {
 };
 // ce que le serveur nous dit
 const RECU = {
-  bienvenue(id, l, portes, casse, [k, d, vie, mort]) {
+  bienvenue(id, l, portes, casse, [k, d, vie, mort], [but, tour, fin]) {
     clearTimeout(net.garde);
     const retour = net.etat === 'coupe',
       avant = net.gens;
     net.id = id;
     net.etat = 'salle';
+    // une autre partie a commencé pendant la coupure
+    if (dansLeJeu() && net.tour !== tour) RECU.n(tour);
     net.essais = 0;
     net.dit = '';
     net.gens = new Map();
@@ -139,6 +140,9 @@ const RECU = {
     net.casse = new Set(casse);
     net.k = k;
     net.d = d;
+    net.but = but;
+    net.tour = tour;
+    net.fin = fin ? {id: fin[0], nom: fin[1], a: performance.now() + fin[2]} : null;
     for (const [i, nom, e, kj, dj, mj] of l) {
       // après une coupure, on garde les corps déjà en place
       const j = avant.get(i);
@@ -260,6 +264,7 @@ const RECU = {
     const nom = (j, m) => `<span class="${m ? 'a' : 'f'}">${m ? 'Vous' : sur(j ? j.nom : 'Un joueur')}</span>`;
     if (id === par) feed(`${nom(v, moi)} ${moi ? 'êtes' : 'est'} mal tombé`);
     else feed(`${nom(t, parMoi)} ${tete ? 'tête' : '›'} ${nom(v, moi)}`);
+    if (k === net.but - 1 && id !== par) feed(`${nom(t, parMoi)} : plus qu’un kill pour gagner`);
     if (moi && !me.dead) {
       A.blow(1);
       die((!parMoi && corpsDe(par)) || me);
@@ -281,6 +286,36 @@ const RECU = {
     if (!j) return;
     j.mort = j.corps = false;
     j.file.length = 0;
+  },
+  // quelqu'un a gagné : plus personne ne se blesse, on lit les scores en attendant la suite
+  f(id, nom, reste) {
+    net.fin = {id, nom, a: performance.now() + reste};
+    if (dansLeJeu() && id === net.id) apres(0.5, () => A.kill(true, 4));
+    majAmis();
+  },
+  // tout le monde repart de zéro
+  n(tour) {
+    net.fin = null;
+    net.tour = tour;
+    net.neuve = true;
+    net.k = net.d = 0;
+    net.portes.clear();
+    net.casse.clear();
+    for (const j of net.gens.values()) {
+      j.k = j.d = 0;
+      RECU.r(j.id);
+    }
+    if (dansLeJeu()) {
+      fermer(1);
+      bul.length = 0;
+      resetWorld();
+      me.k = me.d = 0;
+      spawnMe();
+      kills();
+      $('feed').innerHTML = '';
+      annonce(`Nouvelle partie : premier à ${net.but} kills`);
+    }
+    majAmis();
   },
   c(i) {
     net.casse.add(i);
@@ -326,7 +361,7 @@ function direCasse(b) {
 }
 // hurt() passe par ici : on rassemble les plombs d'une même image avant de les envoyer
 function annoncerCoup(e, d, by, head, imp, dist) {
-  if (by !== me) return;
+  if (by !== me || net.fin) return;
   if (e === me) {
     envoyer(['a', arrondi(min(600, d), 10)]);
     return;
@@ -534,6 +569,7 @@ function reseauTick() {
   for (const [id, [d, tete, arme, dist]] of net.coups) envoyer(['h', id, arrondi(min(600, d), 10), tete, arme, dist]);
   net.coups.clear();
   donnerEtat();
+  ecranFin();
   // les noms, au-dessus de ceux que l'on voit vraiment
   const t = performance.now();
   for (const j of net.gens.values()) {
@@ -560,6 +596,24 @@ function reseauTick() {
     j.el.style.opacity = o;
   }
 }
+// l'écran de fin : le gagnant, les scores, et le temps avant la partie suivante
+function ecranFin() {
+  $('fin').hidden = !net.fin;
+  if (!net.fin) return;
+  const s = max(0, Math.ceil((net.fin.a - performance.now()) / 1000)),
+    dit = [net.fin.nom, s, net.tableau].join();
+  if (dit === net.finDit) return;
+  net.finDit = dit;
+  $('finT').textContent = net.fin.id === net.id ? 'Vous gagnez !' : `${net.fin.nom} gagne`;
+  $('finS').textContent = s ? `Nouvelle partie dans ${s} s` : 'Nouvelle partie…';
+  $('finL').replaceChildren(
+    ...classement().map(j => {
+      const li = el('li', j.moi ? 'moi' : '', j.nom);
+      li.append(el('b', '', nb(j.k, 'kill')), el('b', '', nb(j.d, 'mort')));
+      return li;
+    })
+  );
+}
 function multiTip() {
   if (tm - net.gre < 2.5) return 'Entre amis, les grenades arrivent bientôt';
   const p = porteTip();
@@ -581,6 +635,10 @@ function codeNeuf() {
   return Array.from(r, v => a[v % a.length]).join('');
 }
 const lien = () => `${location.origin}${location.pathname}#${net.code}`;
+// du premier au dernier : le plus de kills, puis le moins de morts
+const classement = () =>
+    [{nom: propre($('aNom').value), k: net.k, d: net.d, moi: 1}, ...net.gens.values()].sort((a, b) => b.k - a.k || a.d - b.d),
+  nb = (n, t) => `${n} ${t}${n > 1 ? 's' : ''}`;
 function majAmis() {
   const dedans = net.etat === 'salle' || net.etat === 'coupe',
     joue = dansLeJeu(),
@@ -597,18 +655,17 @@ function majAmis() {
     $('zn').className = net.etat === 'coupe' ? 'out' : '';
   }
   if (!dedans) return;
-  const l = [{nom: propre($('aNom').value), k: net.k, d: net.d, moi: 1}, ...net.gens.values()].sort((a, b) => b.k - a.k || a.d - b.d),
+  const l = classement(),
     dit = l.map(j => [j.nom, j.k, j.d].join()).join() + joue;
   if (dit === net.tableau) return;
   net.tableau = dit;
   $('aGens').replaceChildren(
-    ...l.map(j =>
-      el('li', '', j.nom + (j.moi ? ' (vous)' : '') + (joue ? `, ${j.k} kill${j.k > 1 ? 's' : ''}, ${j.d} mort${j.d > 1 ? 's' : ''}` : ''))
-    )
+    ...l.map(j => el('li', '', j.nom + (j.moi ? ' (vous)' : '') + (joue ? `, ${nb(j.k, 'kill')}, ${nb(j.d, 'mort')}` : '')))
   );
   // à l'écran : le nom et les kills, du premier au dernier
   $('sc').hidden = !joue;
   $('sc').replaceChildren(
+    el('li', 'but', `Premier à ${net.but}`),
     ...l.map(j => {
       const li = el('li', j.moi ? 'moi' : '', j.nom);
       li.append(el('b', '', String(j.k)));
