@@ -115,6 +115,16 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.seg input:focus-
 .car{padding:10px 16px;display:grid;gap:6px}
 details.car{display:block;padding-block:0}summary{cursor:pointer;font:400 18px/46px var(--ti);list-style:none;display:flex;justify-content:space-between}summary::-webkit-details-marker{display:none}summary::after{content:"";width:11px;height:11px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg);align-self:center;margin:-6px 6px 0 0;transition:transform .12s}[open]>summary::after{transform:rotate(-135deg);margin-top:6px}details[open]{padding-bottom:12px}
 .set{display:grid;gap:4px}
+/* jouer entre amis */
+#amis p{margin:2px 0 10px}#menu #aDit{color:var(--or);min-height:1.5em}
+.ch{display:grid;grid-template-columns:8.4em minmax(0,240px);gap:12px;align-items:center;margin:6px 0 10px}
+.ch input{min-width:0;height:44px;padding:0 12px;font:400 18px var(--ti);color:var(--ink);background:#171a20;border:1px solid var(--encre);border-radius:5px;user-select:text;-webkit-user-select:text}
+.ch input::placeholder{color:#8a92a0}#aCode{text-transform:uppercase}
+#aHors .bt{margin-bottom:12px}#aHors.invite :is(#aNeuf,#aSaisie){display:none}.invite #aJoindre{background:var(--or);color:var(--encre);text-shadow:none}#aLeCode{font-size:36px;line-height:1.2;margin-left:12px;color:var(--or);user-select:text;-webkit-user-select:text;vertical-align:middle}
+#aGens{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:6px}#aGens li{padding:4px 12px;border:1px solid var(--encre);border-radius:5px;background:#4c5563}
+#amis a{color:var(--or)}
+/* le nom des amis, au-dessus de leur tête */
+#noms span{position:absolute;left:0;top:0;padding:1px 8px;font-size:13.5px;white-space:nowrap;color:var(--ink);background:rgba(33,37,45,.72);border-radius:4px;opacity:0;transition:opacity .15s}
 /* touches : une ligne par action, la case montre la touche et sert à la changer */
 .bind{columns:2;column-gap:26px;margin:2px 0 12px;font-size:13.5px;line-height:1.25}
 .bind div{break-inside:avoid;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:43px}

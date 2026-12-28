@@ -27,15 +27,18 @@ const js = transformSync(
   }
 ).code;
 
+// adresse du site : les messageries veulent une adresse complète pour afficher l'image du lien (outils/partage.mjs la refait)
+const SITE = 'https://ligne-de-rupture.garcia31benjamin03.workers.dev/';
 const {version} = JSON.parse(texte('package.json'));
 const html = texte('src/page.html')
   .replace('NUMERO', version)
+  .replace('ADRESSE', SITE)
   .replace('<!-- STYLE -->\n', () => {
     const css = texte('src/style.css').replace('POLICE', () => 'data:font/woff2;base64,' + base64('assets/polices/ligne-pixel.woff2'));
     return `<style>\n${css}</style>\n`;
   })
   .replace('<!-- SCRIPT -->\n', () => {
-    const donnees = `const GLB_SURV='${base64('assets/survivant.glb')}',SFX=${JSON.stringify(sons)};`;
+    const donnees = `const GLB_SURV='${base64('assets/survivant.glb')}',SFX=${JSON.stringify(sons)},VERSION='${version}';`;
     return `<script>\n${donnees}\n${js.replaceAll('</script', '<\\/script')}</script>\n`;
   });
 
@@ -54,8 +57,6 @@ writeFileSync(
   new URL('dist/_headers', root),
   '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n'
 );
-// adresse du site : les messageries veulent une adresse complète pour afficher l'image du lien (outils/partage.mjs la refait)
-const SITE = 'https://ligne-de-rupture.garcia31benjamin03.workers.dev/';
 copyFileSync(new URL('assets/partage.jpg', root), new URL('dist/partage.jpg', root));
 const phrase = 'Un jeu de tir en 3D dans le navigateur : arrivez les mains vides, fouillez le village, survivez aux quatorze autres.',
   icone = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#21252d"/><path d="M4 21h7l4-10 4 13 3-8h6" fill="none" stroke="#d9a94f" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;

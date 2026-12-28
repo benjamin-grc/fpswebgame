@@ -18,11 +18,19 @@ FPS 3D jouable dans le navigateur, avec three.js. Presque tout est généré par
 Ouvrir ensuite `dist/index.html` dans un navigateur.
 
 ## Mise en ligne
-Le site est servi par Cloudflare Workers, en fichiers statiques : `wrangler.jsonc` dit quoi assembler et quel dossier envoyer.
-Cloudflare surveille la branche `main` sur GitHub : tout ce qui y arrive est mis en ligne tout seul en une ou deux minutes.
+Le site est servi par Cloudflare Workers : `wrangler.jsonc` dit quoi assembler, quel dossier envoyer (`dist/`) et quel serveur lancer (`serveur/index.js`, pour les parties entre amis).
+Cloudflare peut surveiller la branche `main` sur GitHub : tout ce qui y arrive est alors mis en ligne tout seul. Sinon, `npx wrangler deploy` le fait à la main.
 On travaille donc sur une autre branche, et on ne fusionne dans `main` que ce qu'on veut montrer. `dist/contenu.html` n'est pas mis en ligne.
-Pour essayer comme en ligne, sur son ordinateur : `npx wrangler dev`.
 L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `node outils/partage.mjs` la refait. Si l'adresse du site change, la corriger dans `build.mjs` (`SITE`).
+
+## Parties entre amis
+`npm run serveur` lance le site et son serveur sur l'ordinateur ; on ouvre l'adresse affichée dans deux fenêtres côte à côte pour jouer à deux tout seul.
+Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name ligne-de-rupture-essai` crée un second site, à part.
+
+- `serveur/index.js` : une salle par code (un « Durable Object »), six joueurs au plus. Il donne les places, passe les messages, garde l'état des portes, et rend sa place à celui dont la connexion a lâché.
+- `src/js/78-reseau.js` : connexion, menu, corps et nom des autres joueurs. Chacun envoie sa position vingt fois par seconde ; on montre les autres avec un dixième de seconde de retard, un peu plus si la liaison est irrégulière, pour qu'ils glissent au lieu de sauter.
+- La liste des messages est en tête de la classe `Salle`. Deux versions différentes du jeu ne se mélangent pas dans une salle : changer le numéro de version dans `package.json` à chaque mise en ligne.
+- Fait : se voir, postures, armes en main, portes. À venir : tirs et dégâts, butin et zone communs, extraction.
 
 ## Organisation
 | Fichier | Contenu |

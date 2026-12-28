@@ -166,6 +166,7 @@ class Bot {
     this.ph = rnd(6);
     this.spot = 0;
     this.dead = true;
+    this.net = null; // l'ami qui habite ce corps, en partie entre amis
     this.rt = 0;
     this.dir = V();
   }
@@ -184,6 +185,8 @@ class Bot {
     this.g.visible = true;
     this.vy = 0;
     this.cr = 0;
+    this.ca = 0; // allongé, de 0 à 1
+    this.vise = false;
     this.ag = 0;
     this.spot = 0;
     this.yaw = rnd(2 * PI);
@@ -239,6 +242,7 @@ class Bot {
     }
   }
   up_(dt) {
+    if (this.net) return this.suivre(dt);
     if (this.dead) {
       this.rt -= dt;
       this.fallStep(dt);
@@ -362,7 +366,8 @@ class Bot {
     s = min(s, 6);
     const o = this.ph;
     this.ph += s * dt * 2.3;
-    if (floor(o / PI) !== floor(this.ph / PI) && this.p.distanceTo(cam.position) < 24 && s > 1) A.foot(s > 4 ? 0.24 : 0.15, this.p, this);
+    if (floor(o / PI) !== floor(this.ph / PI) && this.p.distanceTo(cam.position) < 24 && s > 1)
+      A.foot(!this.net ? (s > 4 ? 0.24 : 0.15) : this.ca > 0.5 ? 0.05 : this.cr ? 0.08 : s > 5.4 ? 0.32 : 0.2, this.p, this);
     const a = min(1, s / 3.5) * 0.75,
       c = (this.kc = damp(this.kc || 0, this.cr ? 1 : 0, 9, dt));
     this.l[0].rotation.x = sin(this.ph) * a + c * 1.15;

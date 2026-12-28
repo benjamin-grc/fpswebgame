@@ -58,9 +58,11 @@ function step(dt) {
     cam.updateProjectionMatrix();
     rig.visible = false;
   }
-  if (state === 'play') {
+  // entre amis, le menu n'arrête rien : on reste debout dans le village, les mains occupées ailleurs
+  if (state === 'play' || (state === 'pause' && jeu.multi)) {
     upMe(dt);
-    if (state !== 'play') return;
+    if (state !== 'play' && state !== 'pause') return;
+    if (jeu.multi) viserPorte();
     upBullets(dt);
     upNades(dt);
     upEclat(dt);
@@ -201,7 +203,8 @@ function image(t) {
   let dt = clamp(raw, 0.001, 0.05);
   pads(dt);
   dt = slowTick(dt, raw);
-  if (state !== 'pause') step(dt);
+  if (state !== 'pause' || jeu.multi) step(dt);
+  reseauTick();
   draw();
   // baisse la résolution si la machine peine
   if (state === 'play' && ++fr > 60 && raw < 0.5) {
@@ -238,6 +241,13 @@ $('res').onclick = () => {
   resume();
 };
 window.__g = {
+  net,
+  appeler,
+  raccrocher,
+  quitterSalle,
+  reseauTick,
+  donnerEtat,
+  etatA,
   vignette,
   oeil,
   PIECES,

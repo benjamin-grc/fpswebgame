@@ -9,7 +9,7 @@ const GREN = {
 Object.assign(me, {gs: 'gren', av: 0, raf: 0});
 const stock = id => me[GREN[id].c];
 const texteGren = () =>
-  jeu.stand ? GREN[me.gs].n : SORTES.some(id => stock(id) > 0) ? `${GREN[me.gs].n} ×${stock(me.gs)}` : 'pas de grenade';
+  jeu.multi ? '' : jeu.stand ? GREN[me.gs].n : SORTES.some(id => stock(id) > 0) ? `${GREN[me.gs].n} ×${stock(me.gs)}` : 'pas de grenade';
 function nade() {
   const id = me.gs;
   if (me.gt > 0 || me.dead) return;
@@ -244,6 +244,10 @@ function upEclat(dt) {
 const roue = {b: 0, t: 0, o: false, x: 0, y: 0, vu: false, aide: -99, el: null},
   ANG = [-90, 150, 30];
 function grenBas() {
+  if (jeu.multi) {
+    net.tir = tm;
+    return;
+  }
   if (me.dead || roue.b || sacO) return;
   roue.b = 1;
   roue.t = performance.now();

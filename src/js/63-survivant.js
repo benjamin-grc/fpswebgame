@@ -223,8 +223,10 @@ Bot.prototype.anim = function (dt, s, pt) {
   if ((d > 9 && f < -4) || (d > 95 && (this.lod = (this.lod || 0) + 1) % 3)) return;
   const fw = -(this.v.x * sin(this.yaw) + this.v.z * cos(this.yaw)),
     bk = !this.dummy && fw < -0.6 ? 1 : 0,
+    ca = this.ca || 0,
     run = smooth(2.2, 3.6, s),
-    mv = smooth(0.15, 1, s),
+    // allongé, les jambes rampent : elles ne marchent plus
+    mv = smooth(0.15, 1, s) * (1 - ca),
     w = this.wt_ || (this.wt_ = {i: 1, w: 0, r: 0, b: 0});
   w.i = damp(w.i, 1 - mv, 10, dt);
   w.w = damp(w.w, mv * (1 - run) * (1 - bk), 10, dt);
@@ -266,20 +268,40 @@ Bot.prototype.anim = function (dt, s, pt) {
       rotW(B['LowerLeg' + q], R_, -a * 1.75 - (q === 'R' ? 0.3 * k : 0));
       rotW(B['Foot' + q], R_, a * 0.7);
     }
+  if (ca > 0.03)
+    for (const [q, c] of [
+      ['L', -1],
+      ['R', 1]
+    ]) {
+      const a = ca * (0.1 + max(0, sin(this.ph * 1.6 + (c > 0 ? PI : 0))) * 0.55 * min(1, s));
+      rotW(B['UpperLeg' + q], R_, ca * 0.3);
+      rotW(B['UpperLeg' + q], _ve.set(0, 1, 0).clone(), -c * a);
+      rotW(B['LowerLeg' + q], _ve.set(0, 1, 0).clone(), c * a * 1.3);
+      rotW(B['Foot' + q], R_, -ca * 0.9);
+    }
   const wb = sin(this.ph * 1) * min(1, s / 4);
   rotW(B.Abdomen, R_, (pt || 0) * 0.5 + this.fx.x * 0.8 - (s > 3.5 ? 0.12 : 0));
   rotW(B.Torso, _ve.set(-sin(this.yaw), 0, -cos(this.yaw)).clone(), wb * 0.17 + sin(tm * 2.1 + this.hz0) * 0.025);
+  if (ca > 0.03) {
+    rotW(B.Torso, R_, ca * 0.32);
+    rotW(B.Head, R_, ca * 0.95);
+  }
   rotW(B.Head, _ve.set(-sin(this.yaw), 0, -cos(this.yaw)).clone(), -wb * 0.26 + sin(tm * 1.7 + this.hz0) * 0.05);
   if (abs(this.fz.x) > 0.01) rotW(B.Torso, _ve.set(-sin(this.yaw), 0, -cos(this.yaw)).clone(), -this.fz.x * 0.5);
   if (abs(this.tw.x) > 0.01) rotW(B.Torso, _ve.set(0, 1, 0).clone(), this.tw.x * 0.7);
   const ar = this.gun.visible;
   if (!ar) return;
-  const aim = this.tg || this.dummy ? 1 : 0,
+  const aim = this.tg || this.dummy || this.vise || ca > 0.4 ? 1 : 0,
     h = (this.ah = damp(this.ah, aim, 8, dt)),
     c = _va.setFromMatrixPosition(B.Torso.matrixWorld).clone();
   this.b.worldToLocal(c);
-  this.hold.position.set(c.x + lerp(0.05, 0.09, h), c.y + lerp(0.04, 0.2, h), c.z + lerp(-0.16, -0.13, h));
-  this.hold.rotation.set(lerp(-0.42, 0, h) + (pt || 0) + this.fx.x * 0.5, lerp(0.72, 0, h) + this.tw.x * 0.6, lerp(-0.2, 0, h));
+  // allongé, le corps est couché mais l'arme reste droite, devant la tête
+  this.hold.position.set(c.x + lerp(0.05, 0.09, h), c.y + lerp(lerp(0.04, 0.2, h), 0.5, ca), c.z + lerp(lerp(-0.16, -0.13, h), 0.1, ca));
+  this.hold.rotation.set(
+    lerp(-0.42, 0, h) + ca * (PI / 2) + (pt || 0) + this.fx.x * 0.5,
+    lerp(0.72, 0, h) + this.tw.x * 0.6,
+    lerp(-0.2, 0, h)
+  );
   const sc = this.w === 2 || this.w === 9 || this.w === 10 ? 0.62 : 1;
   this.hold.updateMatrixWorld(true);
   const P = (x, y, z) => this.hold.localToWorld(V(x, y, z)),

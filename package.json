@@ -1,13 +1,15 @@
 {
   "name": "ligne-de-rupture",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "format": "prettier --write \"src/js/*.js\" \"tests/*.mjs\" \"outils/*.mjs\" build.mjs",
+    "format": "prettier --write \"src/js/*.js\" \"tests/*.mjs\" \"outils/*.mjs\" serveur/index.js build.mjs",
+    "serveur": "wrangler dev",
     "verifie": "node outils/verifie.mjs",
-    "test": "npm run verifie && npm run build && node tests/smoke.mjs",
+    "test": "npm run verifie && npm run build && node tests/smoke.mjs && node tests/multi.mjs",
+    "test:multi": "npm run build && node tests/multi.mjs",
     "test:son": "npm run build && node tests/son.mjs"
   },
   "devDependencies": {
@@ -16,6 +18,7 @@
     "globals": "^17.15.1",
     "playwright": "^1.50.0",
     "prettier": "^3.10.3",
-    "three": "0.147.0"
+    "three": "0.147.0",
+    "wrangler": "^4.177.0"
   }
 }

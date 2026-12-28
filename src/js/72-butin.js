@@ -489,10 +489,14 @@ function interagir() {
   if (me.dead) return;
   porte_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1) ? actionner(porte_) : grab();
 }
+function porteTip() {
+  if (!porte_ || (look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1)) return '';
+  return isT ? (porte_.but ? 'Fermer la porte' : 'Ouvrir la porte') : `${K('agit')} pour ${porte_.but ? 'fermer' : 'ouvrir'} la porte`;
+}
 function lootTip() {
   if (me.heal > 0) return `Soin en cours, ${me.heal.toFixed(1)} s`;
-  if (porte_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1))
-    return isT ? (porte_.but ? 'Fermer la porte' : 'Ouvrir la porte') : `${K('agit')} pour ${porte_.but ? 'fermer' : 'ouvrir'} la porte`;
+  const p = porteTip();
+  if (p) return p;
   if (look_)
     return `${isT ? 'Prendre' : K('agit') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
   if (tm - lootT < 14) return isT ? 'Le sac s’ouvre avec le bouton Sac' : K('sac') + ' pour ouvrir le sac';
@@ -504,7 +508,7 @@ function lootTip() {
 function hudLoot() {
   const l = jeu.butin;
   $('inv').hidden = $('arb').hidden = !l;
-  for (const b of document.querySelectorAll('.lo')) b.hidden = !l;
+  for (const b of document.querySelectorAll('.lo')) b.hidden = !l && !(jeu.multi && b.dataset.k === 'agit');
   if (!l) return;
   const v = $('inv');
   v.textContent = '';

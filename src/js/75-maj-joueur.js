@@ -35,6 +35,12 @@ function upMe(dt) {
   me.lastHit += dt;
   if (!jeu.butin && me.lastHit > 5 && me.hp < 100) me.hp = min(100, me.hp + 22 * dt);
   me.sup = max(0, me.sup - dt * 0.55);
+  if (jeu.multi) {
+    // les tirs ne passent pas encore d'un joueur à l'autre
+    if (inp.fire || inp.q > 0) net.tir = tm;
+    inp.fire = false;
+    inp.q = 0;
+  }
   let fx = (key.droite ? 1 : 0) - (key.gauche ? 1 : 0) + (inp.jx || 0),
     fz = (key.avance ? 1 : 0) - (key.recule ? 1 : 0) + (inp.jy || 0);
   const l = hypot(fx, fz);
@@ -566,7 +572,7 @@ function upMe(dt) {
     if (me.pI !== p) $('pos').className.baseVal = 'p' + (me.pI = p);
   }
   $('tip').textContent =
-    (jeu.butin ? lootTip() : aideRoue()) ||
+    (jeu.butin ? lootTip() : jeu.multi ? multiTip() : aideRoue()) ||
     (rl && gun.mc > 0 && gun.mc < 1.7
       ? magText()
       : me.rel || w.melee

@@ -7,6 +7,7 @@
   <div id="vig"></div><div id="hurt"></div><div id="eclat" hidden></div>
   <div id="scope" hidden><svg viewBox="-100 -100 200 200" stroke="#050a0b" fill="none"><path stroke-width="2.4" d="M-112 0H-40M40 0H112M0 40V112"/><path stroke-width=".55" d="M-40 0H40M0 -100V40"/><path id="mil" stroke-width=".7"/><circle r="1" fill="#ff3b22" stroke="none"/></svg><i id="omb"></i><i id="tub"></i></div>
   <div id="dirs"></div>
+  <div id="noms"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><i></i></div>
   <svg id="hit" viewBox="-22 -22 44 44"><path d="M-17 -17L-7 -7M17 -17L7 -7M-17 17L-7 7M17 17L7 7"/></svg>
   <div id="haut"><div id="lt" hidden><b id="alv"></b><span id="zn"></span></div><div id="kl"><b id="kn">0</b><span id="kt">kill</span></div></div>
@@ -40,6 +41,24 @@
   <p id="sub">Vous arrivez les mains vides, et la zone se referme. Fouillez les maisons, armez-vous et survivez aux quatorze autres.</p>
   <div class="bt"><button class="go" id="res" hidden>Reprendre</button><button class="go" id="play" disabled>Chargement…</button><button id="range">Stand de tir</button><button id="ecran" type="button">Plein écran</button></div>
   <p id="ecranDit" role="status" hidden></p>
+  <details class="car" id="amis"><summary>Jouer entre amis</summary>
+    <div id="aIci">
+      <div id="aHors">
+        <p id="aPhrase">Créez une partie et envoyez le lien, ou entrez le code d'un ami. Six joueurs au plus.</p>
+        <label class="ch">Votre nom<input type="text" id="aNom" maxlength="14" placeholder="Joueur" autocomplete="nickname" spellcheck="false"></label>
+        <div class="bt" id="aNeuf"><button type="button" class="go" id="aCreer">Créer une partie</button></div>
+        <label class="ch" id="aSaisie">Code d'un ami<input type="text" id="aCode" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <div class="bt"><button type="button" id="aJoindre">Rejoindre</button></div>
+      </div>
+      <div id="aSalle" hidden>
+        <p>Code de la partie <b id="aLeCode"></b></p>
+        <ul id="aGens"></ul>
+        <div class="bt"><button type="button" class="go" id="aEntrer">Entrer dans la partie</button><button type="button" id="aCopier">Copier le lien</button><button type="button" id="aQuitter">Quitter</button></div>
+      </div>
+      <p id="aDit" role="status"></p>
+    </div>
+    <p id="aAilleurs">Pour jouer entre amis, ouvrez le jeu sur <a href="ADRESSE" target="_blank" rel="noopener">son site</a>.</p>
+  </details>
   <div id="pads" class="car" hidden>
     <p id="padn"></p>
     <div class="ck"><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>

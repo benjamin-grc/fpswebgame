@@ -221,7 +221,7 @@ function pads(dt) {
     if (fait(a)) press(a);
   if (lache('tir')) inp.fire = false;
   if (lache('vise')) inp.ads = false;
-  if (fait('agit')) press(jeu.butin && (look_ || porte_) ? 'agit' : 'recharge');
+  if (fait('agit')) press((jeu.butin || jeu.multi) && (look_ || porte_) ? 'agit' : 'recharge');
   // un appui pour s'accroupir, plus long pour s'allonger
   if (fait('accroupi')) {
     pad.oc = me.co;

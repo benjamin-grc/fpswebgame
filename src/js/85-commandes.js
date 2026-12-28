@@ -143,7 +143,7 @@ const APPUI = {
   },
   allonge: () => poser(me.co ? 0 : 2),
   recharge: reload,
-  agit: () => jeu.butin && interagir(),
+  agit: () => (jeu.butin || jeu.multi) && interagir(),
   soin: () => jeu.butin && heal(),
   grenade: grenBas,
   sac: ouvrir,
@@ -197,7 +197,8 @@ const ctrlPris = () => !!(acte('ControlLeft') || acte('ControlRight'));
 addEventListener('keydown', e => {
   const a = acte(e.code);
   if (state !== 'play') {
-    if (e.repeat || e.metaKey || e.ctrlKey) return;
+    // on écrit son nom ou un code : les lettres ne commandent rien
+    if (e.repeat || e.metaKey || e.ctrlKey || e.target.matches('input[type=text]')) return;
     if (a === 'plein') basculePlein();
     else if (a === 'pause' && state === 'pause') $('res').click();
     return;

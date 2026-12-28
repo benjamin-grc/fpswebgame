@@ -99,8 +99,7 @@ function die(by) {
 }
 function spawnMe() {
   // au butin, startLoot place ensuite tout le monde loin les uns des autres
-  const x = jeu.stand ? LX : 0,
-    z = jeu.stand ? 83 : 0;
+  const [x, z, yaw] = jeu.stand ? [LX, 83, 0] : jeu.multi ? depart() : [0, 0, 0];
   // au stand, on garde ce qu'on avait monté d'une vie à l'autre
   if (jeu.butin || me.monte !== jeu) {
     me.att = W.map((w, i) => (jeu.butin ? {} : {...ORIG[i]}));
@@ -115,7 +114,7 @@ function spawnMe() {
     dead: false,
     hp: 100,
     vy: 0,
-    yaw: 0,
+    yaw,
     pitch: 0,
     rp: 0,
     ry: 0,

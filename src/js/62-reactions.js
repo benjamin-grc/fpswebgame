@@ -24,7 +24,8 @@ function slowReset() {
 }
 // transforme le temps réel d'une image en temps de jeu
 function slowTick(raw, vrai = raw) {
-  if (state === 'pause') return raw;
+  // entre amis, le temps est le même pour tous
+  if (state === 'pause' || (jeu && jeu.multi)) return raw;
   if (state !== 'play') {
     if (slo.T) slowReset();
     return raw;

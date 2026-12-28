@@ -3,8 +3,11 @@
 // pour en ajouter un, l'extraction par exemple, on ajoute sa ligne ici et son bouton dans page.html
 const MODES = {
   loot: {nom: 'Dernier debout', butin: 1, carte: () => MC},
-  range: {nom: 'Stand de tir', stand: 1, carte: () => MA}
+  range: {nom: 'Stand de tir', stand: 1, carte: () => MA},
+  // entre amis (78-reseau.js) : pour l'instant on se promène au village, toutes les armes en main, sans tirer
+  multi: {nom: 'Entre amis', multi: 1, carte: () => MC}
 };
+const SOUS_TITRE = $('sub').textContent;
 function resetWorld() {
   for (const b of bx) {
     if ((!b.on || b.fuse) && !b.never) {
@@ -45,6 +48,8 @@ const CIBLES = [
   [-2, -78, 0]
 ];
 function start(m) {
+  // une partie en solo ne se joue pas en restant chez ses amis
+  if (m !== 'multi' && net.etat !== 'hors') quitterSalle();
   fermer(1);
   me.monte = null;
   plusTard.length = 0;
@@ -75,8 +80,9 @@ function start(m) {
   $('pts').innerHTML = '';
   bots.forEach((b, i) => {
     b.dummy = b.mv = 0;
-    if (!jeu.stand) return b.spawn(0, 0);
-    const c = CIBLES[i];
+    b.net = null;
+    if (jeu.butin) return b.spawn(0, 0);
+    const c = jeu.stand && CIBLES[i];
     if (!c) {
       Object.assign(b, {dead: true, off: 1});
       b.g.visible = false;
@@ -88,13 +94,17 @@ function start(m) {
     b.dummy = 1;
     b.mv = c[2];
   });
-  $('lt').hidden = !jeu.butin;
+  $('lt').hidden = !!jeu.stand;
+  $('kl').hidden = !!jeu.multi;
   spawnMe();
   if (jeu.butin) startLoot();
+  $('noms').textContent = '';
+  if (jeu.multi) installer();
   resume();
 }
 function resume() {
   state = 'play';
+  majAmis();
   $('menu').hidden = true;
   $('hud').hidden = false;
   $('touch').hidden = !isT;
@@ -120,9 +130,14 @@ function pause() {
   document.body.style.cursor = '';
   if (document.pointerLockElement) document.exitPointerLock();
   toutLacher();
+  if (jeu.multi) $('amis').open = true;
   menu(
-    'En pause',
-    jeu.stand ? `${me.hits} touches sur ${me.shots} tirs.` : `${bots.filter(b => !b.dead).length + 1} survivants, ${me.k} éliminations.`,
+    jeu.multi ? 'La partie continue' : 'En pause',
+    jeu.multi
+      ? 'Vos amis vous voient toujours, sur place.'
+      : jeu.stand
+        ? `${me.hits} touches sur ${me.shots} tirs.`
+        : `${bots.filter(b => !b.dead).length + 1} survivants, ${me.k} éliminations.`,
     true
   );
 }

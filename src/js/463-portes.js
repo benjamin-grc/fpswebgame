@@ -121,6 +121,7 @@ function actionner(p, ouvrir = !p.but) {
     return false;
   }
   p.but = ouvrir ? 1 : 0;
+  if (jeu && jeu.multi) envoyer(['p', portes.indexOf(p), p.but]);
   A.porte(V(p.x, p.y + 1, p.z), ouvrir);
   return true;
 }
