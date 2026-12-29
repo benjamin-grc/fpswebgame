@@ -38,6 +38,18 @@ function courbe(t, k) {
     r.push((2 * s3 - 3 * s2 + 1) * a[j + 1] + (s3 - 2 * s2 + s) * h * P[i - 1][j] + (3 * s2 - 2 * s3) * b[j + 1] + (s3 - s2) * h * P[i][j]);
   return r;
 }
+// la main gauche sur la crosse du pistolet éclairant : le reflet exact de la main droite sur une poignée.
+// Le pistolet suit la main (placerTenus) ; ici, on dit où il pointe et on en déduit la main
+const FUSEE_D = [0.16, -0.2, -1],
+  FUSEE_N = [1, 0.05, 0.12];
+function viserCiel(p, haut) {
+  const q = new T.Quaternion().setFromEuler(new T.Euler(haut, -0.12, 0.06, 'YXZ')),
+    t = l =>
+      V(...l)
+        .applyQuaternion(q)
+        .toArray();
+  return ['corps', p, t(FUSEE_D), t(FUSEE_N)];
+}
 /* où vont les mains. Chaque lieu : [ce qui le porte, creux de la paume, direction des doigts, direction de la paume] */
 // porteurs : arme, mag, cul (culasse), lvr (levier), corps (le joueur, sans l'arme)
 const LIEUX = {
@@ -104,8 +116,8 @@ const LIEUX = {
   lache: () => ['corps', [-0.1, 0.02, -0.62], [0.12, 0.5, -0.86], [0.2, -0.86, -0.47]],
   suite: () => ['corps', [-0.02, -0.3, -0.62], [0.3, -0.5, -0.8], [0.3, -0.8, 0.5]],
   // le pistolet éclairant, bras gauche tendu vers le ciel ; puis le coup qui le relève
-  leve: () => ['corps', [-0.13, -0.05, -0.44], [0.08, 0.26, -0.96], [1, 0.05, 0.1]],
-  cabre: () => ['corps', [-0.13, 0.02, -0.37], [0.08, 0.72, -0.69], [1, 0.05, 0.1]],
+  leve: () => viserCiel([-0.15, -0.11, -0.43], 0.3),
+  cabre: () => viserCiel([-0.15, -0.06, -0.37], 0.72),
   // l'injecteur : devant soi, puis contre l'avant-bras
   montre: () => ['corps', [-0.05, -0.13, -0.46], [0.75, 0.25, -0.6], [0.35, 0.1, 0.93]],
   pique: () => ['corps', [0.02, -0.135, -0.45], [0.82, -0.1, -0.55], [0.3, -0.93, 0.2]],
@@ -1022,8 +1034,19 @@ function placerTenus(w, ges, P) {
   if (me.jT > 0 && me.jI === 'fusee') {
     // la crosse au creux de la main gauche
     const t = tenir(me.jT > 0.13 * me.jD && me.jT < 0.8 * me.jD ? 'fusee' : '', FAIRE.fusee);
-    t.quaternion.copy(h.quaternion).multiply(lieu_.q.setFromEuler(lieu_.e.set(0, 0, -PI / 2)));
-    t.position.set(0.021, 0.056, -0.046).applyQuaternion(t.quaternion).add(h.position);
+    placerTenus.q ||= orienter(FUSEE_D, FUSEE_N).invert();
+    t.quaternion.copy(h.quaternion).multiply(placerTenus.q);
+    // de l'origine du pistolet au creux de la paume, posée sur le flanc gauche de la crosse
+    t.position.set(0.019, 0.056, -0.046).applyQuaternion(t.quaternion).add(h.position).add(_v.copy(CREUX).applyQuaternion(h.quaternion));
+    const o = tenus.fusee;
+    if (o) {
+      if (!o.flamme) {
+        o.add((o.flamme = fl()));
+        o.flamme.position.set(0, 0, -0.17);
+        o.flamme.scale.setScalar(0.24);
+      }
+      o.flamme.visible = me.jT > 0.48 && me.jT < 0.55;
+    }
   } else if (me.jT > 0 && me.jT < 0.2) {
     const t = tenir(me.jI, FAIRE[me.jI]);
     t.position.set(0.004, -0.05, -0.085).applyQuaternion(h.quaternion).add(h.position);
@@ -1038,6 +1061,8 @@ function placerTenus(w, ges, P) {
     t.quaternion.copy(g.quaternion).multiply(g.mag.quaternion);
   } else tenir('');
 }
+// où est, dans le monde, le bout du canon du pistolet éclairant
+const boucheFusee = () => vm2w(V(0, 0, -0.17).applyMatrix4(TENU.matrixWorld));
 // arrivée souple, avec un léger dépassement
 const retourSouple = t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 const MONTEE = {

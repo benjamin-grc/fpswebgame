@@ -304,6 +304,19 @@ function menuPad(dt, hit, now, x, y) {
   }
   if (hit('x')) e.click();
 }
+// du papier froissé sous chaque choix : dès l'appui à la souris ou au doigt, à la validation au clavier et à la manette
+const touche_ = e => {
+  const b = e.target.closest?.('button,summary,label,input,select,a,.obj,.tuile');
+  if (!b || b.disabled || !b.closest('#menu,#sacoche')) return;
+  // une étiquette et sa case ne font qu'un seul clic
+  const t = performance.now(),
+    deja = e.type === 'click' && (e.detail || t - touche_.t < 40);
+  touche_.t = t;
+  if (deja) return;
+  if (!A.c) A.init();
+  A.papier(b.classList.contains('go'));
+};
+touche_.t = -1e3;
 // le clavier et la souris reprennent la main dès qu'on s'en sert
 const padOff = () => {
   if (!pad.on) return;
@@ -318,3 +331,4 @@ for (const n of ['pointerdown', 'keydown'])
     if (!A.c) A.init();
     else if (A.c.state === 'suspended') A.c.resume();
   });
+for (const n of ['pointerdown', 'click']) addEventListener(n, touche_, true);

@@ -612,6 +612,67 @@ const A = {
     this.smp('clic', o, t, v * 0.85, clamp(f / 1900, 0.62, 1.5), 0.3) || this.noise(t, d, v, 'bandpass', f, f * 0.6, 4, o);
     this.tone(t, 0.03, v * 0.14, f * 0.3, f * 0.17, 'triangle', o);
   },
+  /* papier froissé sous le doigt, dans les menus : une grêle de petits craquements très secs, forts et rares ou faibles et
+     nombreux, groupés en deux ou trois pressions. Tout est calculé une fois, puis tiré au sort */
+  froisser(L, plis) {
+    const c = this.c,
+      r = c.sampleRate,
+      b = c.createBuffer(1, floor(r * L), r),
+      o = b.getChannelData(0),
+      p = [];
+    for (let i = 0; i < plis; i++)
+      p.push([i ? L * (0.12 + 0.62 * (i / plis)) + rnd(-0.02, 0.02) : 0.004, rnd(0.018, 0.045) * (1 + L), i ? rnd(0.45, 0.9) : 1]);
+    // la feuille qui glisse sur elle-même
+    let g = 0,
+      h = 0,
+      m = 0;
+    for (let i = 0; i < o.length; i++) {
+      const t = i / r;
+      let e = 0;
+      for (const [u, d, a] of p) if (t > u) e += a * min(1, (t - u) / 0.004) * exp((u - t) / d);
+      const n = sr();
+      g += (n - g) * 0.55;
+      h += (g - h) * 0.16;
+      if (i % 90 === 0) m = random() ** 2;
+      o[i] = (g - h) * e * (0.05 + 0.13 * m);
+    }
+    // les craquements : chacun fait sonner la feuille un instant
+    for (const [u, d, a] of p)
+      for (let k = 0, n = 34 + 60 * L; k < n; k++) {
+        const t = u - d * Math.log(1 - random() * 0.97),
+          v = a * 0.055 * min(9, (1 - random()) ** -0.62) * exp((u - t) / (d * 2.4)),
+          f = 900 * 9 ** random(),
+          q = rnd(0.00025, 0.0016) * (3200 / (f + 1400) + 0.4),
+          w = rnd(0, 7),
+          s = floor(t * r);
+        for (let i = 0, l = floor(q * 7 * r); i < l && s + i < o.length; i++) {
+          const x = i / r;
+          o[s + i] += v * exp(-x / q) * (sin(PI * 2 * f * x + w) * 0.7 + sr() * 0.45);
+        }
+      }
+    // toutes les prises à la même force, sans aigu qui pique ni craquement qui dépasse
+    let x = 0,
+      y = 0;
+    for (let i = 0; i < o.length; i++) {
+      o[i] = y += (o[i] - y) * 0.72;
+      x += y * y;
+    }
+    x = 0.085 / Math.sqrt(x / o.length);
+    for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * x * 1.3) * 0.77 * min(1, (o.length - i) / (r * 0.02));
+    return b;
+  },
+  papier(fort) {
+    if (!this.c) return;
+    const n = fort ? 'chiffon' : 'papier',
+      l = (this.s[n] ||= []),
+      faire = () => l.push(fort ? this.froisser(0.42, 4) : this.froisser(0.15 + l.length * 0.012, 2));
+    // une prise tout de suite, les autres quand la page souffle
+    if (!l.length) {
+      faire();
+      for (let i = 1; i < (fort ? 3 : 6); i++) setTimeout(faire, 300 * i);
+    }
+    this.smp(n, this.vol, 0, fort ? 0.8 : 0.6, rnd(0.9, 1.12));
+  },
   // ce qu'on a sous les pieds
   sol(e) {
     const x = e.p.x,

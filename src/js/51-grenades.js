@@ -39,12 +39,17 @@ function nade() {
   me.rel = 0;
   apres(tir ? 0.48 : 0.2, () => {
     if (me.dead) return;
-    const d = _v.set(0, 0.17, -1).normalize().transformDirection(cam.matrixWorld),
+    const d = V(0, 0.17, -1).normalize().transformDirection(cam.matrixWorld),
       p = cam.position.clone().addScaledVector(d, 0.4),
-      v = d
-        .clone()
-        .multiplyScalar(tir ? 38 : 17)
-        .add(_p.set(me.vel.x * 0.5, 1.5, me.vel.z * 0.5));
+      v = d.clone();
+    if (tir) {
+      // elle sort du canon, sauf s'il est dans un mur, et va là où l'on regarde
+      const b = boucheFusee(),
+        l = b.distanceTo(cam.position);
+      if (!castWorld(cam.position, b.clone().sub(cam.position).normalize(), l + 0.1)) p.copy(b);
+      v.multiplyScalar(30).add(cam.position).sub(p).normalize();
+    }
+    v.multiplyScalar(tir ? 38 : 17).add(_p.set(me.vel.x * 0.5, 1.5, me.vel.z * 0.5));
     if (jeu.multi) direLance(id, p, v);
     throwN(me, p, v, id);
     if (!tir) return A.foot(0.25);
@@ -53,8 +58,22 @@ function nade() {
     shake(0.16);
     gun.po = 1;
     me.since = min(me.since, 1);
-    for (let i = 0; i < 7; i++) fire.add(p, d.x * 6 + sr(), d.y * 6 + sr(), d.z * 6 + sr(), 0.12, 0.2, 0.04, [1, 0.7, 0.4], 1.5, 0, 2);
-    smoke.add(p, d.x * 1.4, d.y * 1.4 + 0.4, d.z * 1.4, 1.1, 0.14, 0.7, [0.88, 0.84, 0.8], 0.4, 0, 2);
+    for (let i = 0; i < 6; i++)
+      fire.add(p, d.x * 7 + sr(), d.y * 7 + sr(), d.z * 7 + sr(), rnd(0.08, 0.2), 0.05, 0.01, [1, 0.7, 0.4], 1.5, 3, 2);
+    for (let i = 0; i < 4; i++)
+      smoke.add(
+        p,
+        d.x * i + sr() * 0.2,
+        d.y * i + rnd(0.2, 0.6),
+        d.z * i + sr() * 0.2,
+        rnd(0.7, 1.3),
+        0.05,
+        rnd(0.3, 0.5),
+        [0.88, 0.84, 0.8],
+        0.35,
+        0,
+        2
+      );
   });
   A.click(3800, 0.25, 0.03);
   hud();

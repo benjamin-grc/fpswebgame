@@ -47,7 +47,7 @@ function braise(p) {
     t.add(f);
   }
   t.visible = false;
-  h.scale.setScalar(1.6);
+  h.scale.setScalar(0.2);
   m.add(b, h, t);
   Object.assign(m.userData, {halo: h, toile: t});
   m.position.copy(p);
@@ -56,6 +56,8 @@ function braise(p) {
 }
 // traînée d'étincelles et de fumée derrière la fusée qui monte
 function trainee(n) {
+  // au sortir du canon, son halo couvrirait tout l'écran
+  n.m.userData.halo.scale.setScalar(min(1.6, 0.2 + (GREN.fusee.t - n.t) * 3.2));
   fire.add(n.m.position, sr(), sr(), sr(), rnd(0.15, 0.4), 0.22, 0.04, [1, 0.62, 0.36], 1.3, 5, 1);
   if (random() < 0.7) smoke.add(n.m.position, sr() * 0.3, rnd(0.3), sr() * 0.3, rnd(0.9, 1.6), 0.12, 0.5, [0.86, 0.82, 0.78], 0.45, 0, 1);
 }
