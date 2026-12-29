@@ -155,7 +155,7 @@ function toutPreparer() {
   prepare = true;
   const f = braise(V(0, 2, 0)),
     c = cercle(0, 0),
-    l = ['rouge', 'holo', 'x3', 'lrouge'].map(id => piece(id));
+    l = ['rouge', 'holo', 'x3', 'lrouge'].map(id => piece(id, true));
   vs.add(...l);
   ren.compile(scene, cam);
   ren.compile(vs, vc);

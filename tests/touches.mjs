@@ -154,6 +154,8 @@ export async function touches({pg, ev, run, go, snap}) {
   await ev("document.getElementById('touches').open=false");
   await clic('ecran');
   await attend(true);
+  // le navigateur prévient la page un peu après être passé en plein écran
+  for (let i = 0; i < 40 && !/Quitter/.test(await ev("document.getElementById('ecran').textContent")); i++) await pg.waitForTimeout(50);
   assert.match(await ev("document.getElementById('ecran').textContent"), /Quitter/);
   await clic('res');
   await pg.waitForTimeout(2800);
