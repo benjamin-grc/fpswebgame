@@ -262,7 +262,7 @@ function drawMap() {
   }
   if (zone.on) mapLoot(g);
   if (jeu.sortir) carteSorties(g);
-  g.fillStyle = '#ff5b46';
+  g.fillStyle = '#c4452c';
   for (const b of bots) {
     if (b.dead || !b.g.visible || (!b.dummy && !(b.bu > 0))) continue;
     g.beginPath();
@@ -270,9 +270,9 @@ function drawMap() {
     g.fill();
   }
   g.restore();
-  g.fillStyle = '#fff';
-  g.strokeStyle = '#10181c';
-  g.lineWidth = 2;
+  g.fillStyle = '#f4efe2';
+  g.strokeStyle = '#1e2636';
+  g.lineWidth = 3;
   g.beginPath();
   g.moveTo(168, 154);
   g.lineTo(178, 178);

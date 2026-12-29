@@ -35,10 +35,7 @@ const html = texte('src/page.html')
   .replace('ADRESSE', SITE)
   .replace('<!-- STYLE -->\n', () => {
     const police = n => () => 'data:font/woff2;base64,' + base64(`assets/polices/${n}.woff2`),
-      css = texte('src/style.css')
-        .replace('POLICE', police('sofia-sans'))
-        .replace('GASOEK', police('gasoek-one'))
-        .replace('JOST', police('jost'));
+      css = texte('src/style.css').replace('GASOEK', police('gasoek-one')).replace('JOST', police('jost'));
     return `<style>\n${css}</style>\n`;
   })
   .replace('<!-- SCRIPT -->\n', () => {

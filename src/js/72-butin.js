@@ -628,11 +628,11 @@ function hudLoot() {
 }
 function mapLoot(g) {
   g.lineWidth = 1.6;
-  g.strokeStyle = '#7fdcff';
+  g.strokeStyle = '#a9d2e6';
   g.beginPath();
   g.arc(zone.x - me.p.x, zone.z - me.p.z, zone.r, 0, 7);
   g.stroke();
-  g.strokeStyle = '#fff';
+  g.strokeStyle = '#e6decb';
   g.setLineDash([3, 2.5]);
   g.beginPath();
   g.arc(zone.nx - me.p.x, zone.nz - me.p.z, zone.nr, 0, 7);
@@ -646,7 +646,7 @@ function mapLoot(g) {
       x *= 56 / d;
       y *= 56 / d;
     }
-    g.fillStyle = '#ffb02e';
+    g.fillStyle = '#e0a040';
     g.fillRect(x - 3.5, y - 3.5, 7, 7);
   }
 }

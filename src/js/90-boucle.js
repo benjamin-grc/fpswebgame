@@ -423,7 +423,7 @@ window.__g = {
   }
 };
 // les polices sont dans la page : on les ouvre tout de suite, pour qu'aucun texte ne change d'allure en route
-for (const f of ['600 15px Ligne', '600 15px Jost', '15px Gasoek']) document.fonts && document.fonts.load(f).catch(() => {});
+for (const f of ['600 15px Jost', '15px Gasoek']) document.fonts && document.fonts.load(f).catch(() => {});
 useMap(MC);
 nav();
 quality();

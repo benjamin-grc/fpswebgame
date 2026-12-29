@@ -97,8 +97,8 @@ function carteSorties(g) {
     const s = SORTIES[i],
       k = min(1, 54 / (hypot(s.x - me.p.x, s.z - me.p.z) || 1)),
       chaud = alerte.i === i && tm - alerte.t < 12;
-    g.fillStyle = chaud && tm % 0.6 < 0.3 ? '#ff5b46' : '#7bd06a';
-    g.strokeStyle = '#22262d';
+    g.fillStyle = chaud && tm % 0.6 < 0.3 ? '#c4573f' : '#8cc46a';
+    g.strokeStyle = '#1e2636';
     g.lineWidth = 1.2;
     g.beginPath();
     g.arc((s.x - me.p.x) * k, (s.z - me.p.z) * k, 4, 0, 7);

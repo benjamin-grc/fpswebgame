@@ -243,8 +243,8 @@ function gFists() {
 }
 const RAR = [
   {n: 'commun', c: '#d5dcdc'},
-  {n: 'rare', c: '#4fb0ff'},
-  {n: 'épique', c: '#ffb02e'}
+  {n: 'rare', c: '#7fb0d2'},
+  {n: 'épique', c: '#e0a040'}
 ];
 // ajouter une arme : une fiche ici, avant les mains nues, puis une ligne à la même place dans TEINTES et MIRE (plus bas), SHOTS (12),
 // MONT (455), RL (47), BW (60), AMMO, RANK, LOOTW (72), et les repères des mains (755, tout en bas)
