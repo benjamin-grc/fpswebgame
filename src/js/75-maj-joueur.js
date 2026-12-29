@@ -29,6 +29,12 @@ function upMe(dt) {
     cam.position.set(me.p.x, me.p.y + lerp(1.6, 0.3, ss(me.dy)), me.p.z);
     cam.rotation.set(me.pitch * 0.5, me.yaw, ss(me.dy) * 0.9);
     rig.visible = false;
+    // on lâche l'arme : la lunette s'efface et la vue reprend sa largeur, sinon on resterait l'œil au viseur jusqu'au retour
+    me.ads = 0;
+    montre($('scope'), false);
+    montre($('cross'), false);
+    cam.fov = damp(cam.fov, cfg.fov, 14, dt);
+    cam.updateProjectionMatrix();
     if (me.dt <= 0) jeu.sortir ? rentrer(false) : jeu.butin && !jeu.multi ? endLoot(false) : spawnMe();
     return;
   }

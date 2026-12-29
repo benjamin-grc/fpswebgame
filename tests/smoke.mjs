@@ -421,6 +421,24 @@ const fat = await ev(
 );
 console.log('balancement reposé, fatigué, bras après repos', fat);
 assert.ok(fat[1] > fat[0] * 1.5 && fat[2] > 0.9);
+// tomber en visant : ni la lunette ni son grossissement ne restent à l'écran, et on revient l'arme basse
+await go('range');
+const tombe = JSON.parse(
+  await ev(`(()=>{const g=__g,m=g.me,l=[],f=(n)=>{for(let k=0;k<n;k++)g.step(1/60)},
+    vu=()=>[!document.getElementById('scope').hidden,Math.round(g.cam.fov),!document.getElementById('cross').hidden];
+    const lunettes=g.W.map((w,i)=>i).filter(i=>g.W[i].scope);
+    for(const i of [0,lunettes[0]]){m.wi=i;m.sw=0;m.rel=0;m.dead=false;m.hp=100;g.inp.ads=true;f(90);const a=vu();
+      g.hurt(m,5000,m,m.p,false,'',null,0);f(20);const b=vu();f(300);l.push([a,b,m.dead,m.ads,vu()])}
+    return JSON.stringify([g.cfg.fov,l])})()`)
+);
+console.log('tomber en visant', JSON.stringify(tombe));
+for (const [avant, apres, mort, ads, retour] of tombe[1]) {
+  assert.ok(avant[1] < tombe[0] - 8, 'il ne visait pas : ' + avant);
+  assert.ok(!apres[0] && !apres[2] && apres[1] >= tombe[0] - 2, 'mort, on reste l’œil au viseur : ' + apres);
+  assert.deepEqual([mort, ads, retour[0]], [false, 0, false]);
+}
+assert.ok(tombe[1][1][0][0], 'la lunette ne s’affichait pas');
+
 // ralenti au kill : le temps chute puis revient, sans toucher à la visée ni rester bloqué
 await go('loot');
 await run(20);
