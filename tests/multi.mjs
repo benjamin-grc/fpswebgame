@@ -155,7 +155,7 @@ const r = await p0.evaluate(async () => {
   o.retourAuJeu = [lu(c1, 'rvm'), lu(c1, 'c').length + lu(a2, 'c').length];
   // grenades : lancées et éclatées, sans rien d'inventé ; celle d'un joueur tombé compte encore, plus ses balles
   neuf();
-  for (const m of ['["g",0,1,2,3,4,5,6]', '["g",3,1,2,3,4,5,6]', '["g",0,1]', '["b",2,1,2,3]', '["b",0.5,1,2,3]']) a2.send(m);
+  for (const m of ['["g",0,1,2,3,4,5,6]', '["g",4,1,2,3,4,5,6]', '["g",0,1]', '["b",2,1,2,3]', '["b",0.5,1,2,3]']) a2.send(m);
   c1.send('["c",42,43,44,43]');
   c1.send('["c",45,-1]');
   await dors(1500);
@@ -542,7 +542,7 @@ assert.deepEqual(await A.ev('[__g.me.k,__g.net.k,__g.slo.f]'), [1, 1, 1], 'pas d
 // un carton annonce qui il a eu, et c'est tout : ni dégâts, ni nom au-dessus des têtes
 const carton = await A.ev("(c=>[c.querySelector('b').textContent,c.innerText.replace(/\\s+/g,' ')])(document.getElementById('tue'))");
 assert.match(carton.join(), /Léo.*,.*En pleine tête/, 'carton');
-await A.ev("document.getElementById('tue').hidden=true");
+await A.ev("document.getElementById('tue').replaceChildren()");
 assert.ok(!/Léo|\+\d/.test(await ecran(A)), 'le coup s’affiche à l’écran');
 assert.equal(await A.ev("document.querySelectorAll('#hud img:not(#inv img,#roue img)').length"), 0);
 // il revient seul, en vie, loin de celui qui l'a eu
