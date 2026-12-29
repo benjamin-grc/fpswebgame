@@ -4,6 +4,7 @@ function size() {
     h = innerHeight;
   ren.setSize(w, h, false);
   postSize();
+  document.documentElement.style.setProperty('--z', centi(clamp(min(w / 1440, h / 810), 1, 2.4)));
   cam.aspect = vc.aspect = w / h;
   cam.updateProjectionMatrix();
   vc.updateProjectionMatrix();

@@ -23,6 +23,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.seg input:focus-
 #hurt{background:radial-gradient(ellipse at center,transparent 42%,rgba(151,50,34,.72));opacity:0}
 /* flash : voile plein écran, sous les compteurs */
 #eclat{position:absolute;inset:0;background:#fffdf3}
+/* sur un grand écran, l'affichage grandit comme les menus (--z, posé par size()) */
+:is(#haut,#feed,#pts,#tip,#carte,#ammo,#roue,#sc,#tue,#repere,#fin,#dead>*){zoom:var(--z,1)}
 /* une bande de papier sombre : tout ce qui s'écrit par-dessus l'image */
 :is(#haut>div,#feed div,#tip,#sc,#dtx,#pts div){background:var(--encre);clip-path:var(--h1);text-shadow:none}
 #haut{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
@@ -262,6 +264,7 @@ body:has(:is(#sacoche,#menu):not([hidden])) #hud{visibility:hidden}
 .hm{left:20px;right:20px;top:calc(16px + env(safe-area-inset-top,0px))}.modes{left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));flex-direction:column;align-items:flex-start}.modes>div>button,#amis>summary>b{font-size:27px;line-height:1.05}.modes :is(div>p,summary>span){display:none}.pause .tt{margin-right:20px}
 .volet{padding:1.6em 1.3em 1.6em 2em;clip-path:polygon(.7em 0,100% 0,100% 100%,0 100%)}
 #sacoche{display:block;overflow:auto}#sMoi,#sPage{overflow:visible;padding:1.5em 1.2em}#sGrille{--c:calc((100vw - 3.4em)/6);margin-top:.6em}#sHaut{flex-direction:column;align-items:flex-start}#sOng .ong{flex-wrap:wrap}#sTitre{font-size:2.6em;white-space:normal}#sSol{overflow:visible;margin-inline:0;padding-inline:0}#sBas{position:sticky;bottom:0;background:var(--cre);padding:.6em 0}.li.ma{grid-template-columns:repeat(2,minmax(0,1fr))}.li.ma.pi{grid-template-columns:repeat(3,minmax(0,1fr))}.md{grid-template-columns:repeat(2,minmax(0,1fr))}.jau{gap:1em}.jau div{width:6em}#sPrep{margin-top:.8em}}
+@media(max-width:900px){#feed{top:56px}}
 @media(max-width:620px){.bind{columns:1}#vie>div{width:130px}#carte{--d:112px}#feed{top:86px}#haut>div{padding:3px 11px;gap:6px}#haut b{font-size:15px}#haut span{font-size:13px}.set label{grid-template-columns:9em minmax(0,1fr) 3.2em;gap:.6em}.ch{grid-template-columns:6.5em minmax(0,1fr)}}
 @media(max-height:480px),(max-width:480px){#roue{width:78vmin;height:78vmin}#rdes{font-size:12px}.rq{font-size:12px}.rq img{width:38px;height:38px;margin-bottom:0}}
 @media(prefers-reduced-motion:reduce){#eclat{background:#8f8b80}*{animation:none!important;transition:none!important}}
