@@ -33,6 +33,7 @@ let last = performance.now(),
   fW = 0,
   smT = 0,
   chauffe = 0,
+  prepare = false,
   fige = 0;
 function step(dt) {
   tm += dt;
@@ -148,11 +149,25 @@ function chronometre(debut) {
   gl.flush();
   canal.port2.postMessage(0);
 }
+// la carte graphique traduit chaque matière la première fois qu'elle la voit, et l'image se fige le temps de le faire :
+// on lui montre tout d'avance, y compris ce qui n'apparaît qu'en jeu
+function toutPreparer() {
+  prepare = true;
+  const f = braise(V(0, 2, 0)),
+    c = cercle(0, 0),
+    l = ['rouge', 'holo', 'x3', 'lrouge'].map(id => piece(id));
+  vs.add(...l);
+  ren.compile(scene, cam);
+  ren.compile(vs, vc);
+  scene.remove(f, c);
+  vs.remove(...l);
+  c.geometry.dispose();
+}
 /* ---------- cadence : la taille du décor suit la machine, pour que l'image ne saccade jamais ---------- */
 // une demi-seconde de mesure à la fois. Trop lent : un cran de moins, et si cela n'y change rien c'est que la carte
 // graphique n'y est pour rien, on revient. Longtemps à l'aise : on essaie un cran de plus, de moins en moins souvent si cela échoue
 const CRANS = [1, 0.92, 0.85, 0.78, 0.71, 0.64, 0.57, 0.5],
-  cad = {l: [], k: 0, ecran: 1 / 60, calme: 0, attente: 5, essai: 0, avant: 0, haut: 0, vain: 0, rien: 0, sourd: 0};
+  cad = {l: [], k: 0, ecran: 1 / 60, calme: 0, attente: 5, essai: 0, avant: 0, haut: 0, vain: 0, rien: 0, sourd: 0, longues: 0};
 function cranDe(k) {
   k = clamp(k, 0, CRANS.length - 1);
   // en dessous, on ne reconnaîtrait plus rien
@@ -165,17 +180,20 @@ function cranDe(k) {
   return true;
 }
 function cadence(raw) {
-  if (state !== 'play' || raw > 0.25 || document.hidden) {
+  // une image interminable : la page était cachée, ou la machine a buté ; trois de suite, c'est qu'elle est vraiment à la peine
+  cad.longues = raw > 0.25 ? cad.longues + 1 : 0;
+  if (state !== 'play' || document.hidden || (raw > 0.25 && cad.longues < 3)) {
     cad.l.length = 0;
-    cad.rien = 1.5;
+    cad.rien = cad.longues ? 0 : 1.5;
     return;
   }
   // les premières images d'une partie, ou celles qui suivent un changement de taille, ne comptent pas
   if ((cad.rien -= raw) > 0) return;
   cad.l.push(raw);
-  if (cad.l.length < 12 || cad.l.reduce((a, b) => a + b, 0) < 0.5) return;
+  const duree = cad.l.reduce((a, b) => a + b, 0);
+  if (duree < 0.5 || (cad.l.length < 12 && duree < 2)) return;
   // un hoquet isolé n'a rien à voir avec la taille de l'image
-  const l = cad.l.sort((a, b) => a - b).slice(0, -2),
+  const l = cad.l.sort((a, b) => a - b).slice(0, cad.l.length > 8 ? -2 : undefined),
     m = l.reduce((a, b) => a + b, 0) / l.length;
   cad.l = [];
   cad.ecran = clamp(min(cad.ecran, m), 1 / 170, 1 / 60);
@@ -253,6 +271,7 @@ function image(t) {
   // l'affiche cache tout : une fois les armes et le village passés par la carte graphique, on ne dessine plus rien derrière
   // (deux secondes, ou quelques images sur une machine lente ; les soldats arrivent un peu après le reste)
   if (state === 'play' || state === 'pause' || !SV) chauffe = 0;
+  if (SV && !prepare) toutPreparer();
   // en pause, seul, rien ne bouge : une image de temps en temps suffit
   fige = state === 'pause' && !jeu.multi ? fige + 1 : 0;
   if ((chauffe += max(1, raw * 40)) < 120 && (fige < 3 || fige % 20 === 0)) draw();
@@ -275,6 +294,7 @@ $('res').onclick = () => {
   resume();
 };
 window.__g = {
+  toutPreparer,
   fusees,
   viderFusees,
   cad,
