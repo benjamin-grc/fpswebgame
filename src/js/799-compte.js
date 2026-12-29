@@ -1,0 +1,165 @@
+/* ---------- le compte ---------- */
+// Facultatif : il relie une adresse mail à une réserve et à un nom. Pas de mot de passe, un code arrive par mail (serveur/compte.js).
+// La connexion tient dans un cookie que le jeu ne voit pas : on demande au serveur qui on est.
+const cpt = {ouvert: false, moi: null, mail: '', occupe: false};
+const NON_C = {
+  mail: 'Cette adresse n’est pas complète.',
+  code: 'Ce code n’est pas le bon, ou il a expiré.',
+  trop: 'Trop de demandes : réessayez dans quelques minutes.',
+  pris: 'Ce nom est déjà pris.',
+  non: 'Choisissez un nom d’au moins deux lettres, autre que « Joueur ».',
+  sorti: 'Vous n’êtes plus connecté.',
+  panne: 'Le service des comptes ne répond pas. Réessayez plus tard : vous pouvez jouer sans compte.'
+};
+const direC = t => ($('cDit').textContent = t);
+// une demande au serveur ; rien si elle est refusée, et on dit pourquoi
+async function auCompte(quoi, corps = {}) {
+  if (cpt.occupe) return null;
+  cpt.occupe = true;
+  try {
+    const r = await fetch('/compte/' + quoi, {method: 'POST', body: JSON.stringify(corps), signal: AbortSignal.timeout(12000)}),
+      o = await r.json();
+    if (r.ok) return o;
+    if (o.non === 'sorti') deconnecter();
+    direC(NON_C[o.non] || NON_C.panne);
+  } catch (e) {
+    direC(NON_C.panne);
+  } finally {
+    cpt.occupe = false;
+  }
+  return null;
+}
+function majCompte() {
+  const m = cpt.moi;
+  $('compte').hidden = !cpt.ouvert;
+  $('cHors').hidden = !!m;
+  $('cDans').hidden = !m;
+  $('cDemande').hidden = !!cpt.mail;
+  $('cSuite').hidden = !cpt.mail;
+  $('sGarder').hidden = !(cpt.ouvert && !m && onglet === 'bilan' && retour && retour.vivant);
+  $('sSuit').hidden = !m;
+  for (const e of document.querySelectorAll('#sAilleurs .sans')) e.hidden = !!m;
+  $('aNom').disabled = !!(m && m.nom);
+  if (!m) return;
+  $('cQui').textContent = m.mail;
+  if (m.nom) $('aNom').value = m.nom;
+}
+// ouvrir une autre réserve que celle d'ici ; ce qui attend d'être rangé garde le code de la sienne
+function changerReserve(code) {
+  coffre.code = code;
+  memoire('ldr-reserve', code);
+  retour = null;
+  allerAuCoffre({}).catch(() => {});
+}
+function connecter(m) {
+  cpt.moi = m;
+  cpt.mail = '';
+  $('cNom').value = m.nom || $('aNom').value;
+  const autre = m.reserve && m.reserve !== coffre.code;
+  if (autre) {
+    // celle d'ici attend : on la retrouve en se déconnectant
+    memoire('ldr-reserve-ici', coffre.code);
+    changerReserve(m.reserve);
+  }
+  majCompte();
+  return autre;
+}
+// après soi, l'appareil ne garde pas la clé de la réserve du compte
+function deconnecter() {
+  const c = memoire('ldr-reserve-ici');
+  cpt.moi = null;
+  $('aNom').value = memoire('ldr-nom') || '';
+  memoire('ldr-reserve-ici', '');
+  changerReserve(/^[A-Z]{16}$/.test(c || '') ? c : codeReserve());
+  effacerDoute();
+  majCompte();
+}
+let confirme = 0; // supprimer son compte : 1, un code est parti
+function effacerDoute() {
+  confirme = 0;
+  $('cPreuve').hidden = true;
+  $('cCode2').value = '';
+  $('cEffacer').textContent = 'Supprimer mon compte';
+}
+$('cEnvoyer').onclick = async () => {
+  const mail = $('cMail').value.trim();
+  if (!$('cMail').checkValidity() || !mail) return direC(NON_C.mail);
+  if (!$('cAge').checked) return direC('Le compte est réservé aux 15 ans et plus. Sans lui, tout le jeu reste ouvert.');
+  direC('Envoi du code…');
+  if (!(await auCompte('code', {mail}))) return;
+  cpt.mail = mail;
+  majCompte();
+  direC(`Un code est parti vers ${mail}. Regardez aussi dans les indésirables.`);
+  $('cCode').value = '';
+  $('cCode').focus({focusVisible: true});
+};
+$('cEntrer').onclick = async () => {
+  const code = $('cCode').value.replace(/\s/g, '');
+  if (!/^\d{6,10}$/.test(code)) return direC('Recopiez tous les chiffres du code.');
+  direC('Connexion…');
+  const avant = coffre.v > 0,
+    r = await auCompte('entrer', {mail: cpt.mail, code, reserve: coffre.code, nom: $('aNom').value});
+  if (!r) return;
+  const autre = connecter(r.compte);
+  direC(
+    r.neuf
+      ? 'Compte créé. Votre réserve y est reliée.'
+      : autre && avant
+        ? 'Voici la réserve de votre compte. Celle de cet ordinateur vous attend si vous vous déconnectez.'
+        : 'Vous êtes connecté.'
+  );
+};
+$('cAutre').onclick = () => {
+  cpt.mail = '';
+  direC('');
+  majCompte();
+};
+$('cGarder').onclick = async () => {
+  const r = await auCompte('nom', {nom: $('cNom').value});
+  if (!r) return;
+  cpt.moi = r.compte;
+  majCompte();
+  direC('Nom enregistré.');
+};
+$('cSortir').onclick = async () => {
+  if (!(await auCompte('sortir'))) return;
+  deconnecter();
+  direC('Vous êtes déconnecté.');
+};
+$('cEffacer').onclick = async () => {
+  if (!confirme) {
+    direC('Envoi du code…');
+    if (!(await auCompte('efface'))) return;
+    confirme = 1;
+    $('cPreuve').hidden = false;
+    $('cEffacer').textContent = 'Tout effacer pour de bon';
+    $('cCode2').focus({focusVisible: true});
+    return direC(`Pour confirmer, recopiez le code envoyé à ${cpt.moi.mail}.`);
+  }
+  const code = $('cCode2').value.replace(/\s/g, '');
+  if (!/^\d{6,10}$/.test(code)) return direC('Recopiez tous les chiffres du code.');
+  if (!(await auCompte('efface', {code}))) return;
+  deconnecter();
+  direC('Votre compte est supprimé.');
+};
+for (const [champ, bouton] of [
+  ['cMail', 'cEnvoyer'],
+  ['cCode', 'cEntrer'],
+  ['cNom', 'cGarder'],
+  ['cCode2', 'cEffacer']
+])
+  $(champ).onkeydown = e => e.key === 'Enter' && $(bouton).click();
+// après une sortie réussie : du bilan au volet du compte
+$('sCompte').onclick = () => {
+  fermer(1);
+  $('compte').open = true;
+};
+if (enLigne)
+  auCompte('moi').then(r => {
+    direC('');
+    if (!r || !r.ouvert) return;
+    cpt.ouvert = true;
+    if (r.compte && !prep && state === 'menu') connecter(r.compte);
+    else cpt.moi = r.compte;
+    majCompte();
+  });

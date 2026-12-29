@@ -1,0 +1,239 @@
+// Les comptes : le vrai serveur, un faux Supabase qui note les codes au lieu de les envoyer, et deux « ordinateurs ».
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import assert from 'node:assert/strict';
+
+const PORT = 8798,
+  FAUX = 8796,
+  SITE = `http://localhost:${PORT}/`,
+  MEMOIRE = mkdtempSync(tmpdir() + '/comptes-'), // le serveur repart de rien à chaque essai
+  dors = t => new Promise(r => setTimeout(r, t));
+// ---- le faux Supabase ----
+const codes = new Map(), // adresse → dernier code
+  inscrits = new Set();
+let envois = 0,
+  panne = false;
+const faux = createServer(async (req, res) => {
+  let t = '';
+  for await (const d of req) t += d;
+  const q = JSON.parse(t || '{}'),
+    rend = (n, o) => res.writeHead(n, {'content-type': 'application/json'}).end(JSON.stringify(o));
+  if (panne) return rend(540, {message: 'projet en pause'});
+  if (req.headers.apikey !== 'cle-publique') return rend(401, {});
+  if (req.url === '/auth/v1/otp') {
+    envois++;
+    codes.set(q.email, String(100000 + Math.floor(Math.random() * 9e5)));
+    if (q.create_user) inscrits.add(q.email);
+    return rend(200, {});
+  }
+  if (req.url === '/auth/v1/verify') {
+    if (q.type !== 'email' || codes.get(q.email) !== q.token) return rend(403, {error_code: 'otp_expired'});
+    codes.delete(q.email);
+    return rend(200, {access_token: 'jeton:' + q.email, user: {id: 'x', email: q.email}});
+  }
+  if (req.url === '/rest/v1/rpc/supprimer_mon_compte') {
+    const m = /^Bearer jeton:(.+)$/.exec(req.headers.authorization || '');
+    if (!m) return rend(401, {});
+    inscrits.delete(m[1]);
+    return res.writeHead(204).end();
+  }
+  rend(404, {});
+}).listen(FAUX, '127.0.0.1');
+
+const srv = spawn(
+  'npx',
+  `wrangler dev --port ${PORT} --inspector-port 0 --show-interactive-dev-session=false --var SUPABASE_URL:http://127.0.0.1:${FAUX} --var SUPABASE_KEY:cle-publique --persist-to ${MEMOIRE}`.split(
+    ' '
+  ),
+  {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    detached: true,
+    env: {...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1'}
+  }
+);
+let journal = '';
+for (const s of [srv.stdout, srv.stderr]) s.on('data', d => (journal += d));
+process.on('exit', () => {
+  try {
+    process.kill(-srv.pid);
+  } catch {}
+});
+{
+  let pret = false;
+  for (let i = 0; i < 120 && !pret; i++) {
+    await dors(500);
+    pret = await fetch(SITE + 'robots.txt').then(
+      r => r.ok,
+      () => false
+    );
+  }
+  if (!pret) console.log(journal);
+  assert.ok(pret, 'le serveur ne démarre pas');
+}
+const b = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+});
+const erreurs = [];
+async function ordinateur(nom) {
+  const c = await b.newContext({viewport: {width: 1200, height: 675}, locale: 'fr-FR'}),
+    pg = await c.newPage();
+  pg.on('pageerror', e => erreurs.push(`${nom} : ${e.stack.slice(0, 500)}`));
+  await pg.addInitScript('window.requestAnimationFrame=()=>1');
+  await pg.goto(SITE, {waitUntil: 'domcontentloaded', timeout: 180000});
+  pg.c = c;
+  pg.ev = js => pg.evaluate(js);
+  pg.attend = async (js, quoi) => {
+    const t0 = Date.now();
+    while (!(await pg.ev(`!!(${js})`))) {
+      assert.ok(Date.now() - t0 < 15000, `${nom} : ${quoi} ; ${await pg.ev("document.getElementById('cDit').textContent")}`);
+      await dors(100);
+    }
+  };
+  pg.dit = re => pg.attend(`${re}.test(document.getElementById('cDit').textContent)`, 'on attend ' + re);
+  await pg.waitForFunction('window.__g&&__g.coffre.lu', null, {timeout: 180000, polling: 200});
+  await pg.attend("!document.getElementById('compte').hidden", 'le compte n’est pas proposé');
+  return pg;
+}
+const poste = (pg, quoi, o = {}) =>
+  pg.evaluate(
+    ([quoi, o]) => fetch('/compte/' + quoi, {method: 'POST', body: JSON.stringify(o)}).then(async r => [r.status, await r.json()]),
+    [quoi, o]
+  );
+async function entrer(pg, mail) {
+  await pg.ev("document.getElementById('compte').open=true");
+  await pg.fill('#cMail', mail);
+  await pg.check('#cAge', {force: true});
+  await pg.click('#cEnvoyer');
+  await pg.dit('/^Un code est parti/');
+  await pg.fill('#cCode', codes.get(mail.toLowerCase()));
+  await pg.click('#cEntrer');
+  await pg.attend("!document.getElementById('cDans').hidden", 'pas connecté');
+}
+const code = pg => pg.ev('__g.coffre.code'),
+  jetons = pg => pg.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>r.j)");
+
+// personne n'entre depuis un autre site
+assert.equal((await fetch(SITE + 'compte/moi', {method: 'POST', body: '{}'})).status, 403);
+
+const A = await ordinateur('A');
+assert.ok(await A.ev("document.getElementById('cSuite').hidden"));
+// il faut une vraie adresse, et avoir quinze ans
+await A.ev("document.getElementById('compte').open=true");
+await A.fill('#cMail', 'ben@');
+await A.click('#cEnvoyer');
+await A.dit('/pas complète/');
+await A.fill('#cMail', 'Ben@Exemple.fr');
+await A.click('#cEnvoyer');
+await A.dit('/15 ans/');
+assert.equal(envois, 0);
+// A a déjà joué : 340 jetons dans sa réserve
+await A.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:JSON.stringify({op:'gain',g:{j:240}})})");
+const sienne = await code(A);
+await A.ev("document.getElementById('aNom').value='Léo'");
+await A.check('#cAge', {force: true});
+await A.click('#cEnvoyer');
+await A.dit('/^Un code est parti/');
+await A.fill('#cCode', codes.get('ben@exemple.fr') === '123456' ? '654321' : '123456');
+await A.click('#cEntrer');
+await A.dit('/pas le bon/');
+await A.fill('#cCode', codes.get('ben@exemple.fr'));
+await A.screenshot({path: fileURLToPath(new URL('captures/40-compte-code.png', import.meta.url))});
+await A.click('#cEntrer');
+await A.dit('/^Compte créé/');
+assert.deepEqual([await code(A), await jetons(A)], [sienne, 340], 'créer un compte change la réserve');
+assert.deepEqual((await poste(A, 'moi'))[1], {ouvert: true, compte: {mail: 'ben@exemple.fr', nom: 'Léo', reserve: sienne}});
+await A.screenshot({path: fileURLToPath(new URL('captures/41-compte.png', import.meta.url))});
+// la connexion est dans un cookie que le jeu ne voit pas, et elle tient quand on recharge
+{
+  const [c] = (await A.c.cookies()).filter(c => c.name === 'compte');
+  assert.deepEqual([c.httpOnly, c.secure, c.sameSite], [true, true, 'Strict']);
+  assert.equal(await A.ev('document.cookie'), '');
+  await A.reload({waitUntil: 'domcontentloaded'});
+  await A.waitForFunction('window.__g&&__g.coffre.lu', null, {timeout: 180000, polling: 200});
+  await A.attend("document.getElementById('cQui').textContent==='ben@exemple.fr'", 'plus connecté après avoir rechargé');
+}
+// l'autre ordinateur : il a sa petite réserve à lui, il trouve celle du compte, et la sienne revient quand il se déconnecte
+const B = await ordinateur('B'),
+  petite = await code(B);
+await B.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:JSON.stringify({op:'gain',g:{j:1}})}).then(()=>__g.coffre.v=1)");
+await entrer(B, 'ben@exemple.fr');
+await B.dit('/^Voici la réserve de votre compte/');
+assert.deepEqual([await code(B), await jetons(B), await B.ev("document.getElementById('aNom').value")], [sienne, 340, 'Léo']);
+await B.click('#cSortir');
+await B.dit('/déconnecté/');
+assert.deepEqual([await code(B), await jetons(B)], [petite, 101]);
+assert.equal((await poste(B, 'moi'))[1].compte, null);
+assert.equal((await poste(B, 'nom', {nom: 'Voleur'}))[0], 401);
+// le nom d'un compte n'est qu'à lui, même écrit autrement ; sans compte, on joue sous un autre
+await entrer(B, 'zoe@exemple.fr');
+for (const [n, re] of [
+  ['leo', '/déjà pris/'],
+  ['L-é-O', '/déjà pris/'],
+  ['Joueur 7', '/au moins deux lettres/'],
+  ['Zoé', '/^Nom enregistré/']
+]) {
+  await B.fill('#cNom', n);
+  await B.click('#cGarder');
+  await B.dit(re);
+}
+await B.click('#cSortir');
+await B.dit('/déconnecté/');
+await A.ev("document.getElementById('amis').open=true;document.getElementById('aCreer').click()");
+await A.attend("__g.net.etat==='salle'", 'pas de partie');
+await B.ev(
+  `document.getElementById('amis').open=true;document.getElementById('aNom').value='LEO';document.getElementById('aCode').value='${await A.ev('__g.net.code')}';document.getElementById('aJoindre').click()`
+);
+await A.attend('__g.net.gens.size===1', 'B n’arrive pas');
+assert.equal(await A.ev('[...__g.net.gens.values()][0].nom'), 'Joueur', 'un nom réservé est pris par un autre');
+await B.attend("/est le nom d’un compte/.test(document.getElementById('aDit').textContent)", 'on ne lui dit pas');
+assert.equal(await B.ev('[...__g.net.gens.values()][0].nom'), 'Léo');
+await B.ev("document.getElementById('aQuitter').click()");
+await A.ev("document.getElementById('aQuitter').click()");
+// Supabase en pause : on le dit, et ce qui est connecté le reste
+panne = true;
+await dors(61000); // le frein des demandes par minute
+await B.ev("document.getElementById('compte').open=true");
+await B.fill('#cMail', 'nouveau@exemple.fr');
+await B.check('#cAge', {force: true});
+await B.click('#cEnvoyer');
+await B.dit('/ne répond pas/');
+assert.equal((await poste(A, 'moi'))[1].compte.nom, 'Léo');
+panne = false;
+// supprimer son compte : il faut un code, et il ne reste rien
+await A.ev("document.getElementById('compte').open=true");
+await A.click('#cEffacer');
+await A.dit('/^Pour confirmer/');
+await A.fill('#cCode2', '000000');
+await A.click('#cEffacer');
+await A.dit('/pas le bon/');
+assert.equal(await jetons(A), 340);
+await A.fill('#cCode2', codes.get('ben@exemple.fr'));
+await A.click('#cEffacer');
+await A.dit('/est supprimé/');
+assert.ok(!inscrits.has('ben@exemple.fr') && inscrits.has('zoe@exemple.fr'));
+assert.equal((await poste(A, 'moi'))[1].compte, null);
+assert.notEqual(await code(A), sienne);
+assert.equal(
+  await A.ev(`fetch('/reserve/${sienne}',{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>r.j+','+r.v)`),
+  '100,0',
+  'la réserve d’un compte supprimé est encore là'
+);
+// son nom est de nouveau libre
+await entrer(B, 'zoe@exemple.fr');
+await B.fill('#cNom', 'Léo');
+await B.click('#cGarder');
+await B.dit('/^Nom enregistré/');
+// pas plus de quelques codes par heure à une même adresse, ni de quelques demandes par minute
+const l = [];
+for (let i = 0; i < 12; i++) l.push((await poste(A, 'code', {mail: 'cible@exemple.fr'}))[0]);
+assert.ok(l.filter(n => n === 200).length <= 6 && l.at(-1) === 429, 'envois sans limite : ' + l);
+
+assert.deepEqual(erreurs, []);
+await b.close();
+faux.close();
+console.log('comptes : bon');
+process.exit(0);

@@ -8,6 +8,7 @@ const CADENCE = 50, // ms entre deux envois
     etat: 'hors', // hors ; appel : on entre dans la salle ; salle ; coupe : la connexion a lâché, on rappelle
     ws: null,
     code: '',
+    nom: '', // sous lequel on joue, si ce n'est pas celui qu'on a choisi
     id: -1,
     cle: Math.random().toString(36).slice(2) + Date.now().toString(36), // pour reprendre sa place après une coupure
     gens: new Map(), // id → joueur
@@ -71,6 +72,7 @@ function envoyer(m) {
 function appeler(mode, code) {
   raccrocher();
   net.etat = mode === 'retour' ? 'coupe' : 'appel';
+  if (mode !== 'retour') net.nom = '';
   net.code = code;
   const q = new URLSearchParams({mode, nom: $('aNom').value, cle: net.cle, v: VERSION, butin: sorte(), nuit: cfg.nuit});
   const ws = (net.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/salle/${code}?${q}`));
@@ -156,6 +158,12 @@ const REFUS = {
 };
 // ce que le serveur nous dit
 const RECU = {
+  // le nom choisi appartient à un compte : on joue sous un autre
+  nom(n) {
+    net.nom = n;
+    direA(`« ${$('aNom').value.trim()} » est le nom d’un compte : vous jouez sous le nom « ${n} ».`);
+    majAmis();
+  },
   bienvenue(id, l, portes, casse, [k, d, vie, mort, ar, s, dehors], [but, tour, fin, butin, graine, sorties, nuit], [pris, poses]) {
     clearTimeout(net.garde);
     const retour = net.etat === 'coupe',
@@ -721,7 +729,15 @@ const lien = () => `${location.origin}${location.pathname}#${net.code}`;
 // du premier au dernier : le plus de sorties à l'extraction, puis le plus de kills, puis le moins de morts
 const classement = () =>
     [
-      {nom: propre($('aNom').value), k: net.k, d: net.d, s: net.s, niv: coffre.lu ? niveauDe(coffre.x) : 0, dehors: !dansLeJeu(), moi: 1},
+      {
+        nom: net.nom || propre($('aNom').value),
+        k: net.k,
+        d: net.d,
+        s: net.s,
+        niv: coffre.lu ? niveauDe(coffre.x) : 0,
+        dehors: !dansLeJeu(),
+        moi: 1
+      },
       ...net.gens.values()
     ].sort((a, b) => (net.butin === 2 && b.s - a.s) || b.k - a.k || a.d - b.d),
   nb = (n, t) => `${n} ${t}${n > 1 ? 's' : ''}`;

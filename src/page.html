@@ -31,12 +31,14 @@
   <div id="sPage">
     <div id="sHaut"><h1 id="sTitre"></h1><div id="sOng"></div></div>
     <div id="sDit"><p id="sBilan" role="status"></p>
-      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p></div>
+      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p>
+      <p id="sGarder" hidden>Pour retrouver ce butin sur tous vos ordinateurs <button type="button" class="pt" id="sCompte">Créer un compte</button></p></div>
     <div id="sSol"></div>
     <div id="sOutils"><details id="sAilleurs"><summary>Ma réserve sur un autre ordinateur</summary>
-      <p>Pas de compte : ce code est la clé de votre réserve. Gardez-le pour vous.</p>
-      <p><b id="sCode"></b> <button type="button" class="pt" id="sCopier">Copier</button></p>
-      <p><label>Autre code <input type="text" id="sAutre" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> <button type="button" class="pt" id="sOuvrir">Ouvrir</button></p>
+      <p id="sSuit" hidden>Votre réserve vous suit : connectez-vous à votre compte sur l’autre ordinateur.</p>
+      <p class="sans">Sans compte, ce code est la clé de votre réserve. Gardez-le pour vous.</p>
+      <p class="sans"><b id="sCode"></b> <button type="button" class="pt" id="sCopier">Copier</button></p>
+      <p class="sans"><label>Autre code <input type="text" id="sAutre" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> <button type="button" class="pt" id="sOuvrir">Ouvrir</button></p>
       <p><button type="button" class="pt" id="sEffacer">Effacer ma réserve</button></p>
     </details><button type="button" id="sRanger" hidden>Tout remettre dans la réserve</button></div>
     <div id="sBas"><div id="fiche" role="status"></div><button type="button" class="dec go" id="sTraiter" hidden>Acheter</button></div>
@@ -92,6 +94,33 @@
   <div class="hm">
     <div id="mProfil" hidden></div>
     <div class="liens">
+      <details id="compte" hidden><summary>Compte</summary>
+      <div class="volet"><div class="vt"><h2>Compte</h2><button type="button" data-ferme>Retour</button></div>
+        <p id="cDit" role="status"></p>
+        <div id="cHors">
+          <p>Retrouvez votre réserve et votre nom sur tous vos ordinateurs. Pas de mot de passe : un code arrive par mail. On peut aussi jouer sans compte.</p>
+          <div id="cDemande">
+            <label class="ch">Votre e-mail<input type="email" id="cMail" maxlength="200" autocomplete="email" spellcheck="false"></label>
+            <div class="ck"><label><input type="checkbox" id="cAge">J’ai 15 ans ou plus</label></div>
+            <div class="bt"><button type="button" class="go" id="cEnvoyer">Recevoir un code</button></div>
+          </div>
+          <div id="cSuite" hidden>
+            <label class="ch">Code reçu<input type="text" id="cCode" inputmode="numeric" maxlength="12" autocomplete="one-time-code"></label>
+            <div class="bt"><button type="button" class="go" id="cEntrer">Se connecter</button><button type="button" id="cAutre">Changer d’adresse</button></div>
+          </div>
+        </div>
+        <div id="cDans" hidden>
+          <p>Connecté avec <b id="cQui"></b></p>
+          <label class="ch">Votre nom<input type="text" id="cNom" maxlength="14" autocomplete="nickname" spellcheck="false"></label>
+          <p>Vos amis vous voient sous ce nom, et personne d’autre ne peut le prendre.</p>
+          <div class="bt"><button type="button" class="go" id="cGarder">Enregistrer</button><button type="button" id="cSortir">Se déconnecter</button></div>
+          <h3>Supprimer mon compte</h3>
+          <p>Votre adresse, votre nom et votre réserve sont effacés pour de bon.</p>
+          <label class="ch" id="cPreuve" hidden>Code reçu<input type="text" id="cCode2" inputmode="numeric" maxlength="12" autocomplete="one-time-code"></label>
+          <div class="bt"><button type="button" id="cEffacer">Supprimer mon compte</button></div>
+        </div>
+        <p><a href="vie-privee.html" target="_blank" rel="noopener">Ce que Tetrazz garde sur vous</a></p>
+      </div></details>
       <button id="heure" type="button" aria-pressed="false">Jouer de nuit</button>
       <details id="regl"><summary>Réglages</summary>
       <div class="volet"><div class="vt"><h2>Réglages</h2><button type="button" data-ferme>Retour</button></div>

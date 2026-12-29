@@ -182,9 +182,10 @@ const memoire = (k, v) => {
   } catch (e) {}
   return null;
 };
+const codeReserve = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), v => LETTRES[v % 16]).join('');
 {
   const c = memoire('ldr-reserve');
-  coffre.code = /^[A-Z]{16}$/.test(c || '') ? c : Array.from(crypto.getRandomValues(new Uint8Array(16)), v => LETTRES[v % 16]).join('');
+  coffre.code = /^[A-Z]{16}$/.test(c || '') ? c : codeReserve();
   if (c !== coffre.code) memoire('ldr-reserve', coffre.code);
   try {
     coffre.attente = (JSON.parse(memoire('ldr-a-ranger')) || []).filter(a => a.code && a.op && a.plus);
@@ -345,6 +346,7 @@ function majPrep() {
   $('sCode').textContent = coffre.code.replace(/.{4}(?=.)/g, '$&-');
   $('sPartie').hidden = net.etat !== 'salle';
   $('sLien').textContent = net.code;
+  majCompte();
   majProfil();
 }
 // bilan : ce qu'il faut dire en revenant du village

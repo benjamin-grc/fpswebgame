@@ -53,15 +53,15 @@ const messages = new Linter().verify(code, {
   rules: regles
 });
 for (const m of messages) dire(`${ou(m.line)} ${m.message}`);
-// le serveur des parties entre amis, lui, est un module à part
-{
-  const s = readFileSync(new URL('../serveur/index.js', import.meta.url), 'utf8');
-  if (!(await prettier.check(s, {...reglages, parser: 'babel'}))) dire('serveur/index.js : mise en forme à refaire (npm run format)');
+// le serveur, lui, est fait de modules à part
+for (const n of readdirSync(new URL('../serveur/', import.meta.url))) {
+  const s = readFileSync(new URL('../serveur/' + n, import.meta.url), 'utf8');
+  if (!(await prettier.check(s, {...reglages, parser: 'babel'}))) dire(`serveur/${n} : mise en forme à refaire (npm run format)`);
   for (const m of new Linter().verify(s, {
     languageOptions: {ecmaVersion: 2023, sourceType: 'module', globals: {...globals.serviceworker, WebSocketPair: 'readonly'}},
     rules: regles
   }))
-    dire(`serveur/index.js:${m.line} ${m.message}`);
+    dire(`serveur/${n}:${m.line} ${m.message}`);
 }
 console.log(erreurs ? `${erreurs} problème(s)` : `OK, ${noms.length} fichiers, ${ligne - 4} lignes`);
 process.exit(erreurs ? 1 : 0);

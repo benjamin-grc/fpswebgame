@@ -1,6 +1,9 @@
 // Le serveur du jeu entre amis, chez Cloudflare. Le site lui-même reste servi en fichiers statiques ;
-// arrivent ici les adresses /salle/CODE, une salle par code de partie, et /reserve/CODE, la réserve d'un joueur (deux « Durable Objects »).
+// arrivent ici les adresses /salle/CODE, une salle par code de partie, /reserve/CODE, la réserve d'un joueur (deux « Durable Objects »),
+// et /compte/…, les comptes (compte.js).
 import {DurableObject} from 'cloudflare:workers';
+import {compte, nomEnPartie, propre} from './compte.js';
+export {Compte, Nom} from './compte.js';
 
 const PLACES = 6, // joueurs par salle
   GARDE = 10 * 60e3, // une salle vide se rouvre pendant dix minutes : on peut recharger la page sans perdre ses amis
@@ -23,8 +26,9 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url),
       m = /^\/salle\/([A-Z]{5})$/.exec(u.pathname),
-      r = /^\/reserve\/([A-Z]{16})$/.exec(u.pathname);
-    if (!m && !r) return env.SITE.fetch(req);
+      r = /^\/reserve\/([A-Z]{16})$/.exec(u.pathname),
+      c = /^\/compte\/([a-z]+)$/.exec(u.pathname);
+    if (!m && !r && !c) return env.SITE.fetch(req);
     if (m && req.headers.get('Upgrade') !== 'websocket')
       return new Response('Cette adresse sert au jeu, pas au navigateur.', {status: 426});
     // seul le jeu ouvert sur ce site peut entrer, ou toucher à une réserve
@@ -33,18 +37,14 @@ export default {
       hote = new URL(req.headers.get('Origin')).host;
     } catch {}
     if (hote !== u.host) return new Response('Refusé', {status: 403});
+    if (c) return compte(req, env, c[1]);
     if (r) return env.RESERVES.get(env.RESERVES.idFromName(r[1])).fetch(req);
-    return env.SALLES.get(env.SALLES.idFromName(m[1])).fetch(req);
+    const [nom, change] = await nomEnPartie(req, env, u.searchParams.get('nom'));
+    u.searchParams.set('nom', nom);
+    u.searchParams.set('change', change ? 1 : 0);
+    return env.SALLES.get(env.SALLES.idFromName(m[1])).fetch(new Request(u, req));
   }
 };
-
-// un nom court, sans caractères invisibles ; le jeu l'affiche toujours comme du texte
-const propre = n =>
-  String(n || '')
-    .replace(/[\p{C}\p{Z}]+/gu, ' ')
-    .trim()
-    .slice(0, 14)
-    .trim() || 'Joueur';
 
 // la vie remonte toute seule quand on est resté un moment sans être touché, sauf au butin, où il faut se soigner ; le jeu fait le même calcul de son côté
 const vieDe = (f, butin) => (butin ? f.vie : Math.min(100, f.vie + (Math.max(0, Date.now() - f.coup - REPIT) / 1000) * REPRISE)),
@@ -66,6 +66,9 @@ const vieDe = (f, butin) => (butin ? f.vie : Math.min(100, f.vie + (Math.max(0, 
 //   f : [missions payées], s : {totaux}} ; j peut être négatif ; une avancée de -1 remet la mission à zéro
 // op : numéro tiré par le jeu. Une demande répétée, faute de réponse, ne compte qu'une fois : rien ne se perd et rien ne se dédouble
 export class Reserve extends DurableObject {
+  oublier() {
+    return this.ctx.storage.deleteAll();
+  }
   async fetch(req) {
     if (req.method !== 'POST') return json({}, 405);
     const t = await req.text();
@@ -93,7 +96,7 @@ export class Reserve extends DurableObject {
           nombres(g.c) &&
           nombres(g.s));
     if (!q || typeof q !== 'object' || ![q.plus, q.l].every(objets) || !gains(q.g)) return json({}, 400);
-    if (q.efface) await this.ctx.storage.deleteAll();
+    if (q.efface) await this.oublier();
     // une première réserve n'est pas vide : de quoi tenter une vraie sortie
     const r = {l: DOTATION, v: 0, j: BOURSE, x: 0, md: [], c: {}, f: [], s: {}, ops: [], ...(await this.ctx.storage.get('r'))},
       rend = (n = 200) => json({...r, ops: undefined}, n);
@@ -140,6 +143,7 @@ const DOTATION = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']
 //   ["q", numéro, id] : ce joueur a l'objet (-1 : personne, il a disparu) ; ["o", numéro, id, ...] : il a posé celui-ci ; ["s", vie, armure] : où j'en suis après un soin
 //   à l'extraction : ["d", id, vivant, sorties] : ce joueur n'est plus au village ; ["l", id, sortie] : il est en train de partir ; ["x", l'une, l'autre, temps] : les sorties changent
 //     ["w", numéro] : cet objet du village est revenu ; ["u", graine] : plus personne au village, il est remis à neuf
+//   ["nom", nom] : le nom demandé appartient à un compte, on joue sous celui-ci
 //   ["z", id, niveau] : il a monté de niveau ; ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "g", "b", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
 //   ["v", id, vie, auteur, tête, arme, armure] : quelqu'un est touché ; ["m", id, auteur, tête, arme, distance, kills de l'auteur, morts de la victime]
 //   ["f", id, nom, temps] : quelqu'un a gagné, la partie suivante commence dans ce temps ; ["n", tour, graine] : elle commence
@@ -211,7 +215,7 @@ export class Salle extends DurableObject {
       this.ramener();
     }
     let id = 0,
-      nom = propre(q.get('nom')),
+      nom = propre(q.get('nom')) || 'Joueur', // le jeu l'affiche toujours comme du texte
       fiche;
     if (ancien) {
       // le même joueur, dont la connexion avait lâché : il reprend sa place, sa vie et son score sans que les autres le voient partir
@@ -267,6 +271,8 @@ export class Salle extends DurableObject {
         [[...this.pris.keys()], [...this.poses].map(([n, o]) => [n, ...o])]
       ])
     );
+    // le nom demandé est à quelqu'un d'autre : on dit sous lequel on joue
+    if (q.get('change') === '1') ws.send(JSON.stringify(['nom', nom]));
     if (!ancien) this.dire(['entre', id, nom], id);
     this.ctx.waitUntil(this.ctx.storage.put({vue: Date.now(), butin: this.butin, nuit: this.nuit}));
     return new Response(null, {status: 101, webSocket: client});

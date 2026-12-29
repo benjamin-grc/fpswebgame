@@ -31,6 +31,16 @@ Les pages « À propos », « Mentions légales », « Vie privée » et la page
 
 © 2026 Tetrazz. Tous droits réservés, sauf les éléments d'autres auteurs listés dans `assets/CREDITS.md`.
 
+## Comptes
+Facultatifs : on joue sans, et le compte relie une adresse mail à une réserve et à un nom. Supabase envoie un code et le vérifie ; le reste (nom, réserve, connexions) est dans `serveur/compte.js`, chez Cloudflare. Tant que `SUPABASE_URL` et `SUPABASE_KEY` sont vides dans `wrangler.jsonc`, le jeu ne propose pas de compte.
+Réglages du projet Supabase, une fois pour toutes :
+1. Authentication, Emails : coller `outils/mail-code.html` dans les modèles « Magic link or OTP » **et** « Confirm sign up », avec le sujet « Votre code Tetrazz ». Un modèle qui garde un lien n'enverrait pas de code.
+2. Authentication, SMTP : Brevo, avec un expéditeur en `@tetrazz.com`.
+3. SQL Editor : exécuter `outils/supabase.sql`, sans quoi on ne peut pas supprimer son compte.
+4. Settings, API Keys : recopier l'adresse du projet et la clé « publishable » dans `wrangler.jsonc`. Elles sont publiques. La clé « secret » ne sert pas et ne doit jamais être écrite dans le dépôt.
+
+`npm run test:compte` essaie tout le parcours avec un faux Supabase, sans envoyer de mail.
+
 ## Parties entre amis
 `npm run serveur` lance le site et son serveur sur l'ordinateur ; on ouvre l'adresse affichée dans deux fenêtres côte à côte pour jouer à deux tout seul.
 Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name ligne-de-rupture-essai` crée un second site, à part.
@@ -53,6 +63,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | Fichier | Contenu |
 |---|---|
 | `src/page.html`, `src/style.css` | **interface**, une seule famille : encre et papier, formes découpées aux ciseaux, ocre pour ce qui est choisi ou ce qui nous concerne, brique pour l'action principale et le danger. En jeu, de petites bandes sombres (`--h1`, `--h2`) qui laissent voir l'image. Dans les menus, une affiche à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) aux grandes découpes (`--f1` à `--f4`). Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
+| `serveur/compte.js`, `src/js/799-compte.js` | **comptes** : code par mail, nom réservé, réserve reliée, suppression |
 | `src/site/` | **pages du site** à côté du jeu, sans le charger : À propos, Mentions légales, Vie privée, page d'erreur |
 | `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent, chacune en deux versions, jour et nuit (`outils/affiche_nuit.py` peint la nuit d'après le jour). Le site les sert à part (`dist/img/`), la page partagée les contient |
 | `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |

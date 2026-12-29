@@ -7,17 +7,25 @@
   // Ne pas l'écrire ici, sinon le site d'essai, qui part du même fichier, le prendrait. L'ancienne adresse reste ouverte :
   "workers_dev": true,
   "main": "serveur/index.js",
-  // seuls /salle/… et /reserve/… réveillent le serveur ; les fichiers du jeu passent à côté, sans rien coûter
-  "assets": {"directory": "./dist", "binding": "SITE", "not_found_handling": "404-page", "run_worker_first": ["/salle/*", "/reserve/*"]},
+  // seuls /salle/…, /reserve/… et /compte/… réveillent le serveur ; les fichiers du jeu passent à côté, sans rien coûter
+  "assets": {"directory": "./dist", "binding": "SITE", "not_found_handling": "404-page", "run_worker_first": ["/salle/*", "/reserve/*", "/compte/*"]},
+  // les comptes : l'adresse du projet Supabase et sa clé « publishable », faite pour être publique. Vides, le jeu marche sans comptes.
+  // La clé « secret » ou « service_role » de Supabase et celle de Brevo ne doivent jamais être écrites ici.
+  "vars": {"SUPABASE_URL": "", "SUPABASE_KEY": ""},
+  // au plus huit demandes de code par minute depuis un même endroit
+  "ratelimits": [{"name": "FREIN", "namespace_id": "7301", "simple": {"limit": 8, "period": 60}}],
   "durable_objects": {
     "bindings": [
       {"name": "SALLES", "class_name": "Salle"},
-      {"name": "RESERVES", "class_name": "Reserve"}
+      {"name": "RESERVES", "class_name": "Reserve"},
+      {"name": "COMPTES", "class_name": "Compte"},
+      {"name": "NOMS", "class_name": "Nom"}
     ]
   },
   // une étape par nouvelle sorte d'objet durable ; on n'en change jamais une déjà mise en ligne
   "migrations": [
     {"tag": "v1", "new_sqlite_classes": ["Salle"]},
-    {"tag": "v2", "new_sqlite_classes": ["Reserve"]}
+    {"tag": "v2", "new_sqlite_classes": ["Reserve"]},
+    {"tag": "v3", "new_sqlite_classes": ["Compte", "Nom"]}
   ]
 }
