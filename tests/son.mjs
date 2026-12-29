@@ -298,6 +298,17 @@ assert.ok(
 );
 const am = await scene('ambiance du village', 'for(let i=0;i<200;i++)A.vie(1/60)', {pos: [4, -12], amb: 1, dur: 4});
 assert.ok(am.T > 0.001 && am.T < 0.06, 'ambiance muette ou trop forte');
+// la nuit : des grillons, bien plus aigus que le vent, et plus un oiseau
+const an = await scene('ambiance de la nuit', 'g.nuit_.on=true;for(let i=0;i<240;i++)A.vie(1/60);g.nuit_.on=false', {
+  pos: [4, -12],
+  amb: 1,
+  dur: 4
+});
+assert.ok(an.T > 0.001 && an.T < 0.06 && an.hf > 0, 'nuit muette ou trop bruyante');
+// papier froissé des menus : court, discret, jamais deux fois tout à fait le même
+const pf1 = await scene('papier froissé', 'A.papier()', {...champ, dur: 1}),
+  pf2 = await scene('papier froissé, bouton principal', 'A.papier(1)', {...champ, dur: 1});
+for (const p of [pf1, pf2]) assert.ok(Math.max(...p.pk) > 0.05 && Math.max(...p.pk) < 0.7, 'papier inaudible ou trop fort');
 // ralenti au kill : le monde s'étouffe, puis revient ; rien ne sature
 const rn = {...champ, dur: 3, suite: [[0.3, 0.45], 'i===0?A.ralenti(.6,.48):A.farReal(at(0,-18),0)'], apres: 0.45, avant: 0.65},
   rl = await scene('kill au ralenti, tir ennemi dedans', '', rn),

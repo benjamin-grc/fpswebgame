@@ -44,11 +44,8 @@ function useMap(m) {
   smokes = m.smokes;
   HF = m.hf;
   if (m.map) mapS = m.map;
-  // fin d'après-midi partout : le soleil bas et la brume changent un peu d'une carte à l'autre
-  SUN.set(...m.sun).normalize();
-  [scene.fog.near, scene.fog.far] = m.fog;
-  scene.fog.color.set(m.brume);
-  sky.material.uniforms.f.value.set(m.brume);
+  // fin d'après-midi partout, sauf au village si l'on a choisi la nuit (467-nuit.js)
+  if (nuit_.ici) eclairer(m, m === MC && nuit_.on);
 }
 // voiture garée, d'un seul maillage ; la carrosserie prend la couleur de chaque exemplaire
 const carGeo = (() => {

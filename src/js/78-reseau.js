@@ -13,6 +13,7 @@ const CADENCE = 50, // ms entre deux envois
     gens: new Map(), // id → joueur
     portes: new Map(), // portes touchées depuis le début de la partie
     butin: 0, // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer, 2 extraction
+    nuit: 0, // 1 : la partie se joue la nuit
     semes: new Map(), // le butin du village tel qu'il a été semé : numéro → objet
     sorties: [], // les deux sorties ouvertes
     jusque: 0, // et jusqu'à quand
@@ -71,7 +72,7 @@ function appeler(mode, code) {
   raccrocher();
   net.etat = mode === 'retour' ? 'coupe' : 'appel';
   net.code = code;
-  const q = new URLSearchParams({mode, nom: $('aNom').value, cle: net.cle, v: VERSION, butin: sorte()});
+  const q = new URLSearchParams({mode, nom: $('aNom').value, cle: net.cle, v: VERSION, butin: sorte(), nuit: cfg.nuit});
   const ws = (net.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/salle/${code}?${q}`));
   ws.onmessage = e => {
     if (ws !== net.ws) return;
@@ -155,7 +156,7 @@ const REFUS = {
 };
 // ce que le serveur nous dit
 const RECU = {
-  bienvenue(id, l, portes, casse, [k, d, vie, mort, ar, s, dehors], [but, tour, fin, butin, graine, sorties], [pris, poses]) {
+  bienvenue(id, l, portes, casse, [k, d, vie, mort, ar, s, dehors], [but, tour, fin, butin, graine, sorties, nuit], [pris, poses]) {
     clearTimeout(net.garde);
     const retour = net.etat === 'coupe',
       avant = net.gens;
@@ -163,6 +164,12 @@ const RECU = {
     net.etat = 'salle';
     // une autre partie a commencé pendant la coupure
     net.butin = butin;
+    net.nuit = nuit;
+    // de jour comme de nuit, tout le monde voit le même ciel
+    if (dansLeJeu() && nuit_.on !== !!nuit) {
+      nuit_.on = !!nuit;
+      eclairer(MC, nuit_.on);
+    }
     if (dansLeJeu() && (net.tour !== tour || net.graine !== graine)) RECU.n(tour, graine);
     net.graine = graine;
     net.pris = new Set(pris);
@@ -727,7 +734,7 @@ function majAmis() {
   $('aSalle').hidden = !dedans;
   $('aCreer').disabled = $('aJoindre').disabled = net.etat === 'appel';
   $('aLeCode').textContent = net.code;
-  $('aQuoi').textContent = QUOI[net.butin];
+  $('aQuoi').textContent = QUOI[net.butin] + (net.nuit ? ' Elle se joue de nuit.' : '');
   $('aEntrer').hidden = joue;
   $('aEntrer').textContent = extra ? 'Préparer mon départ' : 'Entrer dans la partie';
   $('alv').textContent = extra
@@ -797,6 +804,7 @@ const propre = t => t.trim().slice(0, 14) || 'Joueur';
   };
   $('aJoindre').onclick = joindre;
   const quoi = () => ($('aModeDit').textContent = QUOI[sorte()]);
+  $('aJour').onchange = $('aNuit').onchange = () => choisirHeure($('aNuit').checked);
   $('aExtra').onchange = $('aButin').onchange = $('aTout').onchange = quoi;
   quoi();
   for (const id of ['aCode', 'aNom'])

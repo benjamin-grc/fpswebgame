@@ -48,7 +48,7 @@ Vent, blé, cloche, eau, moulin, échos et tout le reste sont calculés par le j
 
 # Images des menus
 
-`menu/village.webp` et `menu/soldat.webp` sont des vues du jeu lui-même, repeintes comme une affiche ; `menu/ble*.webp` et `menu/grain.png` sont dessinés par un programme. Le titre découpé est un tracé de `src/page.html`.
+`menu/village.webp` et `menu/soldat.webp` sont des vues du jeu lui-même, repeintes comme une affiche ; `menu/ble*.webp` et `menu/grain.png` sont dessinés par un programme ; les versions `-nuit` en sont tirées par `outils/affiche_nuit.py`. Le titre découpé est un tracé de `src/page.html`.
 
 # Polices
 

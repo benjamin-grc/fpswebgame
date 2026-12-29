@@ -476,6 +476,73 @@ const budget = await pg.evaluate(() => {
 });
 console.log('objets et milliers de triangles par image', JSON.stringify(budget));
 for (const k in budget) assert.ok(budget[k][0] < 700 && budget[k][1] < 1500, 'image trop lourde : ' + k);
+// la nuit : même village, plus sombre, avec ses lampes ; le lendemain, tout redevient comme avant
+const nuit = await pg.evaluate(() => {
+  const g = __g,
+    R = g.ren,
+    gl = R.getContext(),
+    P = new Uint8Array(4 * 64 * 64),
+    o = {},
+    // couleur moyenne du bas de l'image, puis nombre d'objets
+    voir = (x, z, y) => {
+      g.me.p.set(x, g.H(x, z), z);
+      g.me.vel.set(0, 0, 0);
+      g.me.yaw = y;
+      g.me.pitch = 0;
+      for (let i = 0; i < 4; i++) {
+        g.me.hp = 100;
+        g.step(1 / 60);
+      }
+      g.draw();
+      R.info.autoReset = false;
+      R.info.reset();
+      g.draw();
+      const n = R.info.render.calls;
+      R.info.autoReset = true;
+      gl.readPixels(
+        Math.floor(gl.drawingBufferWidth * 0.2),
+        Math.floor(gl.drawingBufferHeight * 0.42),
+        64,
+        64,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        P
+      );
+      const c = [0, 0, 0];
+      for (let i = 0; i < P.length; i++) if (i % 4 < 3) c[i % 4] += P[i] / 4096;
+      return [...c.map(Math.round), n];
+    },
+    partie = n => {
+      g.cfg.nuit = n;
+      g.go('loot');
+      g.soft = true;
+      for (const b of g.bots) b.off = 1;
+    };
+  partie(0);
+  o.jour = voir(3, -8, 0.7);
+  partie(1);
+  o.nuit = voir(3, -8, 0.7);
+  o.on = g.nuit_.on;
+  o.lampes = g.FEUX.length;
+  // sous un réverbère, au milieu du blé
+  const p = (x, z) => g.clarte({x, y: g.H(x, z), z});
+  o.clarte = [p(4.6, 9.8), p(-50, 40)];
+  g.go('range');
+  g.soft = true;
+  o.stand = g.nuit_.on;
+  partie(0);
+  o.apres = voir(3, -8, 0.7);
+  return o;
+});
+console.log('la nuit', JSON.stringify(nuit));
+{
+  const l = c => c[0] + c[1] + c[2];
+  assert.ok(nuit.on && !nuit.stand && nuit.lampes > 80, 'la nuit ne tombe pas au village');
+  assert.ok(l(nuit.nuit) < l(nuit.jour) * 0.7 && l(nuit.nuit) > 40, 'nuit trop claire, ou noire');
+  assert.ok(nuit.clarte[0] > 0.5 && nuit.clarte[1] < 0.05, 'lampes mal placées');
+  assert.ok(nuit.nuit[3] < 700, 'image de nuit trop lourde');
+  assert.ok(Math.abs(l(nuit.apres) - l(nuit.jour)) < 12, 'le jour ne revient pas comme avant');
+}
 // la carte est la même à chaque chargement : indispensable pour jouer un jour à plusieurs
 const empreinte = p =>
   p.evaluate(() => {

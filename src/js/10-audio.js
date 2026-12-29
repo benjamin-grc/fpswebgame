@@ -907,7 +907,7 @@ const A = {
     this.w = [-45, 45, -135, 135].map(a => this.nappe('bandpass', 330, 0.55, a));
     this.bl = [-60, 60, 180].map(a => this.nappe('highpass', 3100, 0.5, a));
     for (const a of this.amb) a.place();
-    this.nx = {o: 2, f: 9, c: 40, g: 4, m: 1};
+    this.nx = {o: 2, f: 9, c: 40, g: 4, m: 1, n: 1, h: 9, r: 4};
     this.tir = 0;
   },
   // cloche de l'église : partiels inharmoniques, entendue de partout
@@ -976,8 +976,9 @@ const A = {
       this.smp('goutte', o, t, 0.35, rnd(0.8, 1.3));
     }
     if (!vl) return;
-    // les oiseaux se taisent après des tirs proches
-    if ((N.o -= dt) < 0) {
+    if (nuit_.on) this.nocturne(dt, N, q, ex);
+    // les oiseaux se taisent après des tirs proches, et la nuit
+    if (!nuit_.on && (N.o -= dt) < 0) {
       N.o = rnd(2.2, 7);
       if (this.tir <= 0) {
         const l = MC.tr[random() < 0.8 ? 0 : 1],
@@ -989,7 +990,7 @@ const A = {
         }
       }
     }
-    if ((N.c -= dt) < 0) {
+    if (!nuit_.on && (N.c -= dt) < 0) {
       N.c = rnd(7, 20);
       const r = random(),
         [n, x, z] = r < 0.5 ? ['poule', rnd(48, 68), rnd(-66, -56)] : r < 0.82 ? ['canard', rnd(-86, -58), rnd(56, 74)] : ['coq', 55, -60],
@@ -1014,6 +1015,91 @@ const A = {
           {o} = this.at(V(-72 + cos(a) * 30, WATER, 66 + sin(a) * 22), {k: 0.08, now: 1, rev: 0.3, oc: 0, life: 3000});
         this.noise(t, rnd(0.5, 0.9), 0.16, 'bandpass', rnd(500, 900), rnd(280, 420), 0.9, o);
         this.noise(t + 0.2, 0.4, 0.05, 'highpass', 2600, 0, 0.6, o);
+      }
+    }
+  },
+  /* la nuit : grillons dans l'herbe, chouette dans les arbres, grenouilles au lac ; tous se taisent après un tir proche */
+  // une stridulation, calculée une fois : des salves de trois coups d'archet très aigus
+  strider(f, salves) {
+    const c = this.c,
+      r = c.sampleRate,
+      b = c.createBuffer(1, floor(r * (salves * 0.29 + 0.1)), r),
+      o = b.getChannelData(0);
+    for (let k = 0; k < salves; k++)
+      for (let j = 0; j < 3; j++) {
+        const t0 = 0.01 + k * 0.29 + j * 0.042 + rnd(0.004),
+          g = rnd(0.75, 1) * [0.7, 1, 0.85][j] * min(1, (k + 1) / 3);
+        for (let i = 0, n = floor(r * 0.033); i < n; i++) {
+          const t = i / r,
+            e = sin((PI * i) / n) ** 0.8 * (0.8 + 0.2 * sin(t * 760));
+          o[floor(t0 * r) + i] += g * e * (sin(2 * PI * f * t) * 0.8 + sin(4 * PI * f * t + 0.4) * 0.09);
+        }
+      }
+    return b;
+  },
+  nocturne(dt, N, q, ex) {
+    if (!this.s.grillon) this.s.grillon = [4150, 4420, 4680, 3890].map((f, i) => this.strider(f, 5 + i * 2));
+    if (this.tir > 0) return;
+    if ((N.n -= dt) < 0) {
+      N.n = rnd(0.35, 1.1);
+      const a = rnd(6.3),
+        d = rnd(5, 26),
+        x = q.x + cos(a) * d,
+        z = q.z + sin(a) * d;
+      if (max(abs(x), abs(z)) < 110 && vroad(x, z) > 0.8 && MC.lac(x, z) > 1) {
+        const {o, t} = this.at(V(x, H(x, z) + 0.2, z), {k: 0.075, air: 90, rev: 0.25, life: 5000});
+        this.smp('grillon', o, t, 0.075 * ex, rnd(0.97, 1.03));
+      }
+    }
+    // hou... hou, hou-hou
+    if ((N.h -= dt) < 0) {
+      N.h = rnd(16, 38);
+      const l = MC.tr[random() < 0.5 ? 0 : 1].filter(a => hypot(a[0] - q.x, a[1] - q.z) < 90),
+        a = l[floor(random() * l.length)];
+      if (a) {
+        const {o, t} = this.at(V(a[0], H(a[0], a[1]) + 6 * a[2], a[1]), {k: 0.028, air: 130, rev: 1.6, oc: 0, life: 9000}),
+          f = rnd(345, 395);
+        for (const [u, l, g, p] of [
+          [0, 0.62, 1, 1],
+          [1.55, 0.2, 0.55, 0.98],
+          [1.85, 0.2, 0.7, 1.01],
+          [2.16, 0.95, 1, 0.97]
+        ]) {
+          const c = this.c,
+            s = c.createOscillator(),
+            v = c.createOscillator(),
+            vg = c.createGain(),
+            e = c.createGain();
+          s.type = 'sine';
+          s.frequency.setValueAtTime(f * p * 0.93, t + u);
+          s.frequency.linearRampToValueAtTime(f * p, t + u + l * 0.3);
+          s.frequency.linearRampToValueAtTime(f * p * 0.9, t + u + l);
+          v.frequency.value = 11;
+          vg.gain.value = 5;
+          v.connect(vg);
+          vg.connect(s.frequency);
+          e.gain.setValueAtTime(0, t + u);
+          e.gain.linearRampToValueAtTime(0.16 * g, t + u + l * 0.25);
+          e.gain.linearRampToValueAtTime(0.12 * g, t + u + l * 0.7);
+          e.gain.linearRampToValueAtTime(0, t + u + l);
+          s.connect(e);
+          e.connect(o);
+          s.start(t + u);
+          v.start(t + u);
+          s.stop(t + u + l + 0.05);
+          v.stop(t + u + l + 0.05);
+          this.noise(t + u, l, 0.012 * g, 'bandpass', f * 2, f * 2, 1.5, o);
+        }
+      }
+    }
+    if ((N.r -= dt) < 0) {
+      N.r = rnd(0.8, 3.2);
+      if (MC.lac(q.x, q.z) < 2.1) {
+        const a = rnd(6.3),
+          {o, t} = this.at(V(-72 + cos(a) * 32, WATER + 0.1, 66 + sin(a) * 23.5), {k: 0.055, air: 80, rev: 0.7, oc: 0, life: 3000}),
+          f = rnd(420, 620);
+        for (let k = 0, n = 5 + floor(random() * 5); k < n; k++)
+          this.tone(t + k * 0.034, 0.026, 0.1, f * (1 + k * 0.012), f * 0.8, 'sawtooth', o);
       }
     }
   },

@@ -28,6 +28,7 @@ const post = {
       hv: {value: new T.Vector3(0, 1, 0)},
       cy: {value: 0},
       tt: {value: 0},
+      nt: {value: 0}, // 1 la nuit
       // fumigènes : nombre de nuages, boule qui entoure chacun, ses dix-huit bouffées, son épaisseur ; mw : œil vers monde
       nn: {value: 0},
       nb: {value: Array.from({length: 4}, () => new T.Vector4())},
@@ -36,7 +37,7 @@ const post = {
       mw: {value: new T.Matrix3()}
     },
     vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt,ne;uniform int nn;uniform vec4 nb[4],np[72];uniform float nd[4];uniform mat3 mw;
+    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt,ne,nt;uniform int nn;uniform vec4 nb[4],np[72];uniform float nd[4];uniform mat3 mw;
  float z(vec2 p){float q=texture2D(d,p).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-q*(nf.y-nf.x));}
  void main(){vec4 c=texture2D(a,u);float z0=z(u);vec2 e=px*w;
  // rupture de profondeur : silhouette et angles, pas les surfaces fuyantes
@@ -51,8 +52,10 @@ const post = {
  {ivec2 o0=ivec2(floor(u/px*.5-.5))-1,om=textureSize(oc,0)-1;vec2 kk=vec2(0.);for(int i=0;i<16;i++)kk+=texelFetch(oc,clamp(o0+ivec2(i%4,i/4),ivec2(0),om),0).rg;kk*=.0625;float k2=min(1.,kk.r*1.3)*c.a;g*=mix(vec3(1.),vec3(.7,.66,.71),k2);
  // atmosphère : l'air s'épaissit avec la distance et près du sol, doré vers le soleil, bleuté à l'opposé
  {vec3 ry=normalize(vec3((u*2.-1.)*tf,-1.));float so=max(dot(ry,sv),0.),di=z0/max(-ry.z,.05),al=cy+dot(hv,ry)*di;vec3 hc=mix(vec3(.70,.745,.775),vec3(.83,.80,.745),smoothstep(-.5,.6,dot(ry,sv)));hc=mix(hc,vec3(1.,.87,.66),pow(so,5.)*.7);
-  if(z0<800.){float a=1.-exp(-di*.0021),b=(1.-exp(-di*.009))*exp(-max(al,0.)*.3)*.26;g=mix(g,hc,1.-(1.-a)*(1.-b));}
-  g+=vec3(1.,.80,.50)*kk.g*.5;}}
+  // la nuit : l'air est bleu, plus dense au ras du sol, argenté du côté de la lune
+  float ea=.0021,eb=.26;if(nt>0.){hc=mix(mix(vec3(.105,.160,.290),vec3(.165,.240,.400),smoothstep(-.5,.7,dot(ry,sv))),vec3(.40,.51,.74),pow(so,7.)*.55);ea=.0030;eb=.40;}
+  if(z0<800.){float a=1.-exp(-di*ea),b=(1.-exp(-di*.009))*exp(-max(al,0.)*.3)*eb;g=mix(g,hc,1.-(1.-a)*(1.-b));}
+  g+=mix(vec3(1.,.80,.50),vec3(.40,.54,.86)*.62,nt)*kk.g*.5;}}
  // fumigènes : on traverse les bouffées une à une, l'épaisseur traversée avant le décor donne l'opacité ;
  // deux tons, clair côté soleil, gris dessous, avec de petits creux pour que ça bouillonne
  float nu=0.;
@@ -67,7 +70,7 @@ const post = {
    if(p<=0.)continue;k/=p;
    // dedans, on voit à un mètre ou deux, et la fumée bouge lentement
    if(q<0.){vec3 x=mw*ry;k*=1.+.07*sin(x.x*5.+tt*.6)*sin(x.y*6.-tt*.4+x.z*3.)+.05*sin(x.z*9.-tt*.8+x.y*4.);}
-   float a_=smoothstep(.1,.88,1.-exp(-e));g=mix(g,k,a_);nu=1.-(1.-nu)*(1.-a_);}}
+   k*=mix(vec3(1.),vec3(.24,.30,.44),nt);float a_=smoothstep(.1,.88,1.-exp(-e));g=mix(g,k,a_);nu=1.-(1.-nu)*(1.-a_);}}
  float l=dot(g,vec3(.3,.59,.11));
  {
  // chaque famille de couleurs est assourdie à part : jaunes vers la paille, verts vers l'olive, rouges vers la brique, bleus vers l'ardoise
@@ -76,6 +79,8 @@ const post = {
  g=mix(g,g*g*(3.-2.*g),.3);g*=.965;
  // ombres vers le violet chaud, lumières vers le miel
  g=mix(g*vec3(.95,.99,1.08)+vec3(.012,.016,.034),g*vec3(1.035,1.,.93)+vec3(.012,.007,0.),smoothstep(.08,.62,l));
+ // l'œil, la nuit, ne voit plus guère les couleurs : tout vire au bleu, sauf ce qu'une lampe éclaire
+ if(nt>0.){float lw=dot(g,vec3(.3,.59,.11)),ch=smoothstep(.01,.10,g.g-g.b)*smoothstep(.10,.32,g.r);g=mix(g,vec3(lw)*vec3(.72,.94,1.36),.58*(1.-ch)*(1.-smoothstep(.42,.75,lw)));}
  g=mix(g,1.-exp(-g*1.65),smoothstep(.62,1.,max(g.r,max(g.g,g.b)))*.55);g+=(fract(52.98*fract(dot(gl_FragCoord.xy+fract(tt)*61.,vec2(.0671,.00584))))-.5)*.014;}
  g=mix(g,g*vec3(.5,.42,.5),o*.5*(1.-nu)*(1.-s*smoothstep(.03,.2,r)));g*=1.-r*.12;
  // et perdent leur couleur, la cible reste vive

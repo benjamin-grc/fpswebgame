@@ -132,7 +132,7 @@ const DOTATION = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']
 //   au butin : ["q", numéro] : je veux cet objet ; ["o", sorte, objet, balles, rareté, x, y, z, déjà servi, accessoires...] : je pose ça ; ["s", 0] : je me suis soigné ; ["s", 1] : j'ai mis une plaque
 // vers le jeu :
 //   ["bienvenue", id, joueurs, portes, casse, moi, partie, sol], chaque joueur : [id, nom, état, kills, morts, à terre, sorties, niveau] ; moi : [kills, morts, vie, à terre, armure, sorties, hors du village]
-//     partie : [kills à atteindre, tour, fin, sorte, graine du butin, portes de sortie], sorte : 0 toutes les armes, 1 avec butin, 2 extraction ; portes de sortie : [l'une, l'autre, temps restant]
+//     partie : [kills à atteindre, tour, fin, sorte, graine du butin, portes de sortie, nuit], sorte : 0 toutes les armes, 1 avec butin, 2 extraction ; portes de sortie : [l'une, l'autre, temps restant]
 //     fin : 0, ou [id du gagnant, son nom, temps avant la suivante]
 //     sol : [numéros déjà pris, objets posés], chaque objet posé : [numéro, ...comme dans "o"]
 //   ["q", numéro, id] : ce joueur a l'objet (-1 : personne, il a disparu) ; ["o", numéro, id, ...] : il a posé celui-ci ; ["s", vie, armure] : où j'en suis après un soin
@@ -153,6 +153,7 @@ export class Salle extends DurableObject {
     this.tour = 0; // numéro de la partie
     this.fin = null; // entre deux parties : {id, nom, a : heure de la suivante}
     this.butin = 0; // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer, 2 extraction
+    this.nuit = 0; // 1 : la partie se joue au clair de lune
     this.sorties = [0, 2]; // celles qui sont ouvertes
     this.jusque = 0; // et jusqu'à quand
     this.graine = hasard(); // d'où chaque jeu tire le butin du village, le même pour tous
@@ -176,7 +177,7 @@ export class Salle extends DurableObject {
       mode = q.get('mode'),
       [client, ws] = Object.values(new WebSocketPair());
     // lu avant de compter les joueurs : rien ne doit attendre entre ce compte et l'entrée dans la salle
-    const garde = await this.ctx.storage.get(['vue', 'butin']),
+    const garde = await this.ctx.storage.get(['vue', 'butin', 'nuit']),
       vue = garde.get('vue') || 0;
     const la = [...this.fiches],
       ancien = la.find(([, f]) => cle && f.cle === cle),
@@ -204,6 +205,7 @@ export class Salle extends DurableObject {
       this.casse.clear();
       this.fin = null;
       this.butin = mode === 'creer' ? Math.max(0, ['0', '1', '2'].indexOf(q.get('butin'))) : +garde.get('butin') || 0;
+      this.nuit = +(mode === 'creer' ? q.get('nuit') === '1' : !!garde.get('nuit'));
       this.ramener();
     }
     let id = 0,
@@ -257,13 +259,14 @@ export class Salle extends DurableObject {
           this.fin ? [this.fin.id, this.fin.nom, Math.max(0, this.fin.a - Date.now())] : 0,
           this.butin,
           this.graine,
-          this.portesDeSortie()
+          this.portesDeSortie(),
+          this.nuit
         ],
         [[...this.pris.keys()], [...this.poses].map(([n, o]) => [n, ...o])]
       ])
     );
     if (!ancien) this.dire(['entre', id, nom], id);
-    this.ctx.waitUntil(this.ctx.storage.put({vue: Date.now(), butin: this.butin}));
+    this.ctx.waitUntil(this.ctx.storage.put({vue: Date.now(), butin: this.butin, nuit: this.nuit}));
     return new Response(null, {status: 101, webSocket: client});
   }
   // à tout le monde, sauf à celui qui parle

@@ -88,6 +88,8 @@ function start(m) {
   lean.x = lean.y = lean.tx = lean.ty = 0;
   clearLoot();
   jeu = MODES[m];
+  // entre amis, c'est celui qui a créé la partie qui a choisi l'heure
+  nuit_.on = !!(jeu.multi ? net.nuit : cfg.nuit) && !jeu.stand;
   useMap(jeu.carte());
   slowReset();
   me.cb = 0;
@@ -139,7 +141,7 @@ function resume() {
 }
 // l'affiche de l'accueil ; en pause, le blé seul, devant la partie ; à la fin, l'affiche avec le résultat à la place du nom
 function menu(t, s, res) {
-  $('menu').className = res ? 'pause' : t === JEU ? 'accueil' : 'fini';
+  $('menu').className = (res ? 'pause' : t === JEU ? 'accueil' : 'fini') + ((res ? nuit_.on : cfg.nuit) ? ' nuit' : '');
   $('ttl').textContent = t;
   $('sub').textContent = s;
   $('res').hidden = !res;

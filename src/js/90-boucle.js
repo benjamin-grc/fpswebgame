@@ -120,6 +120,8 @@ function draw() {
   else sun.target.position.set(x, 0, z);
   sun.position.copy(sun.target.position).addScaledVector(SUN, 130);
   sky.position.copy(c);
+  gOeil.oeil.value.copy(c);
+  if (nuit_.on) lueurFusees();
   ombres();
   trierDecor();
   drawWorld();
@@ -295,6 +297,10 @@ $('res').onclick = () => {
 };
 window.__g = {
   toutPreparer,
+  nuit_,
+  FEUX,
+  clarte,
+  choisirHeure,
   fusees,
   viderFusees,
   cad,

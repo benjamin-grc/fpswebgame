@@ -7,6 +7,8 @@ FPS 3D jouable dans le navigateur, avec three.js. (Ancien nom : « Ligne de rupt
 - **Extraction**, seul ou entre amis : on prépare son sac, on entre dans un village toujours ouvert, on fouille, et on garde ce qu'on ressort vivant par une sortie. Celui qui tombe perd tout ce qu'il portait. Entre deux expéditions : un marchand, des missions, des médailles à réunir et trente niveaux.
 - **Stand de tir** : munitions illimitées, tous les accessoires à l'essai (touche Tab), cibles de 10 à 160 m.
 
+Partout au village, on joue **de jour ou de nuit**, sous la pleine lune : le choix est en haut du menu, et dans la feuille « Entre amis », où il vaut pour toute la partie que l'on crée.
+
 ## Commandes
     npm install && npx playwright install chromium   # une seule fois
     npm run build    # assemble src/ dans dist/index.html, à ouvrir ou à héberger tel quel
@@ -48,7 +50,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | Fichier | Contenu |
 |---|---|
 | `src/page.html`, `src/style.css` | **interface**, une seule famille : encre et papier, formes découpées aux ciseaux, ocre pour ce qui est choisi ou ce qui nous concerne, brique pour l'action principale et le danger. En jeu, de petites bandes sombres (`--h1`, `--h2`) qui laissent voir l'image. Dans les menus, une affiche à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) aux grandes découpes (`--f1` à `--f4`). Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
-| `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent. Le site les sert à part (`dist/img/`), la page partagée les contient |
+| `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent, chacune en deux versions, jour et nuit (`outils/affiche_nuit.py` peint la nuit d'après le jour). Le site les sert à part (`dist/img/`), la page partagée les contient |
 | `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
@@ -77,6 +79,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/52-allonge.js` | s'allonger, ramper, plonger ; place au-dessus de la tête ; discrétion face aux ennemis |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |
 | `src/js/51-grenades.js` | **grenades** (tableau `GREN`) : explosive, fumigène, flash, et la roue pour les choisir. La fumée est une liste de boules, dessinée dans `16-image.js` et lue par les ennemis avec `voile(a, b)` |
+| `src/js/467-nuit.js`, `135-lueur.js` | **la nuit** : ciel, lune, étoiles et réglage des lumières (`eclairer`), choix au menu (`choisirHeure`). La lumière des lampes (`FEUX`, déclarées par les meubles et le décor) est peinte une fois dans une image du village vu de dessus (`peindreLumieres`), que toutes les matières lisent (`lueur_`) : pas une vraie lumière de plus. `clarte(p)` dit si un endroit est éclairé ; dans le noir, les bots voient moins loin |
 | `src/js/515-fusee.js` | **pistolet éclairant** : la fusée et son parachute, qui est dessous (`sousFusee`), les repères montrés au tireur et l'avertissement donné aux autres |
 | `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |

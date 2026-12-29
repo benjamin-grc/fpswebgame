@@ -62,26 +62,15 @@ vs.add(vflash);
 const boomL = new T.PointLight(C('#ff9a4a'), 0, 40, 2);
 scene.add(boomL);
 const NOISE = `float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*ns(p);p=p*2.03+7.;a*=.5;}return s;}`;
-const sky = new T.Mesh(
-  new T.SphereGeometry(600, 32, 20),
-  new T.ShaderMaterial({
-    side: T.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      s: {value: SUN},
-      t: {value: 0},
-      f: {value: new T.Color(FOG)},
-      zn: {value: new T.Vector3(0.36, 0.55, 0.68)}
-    },
-    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 s,f,zn;uniform float t;${NOISE}
- void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(f,zn,smoothstep(.0,.55,y));
- float su=max(dot(n,s),0.);c+=vec3(1.,.72,.4)*(pow(su,6.)*.22+pow(su,60.)*.35)+vec3(1.,.95,.85)*smoothstep(.9982,.9986,su);
- vec2 q=n.xz/(y+.2)*1.15+t*.006;
- {float q=dot(n,s);c=mix(c,vec3(1.,.93,.78),.22*smoothstep(.985,.9999,q));c=mix(c,vec3(1.,.985,.88),smoothstep(.9981,.9984,q));}
- { // voile haut, puis cumulus étirés aux bords effilochés, base dans l'ombre
-  if(y>.06){float vo=fb(vec2(q.x*.55+q.y*.2,q.y*1.9)+3.);c=mix(c,vec3(.93,.90,.86),smoothstep(.5,.8,vo)*.22*smoothstep(.06,.4,y));}
+const U_CIEL = {
+    s: {value: SUN},
+    t: {value: 0},
+    f: {value: new T.Color(FOG)},
+    zn: {value: new T.Vector3(0.36, 0.55, 0.68)}
+  },
+  VS_CIEL = 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  // les nuages, les mêmes jour et nuit ; bas, haut, bord : du ventre à la crête ; pres : ce que devient leur couleur près de l'astre
+  NUAGES = (bas, haut, bord, pres) => `
   // l'effilochage coûte cher : on ne le calcule qu'à portée d'un nuage
   vec2 wa=vec2(9.);float ef=0.;
   float A=atan(n.z,n.x)/6.28319+.5+t*.00035,e=n.y/max(length(n.xz),.05),as=atan(s.z,s.x);for(int L=0;L<2;L++){float N=L==0?8.:6.,x=A*N+(L==0?0.:.37),i=floor(x),fx=x-i;for(int k=-1;k<2;k++){float id=mod(i+float(k),N),h=h2(vec2(id,float(L)*7.+1.3)),h1=h2(vec2(id,float(L)*3.+5.1));if(h<(L==0?.2:.4))continue;
@@ -89,7 +78,23 @@ const sky = new T.Mesh(
    if(wa.x>8.){wa=vec2(fb(q*2.6+1.7),fb(q+s.xz*.18))-.5;ef=fb(q*6.5)-.5;}
    p+=wa*vec2(.42,.3);if(abs(p.x)>2.4||p.y<-.7||p.y>1.8)continue;
    float d=9.,l1=9.,l2=9.,sx=clamp(sin(as-(A*6.28319-3.14159))*2.,-1.,1.);for(int m=0;m<7;m++){float u=float(m)/6.*2.-1.,g=h2(vec2(id+float(m)*1.7,float(L)+2.)),r=(.26+.32*(1.-u*u))*(.75+.45*g);vec2 ce=vec2(u*(1.35+.35*h1),(1.-u*u)*(.28+.2*g)+.05);float w=length((p-ce)*vec2(.88,1.))-r;d=min(d,w);l1=min(l1,length((p-ce-vec2(sx*.14,.15))*vec2(.88,1.))-r*.9);l2=min(l2,length((p-ce-vec2(sx*.28,.3))*vec2(.88,1.))-r*.66);}
-   float be=-(p.y+ef*.16);d=max(d+ef*.3,be);float a=.011/S,m=1.-smoothstep(-a,a,d);vec3 co=mix(vec3(.60,.63,.70),vec3(.79,.785,.79),1.-smoothstep(-.12,.10,l1+ef*.25));co=mix(co,vec3(.965,.925,.86),1.-smoothstep(-.12,.10,l2+ef*.25));co=mix(co,co*vec3(1.06,.96,.82)+vec3(.05,.02,0.),.6*pow(su,3.));c=mix(c,co,m*(.94-.25*smoothstep(-.1,0.,d)));}}
+   float be=-(p.y+ef*.16);d=max(d+ef*.3,be);float a=.011/S,m=1.-smoothstep(-a,a,d);vec3 co=mix(${bas},${haut},1.-smoothstep(-.12,.10,l1+ef*.25));co=mix(co,${bord},1.-smoothstep(-.12,.10,l2+ef*.25));${pres}c=mix(c,co,m*(.94-.25*smoothstep(-.1,0.,d)));}}`;
+const sky = new T.Mesh(
+  new T.SphereGeometry(600, 32, 20),
+  new T.ShaderMaterial({
+    side: T.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: U_CIEL,
+    vertexShader: VS_CIEL,
+    fragmentShader: `varying vec3 d;uniform vec3 s,f,zn;uniform float t;${NOISE}
+ void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(f,zn,smoothstep(.0,.55,y));
+ float su=max(dot(n,s),0.);c+=vec3(1.,.72,.4)*(pow(su,6.)*.22+pow(su,60.)*.35)+vec3(1.,.95,.85)*smoothstep(.9982,.9986,su);
+ vec2 q=n.xz/(y+.2)*1.15+t*.006;
+ {float q=dot(n,s);c=mix(c,vec3(1.,.93,.78),.22*smoothstep(.985,.9999,q));c=mix(c,vec3(1.,.985,.88),smoothstep(.9981,.9984,q));}
+ { // voile haut, puis cumulus étirés aux bords effilochés, base dans l'ombre
+  if(y>.06){float vo=fb(vec2(q.x*.55+q.y*.2,q.y*1.9)+3.);c=mix(c,vec3(.93,.90,.86),smoothstep(.5,.8,vo)*.22*smoothstep(.06,.4,y));}
+${NUAGES('vec3(.60,.63,.70)', 'vec3(.79,.785,.79)', 'vec3(.965,.925,.86)', 'co=mix(co,co*vec3(1.06,.96,.82)+vec3(.05,.02,0.),.6*pow(su,3.));')}
   c=mix(c,mix(f,vec3(1.,.86,.66),pow(su,4.)*.7),(1.-smoothstep(0.,.2,y))*.55);}
  gl_FragColor=vec4(c,1.);}`
   })
@@ -179,6 +184,7 @@ function mat(o, kind) {
   const {sol, abri, ...q0} = o,
     m = new T.MeshStandardMaterial(Object.assign({roughness: 0.93, metalness: 0, envMapIntensity: 0.55}, q0));
   m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, gNuit);
     s.uniforms.gr = {value: grain};
     if (sol) s.uniforms.sm = sol;
     if (kind === 'feuille') s.uniforms.tt = gU;
@@ -216,8 +222,20 @@ function mat(o, kind) {
       (sol ? 'uniform sampler2D sm;\n' : '') +
       'uniform sampler2D gr;varying vec3 wP,wN;\n' +
       HASH +
+      LUEUR +
       `float G_(vec2 p){return texture2D(gr,p).r;}\n` +
       s.fragmentShader
+        .replace(
+          '#include <emissivemap_fragment>',
+          abri
+            ? // sous terre, il fait le même jour gris à toute heure
+              '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(.60,.56,.48)*nt;'
+            : kind === 'verre'
+              ? // un vitrail, éclairé de l'intérieur : le verre brille, pas la pierre ni le plomb
+                ECLAT('wP', 'normalize(wN)') +
+                '\n{float a=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),b=min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));totalEmissiveRadiance+=diffuseColor.rgb*nt*3.4*smoothstep(.5,.7,(a-b)/max(a,.001))*smoothstep(.03,.08,a);}'
+              : ECLAT('wP', 'normalize(wN)')
+        )
         .replace(
           '#include <map_fragment>',
           `
@@ -242,7 +260,7 @@ function mat(o, kind) {
                 : kind === 'tuile'
                   ? `{float hx=a_.x>a_.z?wQ.z:wQ.x;float rw=floor(wQ.y/.3),f=fract(wQ.y/.3);float cx=hx/.42+mod(rw,2.)*.5;float id=floor(cx),u=fract(cx);float h=fract(sin(id*12.9+rw*78.2)*43758.5);float cu=sqrt(max(0.,1.-pow(u*2.-1.,2.)));diffuseColor.rgb*=(.88+.16*h)*(.8+.24*cu)*(.78+.26*smoothstep(0.,.3,1.-f));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.1),0.);}`
                   : kind === 'paille'
-                    ? 'diffuseColor.rgb*=.55+.8*G_(uv_*vec2(.5,3.7));diffuseColor.rgb*=.8+.4*g2;'
+                    ? 'diffuseColor.rgb*=.55+.8*G_(uv_*vec2(.5,3.7));diffuseColor.rgb*=.8+.4*g2;' + PALE
                     : kind === 'mur'
                       ? 'diffuseColor.rgb*=.66+.46*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wQ.y*4.))),0.);diffuseColor.rgb*=(.88+.24*g2)*(.8+.2*smoothstep(0.,1.3,wQ.y));'
                       : kind === 'wall'

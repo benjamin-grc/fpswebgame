@@ -11,7 +11,8 @@ const BORNES = {
   lean: [1, 0, 1],
   q: [1, 0, 2],
   fps: [0, 0, 1],
-  out: [0, 0, 3]
+  out: [0, 0, 3],
+  nuit: [0, 0, 1]
 };
 const cfg = {};
 {

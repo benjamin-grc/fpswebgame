@@ -490,11 +490,13 @@ function clocher(A) {
     box('steel', x + X, y + 0.63, z + Z, 1.4, 1.26, 0.72, '#000', {ghost: 1, hard: 1});
     f.meuble('caisse', -2.45, 0.95, 1, y, 0.7, 1);
     f.meuble('tonneau', -2.5, 1.7, 0, y);
+    f.meuble('lanterne', -2.45, 1.65, 0, y, 0.86);
     f.meuble('etagere', -2.88, -1.55, 1, y, 1.1, 'boites', 1.7);
   }
   f.meuble('bancEglise', 0.2, -2.55, 0, 0.06, 1.9);
   f.meuble('caisse', 2.35, -2.35, 0, 0.06, 0.75, 1);
   f.meuble('tonneau', 2.35, 2.35, 0, 0.06);
+  f.meuble('lanterne', 2.3, 2.3, 0, 0.06, 0.86);
   f.meuble('caisse', 2.35, 1.7, 1, 0.06, 0.55);
   f.fini();
   pts.push([-1.2, 6 * E, 1.2]);
@@ -731,11 +733,14 @@ function moulin(A) {
     f.meuble('sacs', -2.1, 1.9, 1, 0.06, 3);
     f.meuble('sacs', 2.15, 1.95, 3, 0.06, 2);
     f.meuble('tonneau', 2.55, -1.55, 0, 0.06);
+    f.meuble('lanterne', 2.5, -1.5, 0, 0.06, 0.86);
     f.meuble('balai', -2.95, 0.95, 1, 0.06);
     f.meuble('sacs', -2.5, 1.45, 1, ET, 2);
     f.meuble('caisse', 2.5, 1.55, 3, ET, 0.7, 1);
+    f.meuble('lanterne', 1.9, 2.1, 0, ET);
     f.meuble('caisse', -2.3, 1.9, 0, 2 * ET, 0.7);
     f.meuble('tonneau', 2.55, 1.35, 0, 2 * ET);
+    f.meuble('lanterne', 2.5, 1.3, 0, 2 * ET, 0.86);
     // dehors : des sacs près de la porte, une vieille meule contre le mur, un banc
     f.meuble('sacs', 4.65, 1.75, 1, 0, 3);
     f.meuble('caisse', 4.6, -1.75, 0, 0, 0.7);
@@ -835,5 +840,5 @@ function vitraux(A, b, l) {
         }
     }
   }
-  A.toit('uni', b, {m: new Map([['x', {p: P, n: N, c: K}]])});
+  A.toit('verre', b, {m: new Map([['x', {p: P, n: N, c: K}]])});
 }

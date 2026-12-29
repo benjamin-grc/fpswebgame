@@ -184,6 +184,8 @@ class Bot {
       const d = e.p.distanceTo(this.p);
       if ((d > 5 && cache(e)) || (e === me && d > discret(this))) continue;
       if (d > (e === me && !bt ? bd * lueur() : bd)) continue;
+      // la nuit, dans le noir, on ne se devine que de près
+      if (nuit_.on && d > 12 && e !== this.tg && !(this.alert > 0) && d > bd * (0.5 + 0.5 * clarte(e.p))) continue;
       if (
         e !== me &&
         e !== this.tg &&

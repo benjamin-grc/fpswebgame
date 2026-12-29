@@ -507,6 +507,7 @@ graine(1506930636);
                 dc('stone', px + ox * 0.75 + LX[0] * t * 1.5, 0.2, pz + oz * 0.75 + LX[1] * t * 1.5, 0.44, 0.44, 0.44, '#d9774a', YAW[s]);
               }
               lat('steel', 1.32, 2.02, 0.16, 0.24, 0.16, '#ffdc7a', 0.14);
+              FEUX.push({x: px + ox * 0.34 + LX[0] * 1.32, y: f * 3 + 2.02, z: pz + oz * 0.34 + LX[1] * 1.32, sorte: 'seuil', b});
             }
           }
           if (!f && signe === '.' && !o.hall && hz(px * 0.9, pz * 2.3, 7) < 0.4) {
@@ -774,6 +775,7 @@ graine(1506930636);
       deco('pierre', cx, yc + 0.6, cz, 0.85, 1.9, 0.85, '#a8916c');
       deco('stone', cx, yc + 1.58, cz, 1, 0.14, 1, '#8c6a50');
       if (b.attic) add('pierre', cx, (sol_(F) + yc) / 2, cz, 0.8, yc - sol_(F), 0.8, '#a8916c', {br: 1, bld: b});
+      b.fume = !!o.fume;
       if (o.fume) smokes.push(V(cx, yc + 1.8, cz));
     }
     // intérieur
@@ -1020,6 +1022,7 @@ graine(1506930636);
         ['foin', 5.6, 4.9, 2, 1],
         ['etabli', 3, -5.6, 0, 2.6],
         ['tonneau', 4.72, -5],
+        ['lanterne', 4.72, -5, 0, 0.86],
         ['sacs', 9, -1.4, 3, 3],
         ['caisse', 9, -3, 3, 0.9],
         ['pneus', 8.9, 5.1, 0, 2]
@@ -1056,6 +1059,7 @@ graine(1506930636);
         ['sacs', -9.4, 1.4, 1, 3],
         ['etagere', 9.6, 0.4, 3, 1.6, 'boites'],
         ['tonneau', -9.1, 4.8],
+        ['lanterne', -9.1, 4.8, 0, 0.86],
         ['tonneau', -9.1, 3.9],
         ['foin', -5.2, 4.9, 2, 2],
         ['brouette', -6.6, 0.8, 1],
@@ -1154,6 +1158,8 @@ graine(1506930636);
       vol: '#e2553f',
       decor: [
         ['etabli', -4.8, -4.6, 0, 2.2],
+        ['lanterne', -5.55, -4.3, 0, 0.89],
+        ['lanterne', 3.5, -4.3, 0, 0.89],
         ['casiers', -1.35, -4.6, 0, 3],
         ['etabli', 2.72, -4.6, 0, 2.1],
         ['moteur', 1.6, -1.6, 1],
@@ -1209,6 +1215,7 @@ graine(1506930636);
       ['lit', -2.1, -2.6, 0, 0.8, '#5f7358'],
       ['caisse', 2.1, 0.4, 1, 0.6],
       ['table', 0.4, -2.2, 0, 0.9, 0.6],
+      ['lanterne', 0.72, -2.32, 0, 0.78],
       ['tonneau', 2.1, 1.9]
     ]
   });
@@ -1775,7 +1782,26 @@ graine(1506930636);
     box('steel', x, 2.1, z, 0.12, 4.2, 0.12, '#2f3634');
     deco('steel', x, 4.3, z, 0.34, 0.42, 0.34, '#e9dcb4');
     deco('steel', x, 4.58, z, 0.46, 0.1, 0.46, '#2f3634');
+    FEUX.push({x, y: 4.3, z, sorte: 'rue'});
   }
+  // lanternes accrochées aux murs de la ferme, du garage et de la cabane, et au bout du ponton
+  for (const [x, y, z, dx, dz] of [
+    [56.6, 2.75, -68.98, 0, 1],
+    [45.4, 2.75, -68.98, 0, 1],
+    [68.98, 2.75, -74.6, -1, 0],
+    [71.2, 2.6, -11.98, 0, 1],
+    [80.8, 2.6, -11.98, 0, 1],
+    [-40.52, 2.45, 58.6, -1, 0]
+  ]) {
+    deco('steel', x + dx * 0.1, y + 0.2, z + dz * 0.1, 0.05 + abs(dx) * 0.2, 0.05, 0.05 + abs(dz) * 0.2, '#2f3634');
+    deco('steel', x + dx * 0.2, y, z + dz * 0.2, 0.17, 0.26, 0.17, '#ffdc7a');
+    deco('steel', x + dx * 0.2, y + 0.15, z + dz * 0.2, 0.24, 0.05, 0.24, '#2f3634');
+    FEUX.push({x: x + dx * 0.24, y, z: z + dz * 0.24, sorte: 'mur'});
+  }
+  deco('steel', -55.6, 0.62, 60.95, 0.16, 0.24, 0.16, '#ffdc7a');
+  FEUX.push({x: -55.6, y: 0.62, z: 60.95, sorte: 'mur'});
+  deco('steel', 78, 3.5, 2.6, 1.6, 0.06, 0.3, '#ffdc7a');
+  FEUX.push({x: 78, y: 3.46, z: 2.6, sorte: 'auvent'});
   /* sol */
   {
     const n = MC.N - 1,
@@ -2028,7 +2054,9 @@ graine(1506930636);
     const g = geom(P, N, K),
       m = new T.Mesh(
         g,
-        sorte === 'uni' ? meubleM : TOITM[sorte] || (TOITM[sorte] = mat({vertexColors: true, roughness: BM[sorte].roughness}, sorte))
+        sorte === 'uni'
+          ? meubleM
+          : TOITM[sorte] || (TOITM[sorte] = mat({vertexColors: true, roughness: BM[sorte]?.roughness ?? 0.9}, sorte))
       );
     m.castShadow = m.receiveShadow = true;
     G.add(m);
@@ -2102,15 +2130,16 @@ graine(1506930636);
       s.uniforms.tt = gU;
       s.uniforms.gr = {value: grain};
       s.uniforms.sm = MC.sm;
+      s.uniforms.nt = gNuit.nt;
       s.vertexShader =
         'varying vec3 wP;\n' +
         s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwP=(modelMatrix*vec4(transformed,1.)).xyz;');
       s.fragmentShader =
-        'uniform float tt;uniform sampler2D gr,sm;varying vec3 wP;\nfloat wv(vec2 p){return texture2D(gr,p*.05+tt*.009).r+texture2D(gr,p*.13-tt*vec2(.013,.007)).r*.5+texture2D(gr,p*.31+tt*vec2(-.02,.017)).r*.22;}\n' +
+        'uniform float tt,nt;uniform sampler2D gr,sm;varying vec3 wP;\nfloat wv(vec2 p){return texture2D(gr,p*.05+tt*.009).r+texture2D(gr,p*.13-tt*vec2(.013,.007)).r*.5+texture2D(gr,p*.31+tt*vec2(-.02,.017)).r*.22;}\n' +
         s.fragmentShader
           .replace(
             '#include <map_fragment>',
-            '{float l=texture2D(sm,(wP.xz+120.)/240.).b*.4+.8,n=texture2D(gr,wP.xz*.06+tt*.004).r-.5,m=l+n*.03+sin(tt*.8+wP.x*.25+wP.z*.2)*.006,a=max(fwidth(m),.001);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.78,.8),smoothstep(.8,.95,l)*.75);float ec=(1.-smoothstep(-a,a,abs(m-.952)-.009))+(1.-smoothstep(-a,a,abs(m-.915)-.0035))*.7;float r_=texture2D(gr,wP.xz*.035-tt*.006).r;ec+=(1.-smoothstep(0.,.012,abs(r_-.6)-.006))*.3*(1.-smoothstep(20.,55.,length(vViewPosition)));diffuseColor=mix(diffuseColor,vec4(1.,1.,1.,.95),clamp(ec,0.,1.)*.85);}'
+            'diffuseColor.rgb*=mix(vec3(1.),vec3(.30,.46,.72),nt);diffuseColor.a=mix(diffuseColor.a,.95,nt);{float l=texture2D(sm,(wP.xz+120.)/240.).b*.4+.8,n=texture2D(gr,wP.xz*.06+tt*.004).r-.5,m=l+n*.03+sin(tt*.8+wP.x*.25+wP.z*.2)*.006,a=max(fwidth(m),.001);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.22,.78,.8),vec3(.10,.30,.42),nt),smoothstep(.8,.95,l)*.75);float ec=(1.-smoothstep(-a,a,abs(m-.952)-.009))+(1.-smoothstep(-a,a,abs(m-.915)-.0035))*.7;float r_=texture2D(gr,wP.xz*.035-tt*.006).r;ec+=(1.-smoothstep(0.,.012,abs(r_-.6)-.006))*.3*(1.-smoothstep(20.,55.,length(vViewPosition)));diffuseColor=mix(diffuseColor,vec4(1.,1.,1.,.95),clamp(ec,0.,1.)*.85);}'
           )
           .replace(
             '#include <normal_fragment_maps>',
@@ -2182,9 +2211,19 @@ graine(1506930636);
           '#include <begin_vertex>',
           'vec3 transformed=position;float dc_=distance(instanceMatrix[3].xz,cm.xz);transformed.y*=mix(.35,1.,smoothstep(.8,2.4,dc_));transformed.xz*=smoothstep(.5,2.,dc_);'
         );
-        s.vertexShader = 'uniform vec3 cm;\n' + s.vertexShader;
-        s.uniforms.cm = MC.U.cm;
-        s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;');
+        s.vertexShader =
+          'uniform vec3 cm;varying vec3 wP;\n' +
+          s.vertexShader.replace(
+            '#include <fog_vertex>',
+            '#include <fog_vertex>\nwP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;'
+          );
+        Object.assign(s.uniforms, gNuit, {cm: MC.U.cm});
+        s.fragmentShader =
+          'varying vec3 wP;\n' +
+          LUEUR +
+          s.fragmentShader
+            .replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;')
+            .replace('#include <emissivemap_fragment>', ECLAT('wP', 'vec3(0.,1.,0.)'));
       };
       m.customProgramCacheKey = () => 'roseau';
       return m;
@@ -2248,10 +2287,10 @@ graine(1506930636);
         const m = new T.MeshLambertMaterial({vertexColors: true, side: T.DoubleSide});
         m.customProgramCacheKey = () => 'champ' + ch + amp;
         m.onBeforeCompile = s => {
-          Object.assign(s.uniforms, U);
+          Object.assign(s.uniforms, U, gNuit);
           s.vertexShader =
             HD +
-            'varying float hh_;\n' +
+            'varying float hh_;varying vec3 wP;\n' +
             s.vertexShader
               .replace('#include <begin_vertex>', 'vec3 transformed=position;hh_=position.y;')
               .replace(
@@ -2260,16 +2299,21 @@ graine(1506930636);
    ip.xz=c_+(ip.xz-c_)*smoothstep(.15,1.5,d_);k_*=smoothstep(.1,.8,d_)*.5+.5;vec3 wp=vec3(ip.xyz);wp.xz+=ce-c_;wp.y=q_.g+ip.y*k_;float b_=wi_(ce)*${amp}+sin(tt*2.3+ce.x*1.3+ce.y*.7)*${(amp * 0.18).toFixed(3)};wp.xz+=vec2(.85,.5)*b_*pow(max(ip.y,0.),1.6);for(int i=0;i<8;i++){vec2 e=wp.xz-ps[i].xz;float l=length(e);if(abs(ps[i].y-q_.g)<1.5&&l<.8)wp.xz+=e/max(l,.05)*(.8-l)*min(ip.y,1.)*.9;}if(k_<.02)wp=vec3(0.,-999.,0.);
    vec4 mvPosition=viewMatrix*vec4(wp,1.);gl_Position=projectionMatrix*mvPosition;`
               )
-              .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(wp,1.);')
+              .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(wp,1.);wP=wp;')
               .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalMatrix*vec3(0.,1.,0.);');
           s.fragmentShader =
-            'varying float hh_;\n' +
+            'varying float hh_;varying vec3 wP;\n' +
+            LUEUR +
             s.fragmentShader
+              .replace('#include <emissivemap_fragment>', ECLAT('wP', 'vec3(0.,1.,0.)'))
               .replace(
                 '#include <normal_fragment_begin>',
                 'float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 geometryNormal=normal;'
               )
-              .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.5+.6*smoothstep(0.,.9,hh_);')
+              .replace(
+                '#include <color_fragment>',
+                `#include <color_fragment>\ndiffuseColor.rgb*=.5+.6*smoothstep(0.,.9,hh_);${ch === 0 ? PALE : ''}`
+              )
               .replace('#include <dithering_fragment>', 'gl_FragColor.a=0.;');
         };
         return m;
@@ -2449,7 +2493,7 @@ graine(1506930636);
     cg.rotateX(-PI / 2);
     const cmtl = new T.MeshStandardMaterial({color: C('#ffc83c'), roughness: 1, envMapIntensity: 0.4});
     cmtl.onBeforeCompile = s => {
-      Object.assign(s.uniforms, U);
+      Object.assign(s.uniforms, U, gNuit);
       s.vertexShader =
         HD +
         'varying vec3 wP;varying float mk;\n' +
@@ -2459,10 +2503,14 @@ graine(1506930636);
         );
       s.fragmentShader =
         'uniform sampler2D gr;uniform float tt;uniform vec3 cm;varying vec3 wP;varying float mk;\n' +
-        s.fragmentShader.replace(
-          '#include <map_fragment>',
-          'float dd_=distance(wP.xz,cm.xz);if(mk<.42||dd_<8.5)discard;float g1=texture2D(gr,wP.xz*.9).r,g2=texture2D(gr,wP.xz*.07).r,w_=texture2D(gr,wP.xz*.011+tt*vec2(.021,.013)).r;float rw=.5+.5*sin((wP.x*.95+wP.z*.31)*4.2);diffuseColor.rgb*=(.88+.14*g1)*(.95+.08*g2)*(.94+.08*rw)*(.86+.26*w_);'
-        );
+        LUEUR +
+        s.fragmentShader
+          .replace('#include <emissivemap_fragment>', ECLAT('wP', 'vec3(0.,1.,0.)'))
+          .replace(
+            '#include <map_fragment>',
+            'float dd_=distance(wP.xz,cm.xz);if(mk<.42||dd_<8.5)discard;float g1=texture2D(gr,wP.xz*.9).r,g2=texture2D(gr,wP.xz*.07).r,w_=texture2D(gr,wP.xz*.011+tt*vec2(.021,.013)).r;float rw=.5+.5*sin((wP.x*.95+wP.z*.31)*4.2);diffuseColor.rgb*=(.88+.14*g1)*(.95+.08*g2)*(.94+.08*rw)*(.86+.26*w_);' +
+              PALE
+          );
     };
     // seulement là où il y a du blé, par carrés ; la hauteur sert à savoir s'ils sont dans le champ de vision
     {

@@ -306,6 +306,7 @@ assert.deepEqual(
 // la graine du butin est tirée au hasard
 const sansGraine = m => {
   const [g] = m[6].splice(4, 1);
+  assert.equal(m[6].pop(), 0, 'sans l’avoir demandé, il fait jour');
   assert.ok(Number.isInteger(g) && g > 0 && g < 2 ** 31, 'graine : ' + g);
   return m;
 };
@@ -727,15 +728,24 @@ assert.deepEqual(await A.ev('[__g.net.etat,__g.bots.filter(b=>!b.off&&!b.dead&&!
 await B.ev("document.getElementById('aQuitter').click()");
 await B.ev("document.getElementById('amis').open=true");
 await B.click('label:has(#aButin)');
+// et de nuit : c'est celui qui crée la partie qui choisit, pour tout le monde
+await B.click('label:has(#aNuit)');
 await B.click('#aCreer');
 await B.attend("__g.net.etat==='salle'", 'la partie avec butin ne s’ouvre pas');
 const code2 = await B.ev('__g.net.code');
 await C.ev(`document.getElementById('aCode').value='${code2}';document.getElementById('amis').open=true`);
 await C.click('#aJoindre');
 await C.attend("__g.net.etat==='salle'", 'on n’entre pas dans la partie avec butin');
-assert.match(await C.ev("document.getElementById('aQuoi').textContent"), /^Avec butin/);
+assert.match(await C.ev("document.getElementById('aQuoi').textContent"), /^Avec butin.*de nuit/);
 await B.entrer();
 await C.entrer();
+assert.deepEqual(
+  [await B.ev('[__g.cfg.nuit,__g.nuit_.on]'), await C.ev('[__g.cfg.nuit,__g.nuit_.on]')],
+  [
+    [1, true],
+    [0, true]
+  ]
+);
 const sol = p =>
     p.ev(
       '__g.items.map(i=>[i.n,i.k,i.i??i.id,i.rar,...[i.x,i.y,i.z].map(v=>v.toFixed(2)),JSON.stringify(i.att||0),i.q].join()).sort().join(" ")'

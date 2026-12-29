@@ -25,16 +25,29 @@ const GRAIN = {
 function brut(m, genre) {
   const G = GRAIN[genre];
   m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, gNuit, gOeil);
     s.vertexShader =
       (G ? 'attribute float us;varying float vU;\n' : '') +
-      'varying vec3 lP;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nlP=position;${G ? 'vU=us;' : ''}`);
+      'varying vec3 lP,wP,wN;uniform vec3 oeil;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nlP=position;${G ? 'vU=us;' : ''}`).replace(
+        '#include <fog_vertex>',
+        `#include <fog_vertex>
+  {vec4 q_=vec4(transformed,1.);vec3 n_=objectNormal;
+  #ifdef USE_INSTANCING
+  q_=instanceMatrix*q_;n_=mat3(instanceMatrix)*n_;
+  #endif
+  wP=(modelMatrix*q_).xyz;wN=mat3(modelMatrix)*n_;
+  // l'arme en main vit dans un petit monde à part, centré sur l'œil : elle prend la lumière de l'endroit où l'on est
+  if(dot(cameraPosition,cameraPosition)<1e-4){wP=oeil-vec3(0.,.35,0.);wN=vec3(0.,1.,0.);}}`
+      );
     s.fragmentShader =
       (G ? 'varying float vU;\n' : '') +
-      'varying vec3 lP;\n' +
+      'varying vec3 lP,wP,wN;\n' +
       HASH +
       BRUIT +
+      LUEUR +
       s.fragmentShader
+        .replace('#include <emissivemap_fragment>', ECLAT('wP', 'normalize(wN)'))
         .replace(
           '#include <color_fragment>',
           G

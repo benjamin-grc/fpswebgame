@@ -18,14 +18,14 @@ class Pool {
         transparent: true,
         depthWrite: false,
         blending: add ? T.AdditiveBlending : T.NormalBlending,
-        uniforms: {h: {value: 800}, gr: {value: grain}},
+        uniforms: {h: {value: 800}, gr: {value: grain}, nt: gNuit.nt},
         vertexShader:
           'attribute vec4 k;attribute vec2 s;varying vec4 c;varying float r;uniform float h;void main(){c=k;r=s.y;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=min(s.x*h/max(-m.z,.05),h*1.3);c.a*=smoothstep(.1,1.1,-m.z+' +
           (add ? '1.' : '0.') +
           ');}',
         fragmentShader: add
           ? 'varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=pow(max(0.,1.-d),1.6);gl_FragColor=vec4(c.rgb*a*c.a*1.6,1.);}'
-          : 'varying vec4 c;varying float r;uniform sampler2D gr;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;mat2 m=mat2(cos(r),-sin(r),sin(r),cos(r));vec2 u=m*q;float n=texture2D(gr,u*.35+r).r;float a=smoothstep(.86,.76,d+(n-.5)*.42)*.92*c.a;if(a<.01||d>1.)discard;float to=mix(.74,1.06,smoothstep(.5,.42,length(q-vec2(-.09,-.12))*1.35));gl_FragColor=vec4(c.rgb*to,a);}'
+          : 'varying vec4 c;varying float r;uniform sampler2D gr;uniform float nt;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;mat2 m=mat2(cos(r),-sin(r),sin(r),cos(r));vec2 u=m*q;float n=texture2D(gr,u*.35+r).r;float a=smoothstep(.86,.76,d+(n-.5)*.42)*.92*c.a;if(a<.01||d>1.)discard;float to=mix(.74,1.06,smoothstep(.5,.42,length(q-vec2(-.09,-.12))*1.35));gl_FragColor=vec4(c.rgb*to*mix(vec3(1.),vec3(.23,.28,.40),nt),a);}'
       })
     );
     this.m.frustumCulled = false;

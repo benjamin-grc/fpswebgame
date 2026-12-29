@@ -117,6 +117,7 @@ function upFusees(dt) {
     }
     const fin = 1 - smooth(BRULE - 2, BRULE, f.t),
       vif = (0.82 + 0.18 * sin(tm * 31 + i) * sin(tm * 17)) * fin;
+    f.vif = vif * min(1, f.t * 5);
     if (f.p.y > f.sol + 1.1) f.p.y -= 0.85 * dt;
     f.m.position.set(f.p.x + sin(f.t * 0.9) * 0.5, f.p.y, f.p.z + cos(f.t * 0.7) * 0.4 - 0.4);
     f.m.rotation.set(sin(f.t * 1.3) * 0.12, f.t * 0.3, cos(f.t * 1.1) * 0.12);

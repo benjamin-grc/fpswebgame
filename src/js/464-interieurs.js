@@ -2,6 +2,8 @@
 // Tout le décor d'une maison tient dans un seul maillage, donc un seul objet à dessiner. Ce qui arrête les balles et les joueurs
 // est une boîte invisible, liée à sa part du maillage : quand la boîte est détruite, le meuble disparaît avec elle.
 // Repère d'une maison : u vers la droite vu de la rue, v vers la rue, origine au centre. q : quart de tour, 0 = dos au fond, face à la rue.
+// lampes, âtres, cierges : {x, y, z, sorte, b : maison}
+const FEUX = [];
 const CUBE = (() => {
     const g = new T.BoxGeometry(1, 1, 1);
     return {p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array};
@@ -50,6 +52,12 @@ class Interieur {
   poser(u, v, q = 0, y = 0) {
     const a = (q * this.m * PI) / 2;
     this.o = {u: u * this.m, v, y, a, c: cos(a), s: sin(a)};
+  }
+  // ce qui brille la nuit (467-nuit.js)
+  feu(x, y, z, sorte) {
+    const {u, v, y: y0, c, s} = this.o,
+      [X, Z] = this.monde(u + x * c + z * s, v - x * s + z * c);
+    FEUX.push({x: X, y: y0 + y, z: Z, sorte, b: this.b});
   }
   /* ---- formes ---- */
   pousse(p, n, i, col, f) {
@@ -517,6 +525,7 @@ const MEUBLES = {
     m.bo(0, 1.24, 0.2, w * 0.74, 1.7, 0.4, '#d9cba8');
     for (let i = 0; i < 3; i++) m.rond(0, 0.14 + (i > 1 ? 0.12 : 0), 0.2 + (i % 2) * 0.13, 0.06, w * 0.4, i % 2 ? '#4a3323' : '#5a3d28');
     m.bo(0, 0.08, 0.26, w * 0.34, 0.05, 0.26, '#e2632a');
+    m.feu?.(0, 0.3, 0.42, 'atre');
     m.cy(-w * 0.34, 1.24, 0.34, 0.05, 0.16, '#a4553d', 0.035, 8);
     m.bo(w * 0.05, 1.24, 0.42, 0.2, 0.24, 0.07, BOISC);
     m.cy(w * 0.36, 1.24, 0.34, 0.025, 0.2, '#d8b25a', 0.02, 6);
@@ -593,6 +602,16 @@ const MEUBLES = {
     m.bo(0, 2.45, 0, 0.02, 0.5, 0.02, '#2a2622');
     m.cy(0, 2.22, 0, 0.24, 0.22, col, 0.09, 12);
     m.bl(0, 2.22, 0, 0.07, '#fff1c4', 1, 8);
+    m.feu?.(0, 2.21, 0, 'plafond');
+  },
+  // lanterne à poser, h au-dessus du sol
+  lanterne(m, h = 0) {
+    m.cy(0, h, 0, 0.085, 0.05, FER, 0.075, 8);
+    m.cy(0, h + 0.05, 0, 0.055, 0.15, '#ffdc7a', 0.055, 8);
+    m.cy(0, h + 0.2, 0, 0.08, 0.06, FER, 0.03, 8);
+    for (const s of [-1, 1]) m.bo(s * 0.068, h + 0.05, 0, 0.012, 0.15, 0.012, FER);
+    m.bo(0, h + 0.26, 0, 0.09, 0.012, 0.012, FER);
+    m.feu?.(0, h + 0.125, 0, 'lanterne');
   },
   plante(m, h = 0.7) {
     m.cy(0, 0, 0, 0.13, 0.26, '#a4553d', 0.18, 10);
@@ -702,6 +721,7 @@ const MEUBLES = {
     if (!lampe) return;
     m.cy(0, 0.55, 0.18, 0.05, 0.16, '#a4553d', 0.025, 8);
     m.cy(0, 0.7, 0.18, 0.13, 0.15, '#f0dca4', 0.08, 10);
+    m.feu?.(0, 0.77, 0.18, 'chevet');
   },
   armoire(m, w = 1.35, col = BOIS) {
     m.bo(0, 0.08, 0.29, w, 1.92, 0.54, col);
@@ -1085,6 +1105,7 @@ const MEUBLES = {
       m.cy(s * 0.85, 1.08, 0, 0.06, 0.12, '#b98a3a', 0.04, 8);
       m.cy(s * 0.85, 1.2, 0, 0.028, 0.26, '#f3ecd8', 0.028, 7);
       m.bl(s * 0.85, 1.5, 0, 0.03, '#ffcf6a', 1.8, 6);
+      m.feu?.(s * 0.85, 1.5, 0, 'cierge');
     }
     m.bo(0, 1.08, -0.1, 0.34, 0.04, 0.26, '#7d2f2a', 0, 0.2);
     m.so(0, 0.14, 0, 2.2, 0.95, 0.85, 'stone', 1);
