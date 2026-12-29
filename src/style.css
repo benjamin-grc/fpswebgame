@@ -162,7 +162,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:.95em;heig
 .nuit #heure::before{clip-path:polygon(50% 0,60% 17%,79% 8%,79% 29%,99% 35%,86% 50%,99% 65%,79% 71%,79% 92%,60% 83%,50% 100%,40% 83%,21% 92%,21% 71%,1% 65%,14% 50%,1% 35%,21% 29%,21% 8%,40% 17%)}.liens #heure:hover{text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:2px}.pause #heure{display:none}
 #menu.nuit{background:#2a3858}.nuit .vil{background-color:#182248;background-image:url(IMAGE(village-nuit.webp))}.nuit .sld{background-image:url(IMAGE(soldat-nuit.webp))}.nuit .grain{opacity:.16}
 .nuit .b1{background-image:url(IMAGE(ble1-nuit.webp))}.nuit .b2{background-image:url(IMAGE(ble2-nuit.webp))}.nuit .b3{background-image:url(IMAGE(ble3-nuit.webp))}
-.nuit .f1{background:#465678}.nuit .f2{background:#3d4c6e}.nuit .f3{background:#2a3858}.nuit .f4{background:#2a3858}
+.nuit .f1{background:#354468}.nuit .f2{background:#2e3c5e}.nuit .f3{background:#2a3858}.nuit .f4{background:#2a3858}
 .nuit:not(.pause) :is(.hm,.tt,.modes)>*:not(.volet){color:#e6decb}.nuit #logo{fill:#e6decb}.nuit.pause{background:rgba(24,34,72,.3)}
 /* les modes, sur une ligne dans le blé ; la découpe rouge va sur celui qu'on vise */
 .modes{position:absolute;left:calc(34*var(--p));right:calc(34*var(--p));bottom:calc(50*var(--p) + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center}
