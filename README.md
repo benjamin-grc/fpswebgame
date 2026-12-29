@@ -27,6 +27,9 @@ On travaille donc sur une autre branche, et on ne fusionne dans `main` que ce qu
 Le domaine est branché au site `ligne-de-rupture` par une seule commande, à ne lancer qu'une fois : `npx wrangler deploy --domain tetrazz.com --domain www.tetrazz.com`. Les mises en ligne suivantes n'y touchent plus. `www` renvoie vers l'adresse courte.
 La réserve et les réglages d'un joueur tiennent à l'adresse qu'il ouvre : l'ancienne adresse marche toujours, mais on n'y retrouve pas les mêmes, sauf en recopiant le code de sa réserve.
 L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `node outils/partage.mjs` la refait. Si l'adresse du site change, la corriger dans `build.mjs` (`SITE`).
+Les pages « À propos », « Mentions légales », « Vie privée » et la page d'erreur sont dans `src/site/` ; `build.mjs` leur met le même bandeau et le même pied. L'adresse de contact qu'elles affichent est `CONTACT`, dans `build.mjs` : elle doit vraiment recevoir le courrier. Si le jeu garde ou envoie une nouvelle donnée, le dire dans `vie-privee.html` ; s'il prend un élément à quelqu'un d'autre, le dire dans `mentions-legales.html` et `assets/CREDITS.md`. Le jour où le site rapporte de l'argent (vente, publicité), l'éditeur doit y afficher son nom, son adresse et son numéro d'entreprise.
+
+© 2026 Tetrazz. Tous droits réservés, sauf les éléments d'autres auteurs listés dans `assets/CREDITS.md`.
 
 ## Parties entre amis
 `npm run serveur` lance le site et son serveur sur l'ordinateur ; on ouvre l'adresse affichée dans deux fenêtres côte à côte pour jouer à deux tout seul.
@@ -50,6 +53,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | Fichier | Contenu |
 |---|---|
 | `src/page.html`, `src/style.css` | **interface**, une seule famille : encre et papier, formes découpées aux ciseaux, ocre pour ce qui est choisi ou ce qui nous concerne, brique pour l'action principale et le danger. En jeu, de petites bandes sombres (`--h1`, `--h2`) qui laissent voir l'image. Dans les menus, une affiche à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) aux grandes découpes (`--f1` à `--f4`). Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
+| `src/site/` | **pages du site** à côté du jeu, sans le charger : À propos, Mentions légales, Vie privée, page d'erreur |
 | `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent, chacune en deux versions, jour et nuit (`outils/affiche_nuit.py` peint la nuit d'après le jour). Le site les sert à part (`dist/img/`), la page partagée les contient |
 | `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |

@@ -276,7 +276,7 @@ function cran(dt, dx, dy, vite) {
 }
 function menuPad(dt, hit, now, x, y) {
   const v = voletOuvert(),
-    l = [...(v ? v.querySelector('.volet') : $('menu')).querySelectorAll('button,input,summary')].filter(
+    l = [...(v ? v.querySelector('.volet') : $('menu')).querySelectorAll('button,input,summary,#pied a')].filter(
       e => !e.disabled && (e.checkVisibility ? e.checkVisibility() : e.offsetParent)
     );
   if (v && hit('o')) {

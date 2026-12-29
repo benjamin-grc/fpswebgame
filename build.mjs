@@ -28,7 +28,9 @@ const js = transformSync(
 ).code;
 
 // adresse du site : les messageries veulent une adresse complète pour afficher l'image du lien (outils/partage.mjs la refait)
-const SITE = 'https://tetrazz.com/';
+const SITE = 'https://tetrazz.com/',
+  // l'adresse écrite dans les mentions légales : elle doit recevoir le courrier (Cloudflare, « Email Routing »)
+  CONTACT = 'contact@tetrazz.com';
 const {version} = JSON.parse(texte('package.json'));
 const html = texte('src/page.html')
   .replace('NUMERO', version)
@@ -47,7 +49,9 @@ mkdirSync(new URL('dist/lib/', root), {recursive: true});
 mkdirSync(new URL('dist/img/', root), {recursive: true});
 // les images de l'accueil : dans la page partagée, elles sont dedans ; sur le site, à part, et l'accueil s'affiche sans attendre le reste
 const IMAGE = /IMAGE\(([\w.-]+)\)/g,
-  contenu = html.replace(IMAGE, (_, f) => `data:image/${f.split('.').pop()};base64,${base64('assets/menu/' + f)}`);
+  contenu = html
+    .replace(IMAGE, (_, f) => `data:image/${f.split('.').pop()};base64,${base64('assets/menu/' + f)}`)
+    .replace(/href="([a-z-]+)\.html"/g, `href="${SITE}$1" target="_blank" rel="noopener"`);
 writeFileSync(new URL('dist/contenu.html', root), contenu);
 // le site a sa propre copie de three.js : il ne dépend de personne d'autre, et marche même sans connexion
 const CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\/([\w./]+)/g;
@@ -68,11 +72,15 @@ writeFileSync(
   '/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n'
 );
 copyFileSync(new URL('assets/partage.jpg', root), new URL('dist/partage.jpg', root));
-const phrase = 'Un jeu de tir en 3D dans le navigateur : arrivez les mains vides, fouillez le village, survivez aux quatorze autres.',
+const phrase =
+    'Tetrazz est un FPS tactique en ligne, dans le navigateur, seul ou entre amis : arrivez les mains vides, fouillez le village, survivez.',
   icone = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#97402f" d="M1 5 12 2 31 1l-1 17-1 13-17-1L2 31z"/><path fill="#f1ead9" d="M7 7.5 25 6v6.2L15.7 20.5 25.3 20l-.6 6.8L6 27.500V21l9.3-8.2L6.8 13z"/></svg>`;
 // le titre et les métadonnées vont dans l'en-tête, le reste dans le corps
 const coupe = site.indexOf('<style>'),
-  tete = site.slice(0, coupe).replace(/<meta name="claude:[^\n]*\n/g, ''),
+  tete = site
+    .slice(0, coupe)
+    .replace(/<meta name="claude:[^\n]*\n/g, '')
+    .replace('<title>Tetrazz</title>', '<title>Tetrazz, FPS tactique en ligne</title>'),
   corps = site.slice(coupe);
 writeFileSync(
   new URL('dist/index.html', root),
@@ -94,11 +102,64 @@ ${tete}<meta name="description" content="${phrase}">
 <meta property="og:image:alt" content="Un soldat de dos dans un champ de blé, face au clocher du village">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#93ada7">
-<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(icone)}">
+<link rel="canonical" href="${SITE}">
+<link rel="icon" type="image/svg+xml" href="icone.svg">
+<link rel="apple-touch-icon" href="icone.png">
 </head>
 <body>
 ${corps}</body>
 </html>
 `
 );
-console.log(`dist/index.html : ${(html.length / 1024).toFixed(0)} Ko`);
+// Les autres pages du site : de simples pages, qui s'ouvrent sans charger le jeu
+const PAGES = [
+    ['a-propos', 'À propos', 'Tetrazz est un FPS tactique en ligne, né avec la hausse du prix des composants pour PC.'],
+    ['mentions-legales', 'Mentions légales', 'Éditeur, hébergeur, droits d’auteur et crédits du jeu Tetrazz.'],
+    ['vie-privee', 'Vie privée', 'Ce que Tetrazz garde, où, et comment l’effacer.']
+  ],
+  logo = /<svg id="logo"[^]*?<\/svg>/.exec(html)[0].replace(' id="logo"', ''),
+  // la page d'erreur peut s'afficher à n'importe quelle adresse : ses liens partent de la racine
+  page = (nom, titre, dit, base = '') => {
+    const liens = PAGES.map(([n, t]) => `<a href="${base}${n}.html"${n === nom ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+    return `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${titre} - Tetrazz</title>
+${dit ? `<meta name="description" content="${dit}">\n<link rel="canonical" href="${SITE}${nom}">` : '<meta name="robots" content="noindex">'}
+<meta name="theme-color" content="#93ada7">
+<link rel="icon" type="image/svg+xml" href="${base}icone.svg">
+<link rel="apple-touch-icon" href="${base}icone.png">
+<style>
+${texte('src/site/site.css').replaceAll('BASE', base)}</style>
+</head>
+<body>
+<header><nav aria-label="Le site"><a href="${base || 'index.html'}">Jouer</a>${liens}</nav>
+<a class="marque" href="${base || 'index.html'}" aria-label="Tetrazz, revenir au jeu">${logo}</a></header>
+<main>
+${texte(`src/site/${nom}.html`).replaceAll('CONTACT', CONTACT)}</main>
+<footer><span>© 2026 Tetrazz</span></footer>
+</body>
+</html>
+`;
+  };
+for (const p of PAGES) writeFileSync(new URL(`dist/${p[0]}.html`, root), page(...p));
+writeFileSync(new URL('dist/404.html', root), page('404', 'Page introuvable', '', '/'));
+mkdirSync(new URL('dist/polices/', root), {recursive: true});
+for (const f of ['gasoek-one.woff2', 'jost.woff2', 'OFL.txt'])
+  copyFileSync(new URL('assets/polices/' + f, root), new URL('dist/polices/' + f, root));
+copyFileSync(new URL('node_modules/three/LICENSE', root), new URL('dist/lib/LICENCE-three.txt', root));
+writeFileSync(new URL('dist/icone.svg', root), icone);
+copyFileSync(new URL('assets/icone.png', root), new URL('dist/icone.png', root));
+// pour les moteurs de recherche
+writeFileSync(new URL('dist/robots.txt', root), `User-agent: *\nAllow: /\nSitemap: ${SITE}sitemap.xml\n`);
+writeFileSync(
+  new URL('dist/sitemap.xml', root),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${['', ...PAGES.map(p => p[0])].map(n => `<url><loc>${SITE}${n}</loc></url>`).join('\n')}
+</urlset>
+`
+);
+console.log(`dist/index.html : ${(html.length / 1024).toFixed(0)} Ko, et ${PAGES.length} pages`);

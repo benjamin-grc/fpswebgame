@@ -59,6 +59,30 @@ const b = await chromium.launch({
     '--disable-backgrounding-occluded-windows'
   ]
 });
+// les pages du site : elles s'ouvrent, tiennent sur un téléphone, et aucun de leurs liens ne mène nulle part
+{
+  const p = await b.newPage({viewport: {width: 360, height: 700}});
+  for (const [n, code] of [
+    ['a-propos', 200],
+    ['mentions-legales', 200],
+    ['vie-privee', 200],
+    ['rien/du/tout', 404]
+  ]) {
+    assert.equal((await p.goto(SITE + n)).status(), code, n);
+    const [large, liens, texte] = await p.evaluate(() => [
+      document.documentElement.scrollWidth,
+      [...document.querySelectorAll('a,link[rel*=icon]')].map(a => a.href),
+      document.body.innerText
+    ]);
+    assert.ok(large <= 360, `${n} déborde : ${large}`);
+    assert.match(texte, /© 2026 Tetrazz/);
+    assert.doesNotMatch(texte, /CONTACT|BASE|undefined/);
+    for (const u of new Set(liens.filter(u => u.startsWith(SITE)))) assert.ok((await fetch(u)).ok, `${n} : lien mort, ${u}`);
+  }
+  for (const f of ['robots.txt', 'sitemap.xml']) assert.match(await (await fetch(SITE + f)).text(), /tetrazz\.com/);
+  await p.close();
+  console.log('pages du site : bon');
+}
 const erreurs = [];
 async function page(nom, suite = '') {
   const pg = await (await b.newContext({viewport: {width: 900, height: 600}, locale: 'fr-FR'})).newPage();
@@ -1060,6 +1084,19 @@ await P.attend(
 assert.deepEqual([await rayon(P), await P.ev('__g.me.inv.join()')], ['Trousse de soin', '-1,-1']);
 await auVillage(P);
 assert.deepEqual(await P.ev('__g.me.inv.join()'), '2,-1');
+
+// effacer sa réserve : il faut le demander deux fois, et le serveur n'en garde rien
+await A.attend('__g.prep&&__g.coffre.pret', 'A n’est plus devant sa réserve');
+const gardee = () =>
+    A.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>[r.v,r.x,r.md.length,r.l.length].join())"),
+  pleine_ = await gardee();
+assert.ok(!pleine_.startsWith('0,'), 'rien à effacer : ' + pleine_);
+await A.ev("document.getElementById('sEffacer').click()");
+await dors(400);
+assert.equal(await gardee(), pleine_, 'effacée dès le premier appui');
+await A.ev("document.getElementById('sEffacer').click()");
+await A.attend("/^Réserve effacée/.test(document.getElementById('sBilan').textContent)&&__g.coffre.pret", 'la réserve ne s’efface pas');
+assert.equal(await gardee(), '0,0,0,4');
 
 // hors du site, on dit où aller
 const D = await page('D');

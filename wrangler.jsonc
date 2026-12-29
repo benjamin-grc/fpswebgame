@@ -8,7 +8,7 @@
   "workers_dev": true,
   "main": "serveur/index.js",
   // seuls /salle/… et /reserve/… réveillent le serveur ; les fichiers du jeu passent à côté, sans rien coûter
-  "assets": {"directory": "./dist", "binding": "SITE", "run_worker_first": ["/salle/*", "/reserve/*"]},
+  "assets": {"directory": "./dist", "binding": "SITE", "not_found_handling": "404-page", "run_worker_first": ["/salle/*", "/reserve/*"]},
   "durable_objects": {
     "bindings": [
       {"name": "SALLES", "class_name": "Salle"},

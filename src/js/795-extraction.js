@@ -525,6 +525,25 @@ $('sOuvrir').onclick = async () => {
   $('sAutre').value = '';
   preparer(`Réserve ouverte. Votre ancien code : ${ecrit}`);
 };
+// tout effacer, ici et sur le serveur : il faut appuyer deux fois
+let sur_ = 0;
+const doute = oui => {
+  clearTimeout(sur_);
+  sur_ = oui ? setTimeout(() => doute(), 5000) : 0;
+  $('sEffacer').textContent = oui ? 'Appuyez encore pour tout perdre' : 'Effacer ma réserve';
+};
+$('sEffacer').onclick = async () => {
+  if (!sur_) return doute(true);
+  doute();
+  if (coffre.occupe) return;
+  try {
+    await viderAttente();
+    await allerAuCoffre({efface: 1});
+    preparer('Réserve effacée. Vous repartez de zéro.');
+  } catch (e) {
+    dire('La réserve ne répond pas : réessayez dans un instant.');
+  }
+};
 // ce qui n'avait pas pu être rangé la dernière fois
 if (enLigne)
   viderAttente()

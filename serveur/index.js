@@ -58,6 +58,7 @@ const vieDe = (f, butin) => (butin ? f.vie : Math.min(100, f.vie + (Math.max(0, 
 // Un objet : ["w", arme, balles, rareté, accessoires...], ["a", arme, balles], ["x", accessoire], ou [sorte] pour le reste ; des noms, pas
 // des numéros : une réserve doit survivre aux versions du jeu
 //   {} : la lire
+//   {efface : 1} : tout oublier de cette réserve ; la réponse est celle d'une réserve neuve
 //   {op, plus : objets} : y ranger ce qu'on vient de sortir ; avec si : numéro d'une autre demande, seulement si celle-là a compté
 //   {op, v, l : objets} : la remplacer, par ce qu'il en reste une fois équipé, ou après être passé chez le marchand ;
 //     refusé (409) si elle a changé depuis l'état v
@@ -92,6 +93,7 @@ export class Reserve extends DurableObject {
           nombres(g.c) &&
           nombres(g.s));
     if (!q || typeof q !== 'object' || ![q.plus, q.l].every(objets) || !gains(q.g)) return json({}, 400);
+    if (q.efface) await this.ctx.storage.deleteAll();
     // une première réserve n'est pas vide : de quoi tenter une vraie sortie
     const r = {l: DOTATION, v: 0, j: BOURSE, x: 0, md: [], c: {}, f: [], s: {}, ops: [], ...(await this.ctx.storage.get('r'))},
       rend = (n = 200) => json({...r, ops: undefined}, n);
