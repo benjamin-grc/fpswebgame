@@ -570,6 +570,8 @@ await A.ev('clearInterval(tueur)');
 await B.ev('clearInterval(__g.net.vite)');
 await dors(200);
 assert.equal(await A.ev("document.getElementById('finT').textContent"), 'Vous gagnez !');
+// chaque kill a rapporté de l'argent à celui qui l'a fait (à lire tout de suite : la partie suivante remet à zéro)
+assert.deepEqual([(await A.ev('__g.me.fric')) >= 15 * 150, await C.ev('__g.me.fric')], [true, 0], 'l’argent des kills');
 const fin = await C.ev(
   "[document.getElementById('finT').textContent,document.getElementById('finL').innerText,document.getElementById('finS').textContent]"
 );
@@ -580,9 +582,7 @@ assert.match(fin[2], /^Nouvelle partie dans (9|10|8) s$/);
 await lancer(C, 'fumi', 3, 0.1, -7);
 await C.ev('__g.draw()');
 await C.screenshot({path: fileURLToPath(new URL('captures/31-fin-de-partie.png', import.meta.url)), timeout: 90000});
-// chaque kill a rapporté de l'argent à celui qui l'a fait, et la victoire de l'expérience, que les autres voient
-assert.ok((await A.ev('__g.me.fric')) >= 15 * 150, 'les kills ne rapportent rien');
-assert.equal(await C.ev('__g.me.fric'), 0, 'l’argent va au mauvais joueur');
+// la victoire rapporte de l'expérience, que les autres voient
 await A.attend('__g.carnet.x>=300', 'une victoire entre amis ne rapporte pas d’expérience');
 await B.attend('__g.net.gens.get(0).niv>=2', 'l’ami ne voit pas mon niveau');
 for (const p of [A, B, C]) await p.attend('!__g.net.fin&&__g.net.tour===1', 'la partie suivante ne commence pas', 15000);
