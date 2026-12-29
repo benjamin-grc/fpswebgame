@@ -274,6 +274,8 @@ $('res').onclick = () => {
   resume();
 };
 window.__g = {
+  fusees,
+  viderFusees,
   cad,
   cadence,
   get echelle() {

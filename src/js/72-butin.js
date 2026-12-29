@@ -108,8 +108,16 @@ const LM = {
     .out()
 };
 // objets du sac d'après leur sorte au sol
-const PARK = {m: 'soin', g: 'gren', f: 'fumi', l: 'flash'},
-  sorteG = () => ['g', 'g', 'f', 'f', 'l', 'l'][floor(rnd(6))];
+const PARK = {m: 'soin', g: 'gren', f: 'fumi', l: 'flash', e: 'fusee'},
+  sorteG = () => ['g', 'g', 'f', 'f', 'l', 'l', 'e'][floor(rnd(7))];
+{
+  // couché sur le flanc, un peu plus grand que nature, pour qu'on le reconnaisse
+  const o = pistoletEclairant();
+  o.rotation.set(0, 0, PI / 2);
+  o.position.set(-0.03, 0.04, 0.05);
+  o.scale.setScalar(1.7);
+  LM.e = new T.Group().add(o);
+}
 for (const k in LM) LM[k] = fondre(LM[k], bm);
 // halo au sol et trait de lumière des objets rares : six objets à dessiner en tout, quel que soit le butin
 const halos = rarM.map(([a, b]) =>

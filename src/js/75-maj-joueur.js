@@ -168,7 +168,7 @@ function upMe(dt) {
     if (o < 0.68 && me.bc >= 0.68) A.click(1200, 0.55, 0.05);
   } else me.bc = 0;
   const rP = recharger(dt, w);
-  if (me.jT > 0 && (me.jT += dt) > 0.85) me.jT = 0;
+  if (me.jT > 0 && (me.jT += dt) > me.jD) me.jT = 0;
   if (me.sw) {
     const o = me.sw;
     me.sw = max(0, me.sw - dt * (me.swT || 1));

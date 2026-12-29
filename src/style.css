@@ -27,6 +27,8 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.seg input:focus-
 :is(#haut>div,#feed div,#tip,#sc,#dtx,#pts div){background:var(--encre);clip-path:var(--h1);text-shadow:none}
 #haut{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 #haut>div{display:flex;align-items:baseline;gap:9px;min-height:34px;padding:4px 16px 3px}#haut b{font-size:17px}#haut span{color:var(--pale)}#haut #kn{font:400 20px/1.3 var(--ga)}#haut #kt{margin-left:-3px}#lt .out{color:var(--vif)}#haut #kl{clip-path:var(--h2)}
+/* on me voit : la seule bande rouge de l'écran */
+#repere{position:absolute;left:50%;top:calc(56px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:5px 18px 4px;background:var(--ver);color:#f1ead9;clip-path:var(--h2);text-shadow:none;white-space:nowrap;animation:apparait .12s ease-out}
 #kl.plus{animation:plus .5s ease-out}
 @keyframes plus{0%{background:var(--ble);color:var(--mar)}25%{transform:scale(1.22);background:var(--ble);color:var(--mar)}}
 #feed{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));display:grid;justify-items:end;gap:3px}
@@ -39,6 +41,16 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.seg input:focus-
 #pts{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;white-space:nowrap}
 #pts div{padding:3px 14px;animation:apparait .14s ease-out}#pts div:nth-child(even){clip-path:var(--h2)}
 @keyframes apparait{from{opacity:0}}
+#hud:has(#tue:not([hidden])) #tip{visibility:hidden}
+/* le carton d'une élimination, entre amis : il claque sur l'écran, puis s'en va */
+#tue{position:absolute;left:50%;top:67%;display:grid;justify-items:center;transform:translate(-50%,0) rotate(-1.6deg);text-shadow:none;pointer-events:none}
+#tue .tn{display:flex;align-items:center;gap:16px;padding:9px 30px 7px 26px;background:var(--cre);color:var(--mar);clip-path:polygon(0 9px,36% 2px,calc(100% - 7px) 0,100% 56%,calc(100% - 14px) 100%,9px calc(100% - 4px))}
+#tue b{max-width:44vw;font:400 32px/1.1 var(--ga);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tue .ki{height:30px;color:var(--mar)}
+#tue span{margin-top:-3px;padding:3px 16px 2px;background:var(--mar);color:var(--cre);clip-path:var(--h2)}
+#tue em{margin-top:3px;padding:5px 18px 3px;font:400 21px/1.1 var(--ga);background:var(--ver);color:#f1ead9;clip-path:var(--h1)}
+#tue.va .tn{animation:claque .24s cubic-bezier(.2,1.5,.4,1)}#tue.va :is(span,em){animation:venir .16s .1s backwards ease-out}#tue.va{animation:partir 1.9s forwards}
+@keyframes claque{0%{transform:scale(1.9) rotate(5deg);opacity:0}45%{opacity:1}}
+@keyframes partir{0%,82%{opacity:1}100%{opacity:0;transform:translate(-50%,14px) rotate(-1.6deg)}}
 #tip{position:absolute;left:50%;top:73%;transform:translateX(-50%);white-space:nowrap;padding:7px 17px 6px}#tip:empty{display:none}@media(max-width:1250px){#tip{top:62%}}
 kbd{font:600 14px/1 var(--jo);display:inline-block;min-width:24px;text-align:center;padding:5px 7px 4px;margin-right:4px;background:var(--cre);color:var(--mar);clip-path:polygon(0 2px,calc(100% - 2px) 0,100% calc(100% - 2px),3px 100%)}
 /* la carte : un rond taillé à la main, posé sur un papier clair */
@@ -238,7 +250,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:.95em;heig
 /* derrière le sac et le menu, l'affichage du jeu s'efface */
 body:has(:is(#sacoche,#menu):not([hidden])) #hud{visibility:hidden}
 /* ---- téléphone et petites fenêtres ---- */
-#fps{position:fixed;left:12px;bottom:4px;font-size:13px;pointer-events:none;text-shadow:var(--om)}
+#fps{position:fixed;left:50%;bottom:5px;transform:translateX(-50%);white-space:nowrap;font-size:13px;pointer-events:none;text-shadow:var(--om)}
 #touch{position:fixed;inset:0;pointer-events:none}
 #touch button{position:absolute;pointer-events:auto;width:58px;height:58px;background:rgba(30,38,54,.66);clip-path:polygon(8% 5%,58% 0,97% 9%,100% 60%,90% 97%,38% 100%,3% 91%,0 40%);font-size:14px;font-weight:600;touch-action:none}
 #stick{position:absolute;left:24px;bottom:40px;width:120px;height:120px;background:rgba(30,38,54,.42);clip-path:polygon(47% 0,84% 12%,100% 49%,85% 87%,48% 100%,13% 85%,0 48%,16% 12%);pointer-events:auto;touch-action:none}

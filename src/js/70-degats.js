@@ -68,6 +68,7 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
 // gre : tué par une grenade ; sans quoi, entre amis, on ne se tue soi-même qu'en tombant
 function die(by, gre, wn, head) {
   me.dead = true;
+  me.vs = 0;
   me.d++;
   me.dt = 4;
   me.hp = 0;
@@ -119,6 +120,7 @@ function spawnMe() {
     gr: jeu.multi ? 2 : 3,
     fum: jeu.multi ? 1 : 3,
     fla: jeu.multi ? 1 : 3,
+    fus: jeu.multi ? 1 : 3,
     gs: 'gren',
     av: 0,
     raf: 0,
@@ -262,6 +264,7 @@ function drawMap() {
   }
   if (zone.on) mapLoot(g);
   if (jeu.sortir) carteSorties(g);
+  carteFusees(g);
   g.fillStyle = '#c4452c';
   for (const b of bots) {
     if (b.dead || !b.g.visible || (!b.dummy && !(b.bu > 0))) continue;

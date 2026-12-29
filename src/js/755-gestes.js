@@ -103,6 +103,9 @@ const LIEUX = {
   arme_: () => ['corps', [-0.25, 0.06, -0.3], [-0.05, 0.85, 0.5], [0.35, -0.3, -0.88]],
   lache: () => ['corps', [-0.1, 0.02, -0.62], [0.12, 0.5, -0.86], [0.2, -0.86, -0.47]],
   suite: () => ['corps', [-0.02, -0.3, -0.62], [0.3, -0.5, -0.8], [0.3, -0.8, 0.5]],
+  // le pistolet éclairant, bras gauche tendu vers le ciel ; puis le coup qui le relève
+  leve: () => ['corps', [-0.13, -0.05, -0.44], [0.08, 0.26, -0.96], [1, 0.05, 0.1]],
+  cabre: () => ['corps', [-0.13, 0.02, -0.37], [0.08, 0.72, -0.69], [1, 0.05, 0.1]],
   // l'injecteur : devant soi, puis contre l'avant-bras
   montre: () => ['corps', [-0.05, -0.13, -0.46], [0.75, 0.25, -0.6], [0.35, 0.1, 0.93]],
   pique: () => ['corps', [0.02, -0.135, -0.45], [0.82, -0.1, -0.55], [0.3, -0.93, 0.2]],
@@ -748,6 +751,17 @@ const JET = [
     [0.62, 'suite', 'souple'],
     [1, 'repos', 'garde']
   ],
+  // le pistolet éclairant : on le sort de la ceinture, on vise le ciel, le coup part à 0,48 s
+  TIR_FUSEE = [
+    [0, 'repos', 'garde'],
+    [0.13, 'poche', 'poing'],
+    [0.31, 'leve', 'crosse'],
+    [0.4, 'leve', 'crosse'],
+    [0.45, 'cabre', 'crosse'],
+    [0.6, 'leve', 'crosse', [0, 0.01, 0.02]],
+    [0.8, 'poche', 'poing'],
+    [1, 'repos', 'garde']
+  ],
   PIQURE = {
     G: [
       [0, 'repos', 'garde'],
@@ -816,6 +830,7 @@ const FAIRE = {
 };
 for (const id in GREN)
   FAIRE[id] = () => {
+    if (id === 'fusee') return new T.Group().add(pistoletEclairant());
     const o = LM[GREN[id].k].clone();
     o.scale.setScalar(0.42);
     o.position.y = -0.045;
@@ -838,8 +853,8 @@ function placerMains(dt, w, ges, P, hors) {
     pD = P,
     qui = ges ? 'g' + ges.no : 'r';
   if (me.jT > 0) {
-    G = JET;
-    pG = me.jT / 0.85;
+    G = me.jI === 'fusee' ? TIR_FUSEE : JET;
+    pG = me.jT / me.jD;
     qui = 'jet';
   } else if (me.heal > 0) {
     ({G, D} = PIQURE);
@@ -1004,7 +1019,12 @@ function placerTenus(w, ges, P) {
   }
   const h = MAIN.G,
     q = ges && ((ges.rapide && ['rond', ges.rapide]) || (ges.deux && ['deux', ges.deux]));
-  if (me.jT > 0 && me.jT < 0.2) {
+  if (me.jT > 0 && me.jI === 'fusee') {
+    // la crosse au creux de la main gauche
+    const t = tenir(me.jT > 0.13 * me.jD && me.jT < 0.8 * me.jD ? 'fusee' : '', FAIRE.fusee);
+    t.quaternion.copy(h.quaternion).multiply(lieu_.q.setFromEuler(lieu_.e.set(0, 0, -PI / 2)));
+    t.position.set(0.021, 0.056, -0.046).applyQuaternion(t.quaternion).add(h.position);
+  } else if (me.jT > 0 && me.jT < 0.2) {
     const t = tenir(me.jI, FAIRE[me.jI]);
     t.position.set(0.004, -0.05, -0.085).applyQuaternion(h.quaternion).add(h.position);
     t.quaternion.copy(h.quaternion);

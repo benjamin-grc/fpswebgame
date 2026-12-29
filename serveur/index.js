@@ -126,7 +126,7 @@ const DOTATION = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']
 //   ["e", heure, x, y, z, regard, hauteur du regard, posture et gestes, arme, vitesse x, vitesse z] : où j'en suis
 //   ["t", arme, silencieux, x, y, z, dx, dy, dz] : je tire, d'ici, dans cette direction
 //   ["h", cible, dégâts, tête, arme, distance] : ma balle a touché ; arme 99 : ma grenade ; ["a", dégâts, 1 si c'est ma grenade] : je me suis fait mal tout seul
-//   ["g", sorte, x, y, z, vx, vy, vz] : je lance une grenade ; ["b", sorte, x, y, z] : elle éclate ici. Sortes : 0 explosive, 1 fumigène, 2 flash
+//   ["g", sorte, x, y, z, vx, vy, vz] : je lance une grenade ; ["b", sorte, x, y, z] : elle éclate ici. Sortes : 0 explosive, 1 fumigène, 2 flash, 3 fusée éclairante
 //   ["z", niveau] : mon niveau ; ["r"] : je reviens dans la partie ; ["c", objet, objet...] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
 //   à l'extraction : ["d", 1] : je suis sorti du village vivant ; ["d", 0] : je l'ai quitté après être tombé ; ["l", sortie] : je commence à partir par là
 //   au butin : ["q", numéro] : je veux cet objet ; ["o", sorte, objet, balles, rareté, x, y, z, déjà servi, accessoires...] : je pose ça ; ["s", 0] : je me suis soigné ; ["s", 1] : j'ai mis une plaque
@@ -304,9 +304,9 @@ export class Salle extends DurableObject {
       if (cible !== f.id && (!f.mort || ici - f.mort < (arme === GRENADE ? 4000 : 1000)))
         this.toucher(cible, degats, f, tete ? 1 : 0, arme, dist);
     } else if (quoi === 'a' && a.length === 2) this.toucher(f.id, a[0], f, 0, a[1] ? GRENADE : -1, 0);
-    else if (quoi === 'g' && a.length === 7 && numero(a[0], 3)) {
+    else if (quoi === 'g' && a.length === 7 && numero(a[0], 4)) {
       if (!f.mort || ici - f.mort < 1000) this.dire(['g', f.id, ...a], f.id);
-    } else if (quoi === 'b' && a.length === 4 && numero(a[0], 3)) this.dire(['b', f.id, ...a], f.id);
+    } else if (quoi === 'b' && a.length === 4 && numero(a[0], 4)) this.dire(['b', f.id, ...a], f.id);
     else if (quoi === 'r' && !a.length) {
       f.vie = 100;
       f.mort = f.ar = f.dehors = 0;

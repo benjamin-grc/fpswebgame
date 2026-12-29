@@ -63,6 +63,9 @@ function fling(geo, src, v, l) {
   if (props.length > 14) scene.remove(props.shift().g);
 }
 function upProps(dt) {
+  const d = auRalenti(dt);
+  lent_.t = max(0, lent_.t - dt);
+  dt = d;
   for (let i = props.length; i--;) {
     const p = props[i];
     p.l -= dt;
@@ -255,9 +258,10 @@ function onHit(e, k, h) {
   if (h) A.helm(e.p);
   if (k) onKill(e, h);
 }
-function onKill(e, h) {
-  rumble(h ? 0.75 : 0.5, 0.7, h ? 150 : 110);
-  me.punch = max(me.punch || 0, h ? 2.4 : 1.5);
+// arme, dist : entre amis seulement, pour le carton qui annonce l'élimination
+function onKill(e, h, arme, dist) {
+  if (!jeu.multi) rumble(h ? 0.75 : 0.5, 0.7, h ? 150 : 110);
+  me.punch = max(me.punch || 0, jeu.multi ? (h ? 3.4 : 2.4) : h ? 2.4 : 1.5);
   // éliminations enchaînées
   const n = (me.cb = tm - (me.ct ?? -9) < 4.5 ? (me.cb || 1) + 1 : 1);
   me.ct = tm;
@@ -267,7 +271,7 @@ function onKill(e, h) {
     vu = (-sin(me.yaw) * vx - cos(me.yaw) * vz) / (hypot(vx, vz) || 1) > 0.6,
     der = zone.on && !bots.some(b => !b.dead && b !== e);
   jeu.multi
-    ? slow_(0.22, 0.3, 1, h ? 0.75 : 0.5)
+    ? abattu(e, h, n, arme, dist)
     : der
       ? slow_(1.3, 0.8, 0.2)
       : !vu
@@ -276,6 +280,78 @@ function onKill(e, h) {
           ? slow_(0.6, 0.48, 0.24)
           : slow_(0.4, 0.42, 0.3);
   A.kill(h, n);
+}
+/* entre amis, le temps ne peut pas ralentir : c'est le corps de la victime qui tombe au ralenti, chez celui qui l'a eue, pendant que
+   l'image se resserre, que le monde s'étouffe un instant, et qu'un carton annonce qui, comment et de combien */
+const lent_ = {t: 0, T: 1};
+// part du temps qui passe pour les corps et les objets projetés : presque arrêté, puis de plus en plus vite
+const auRalenti = dt => (lent_.t > 0 ? dt * lerp(0.36, 1, smooth(0.3, 1, 1 - lent_.t / lent_.T)) : dt);
+const COMBOS = ['', '', 'Doublé', 'Triplé', 'Quadruplé', 'Carnage'];
+function abattu(e, h, n, arme, dist) {
+  me.vs = (me.vs || 0) + 1;
+  slow_(h || n > 1 ? 0.3 : 0.22, 0.34, 1, h || n > 1 ? 1 : 0.85);
+  lent_.t = lent_.T = h ? 0.7 : 0.55;
+  e.lent = 1;
+  // deux coups dans la manette, comme un cœur
+  rumble(1, 0.8, 90);
+  apres(0.17, () => rumble(h ? 0.8 : 0.5, 0.4, 130));
+  shake(h ? 0.2 : 0.13);
+  // le casque vole à tous les coups, la poussière monte de l'endroit touché
+  if (!h && e.hel && e.hel.visible && e.hel.parent) {
+    e.hel.visible = false;
+    fling(e.hel.geometry, e.hel, V(sr() * 1.6, rnd(2.4, 3.6), sr() * 1.6), 9);
+  }
+  const d = V(e.p.x - me.p.x, 0, e.p.z - me.p.z).normalize(),
+    p = V(e.p.x, e.p.y + (h ? 1.62 : 1.2), e.p.z).addScaledVector(d, -0.3);
+  // en éventail, du côté du tireur : derrière le corps, on n'en verrait rien
+  for (let i = 0; i < 30; i++) {
+    const a = sr() * 3.4,
+      b = rnd(-1.2, 0.8),
+      x = -d.z * a + d.x * b,
+      z = d.x * a + d.z * b;
+    if (i < 14)
+      smoke.add(
+        p,
+        x * 0.7,
+        rnd(-0.3, 1.8),
+        z * 0.7,
+        rnd(0.45, 1),
+        0.14,
+        rnd(0.5, 0.95),
+        i % 3 ? [0.8, 0.73, 0.6] : COL.dirt,
+        0.6,
+        0.5,
+        2.8
+      );
+    else fire.add(p, x * 1.7, rnd(-0.5, 5), z * 1.7, rnd(0.2, 0.55), 0.1, 0.01, [1, 0.74, 0.42], 1.7, 10, 1);
+  }
+  A.abattu(h, n);
+  carton(e, h, n, arme, dist);
+}
+// le carton : la silhouette de l'arme, le nom, et ce que le coup avait de particulier
+let carton_ = 0;
+function carton(e, h, n, arme, dist) {
+  const c = $('tue'),
+    gre = arme === GRENADE,
+    w = W[arme],
+    o = gre ? OMBRE_GREN : w && !w.melee ? ombre(arme) : OMBRE_POING,
+    im = el('i', 'ki'),
+    dit = [h ? 'en pleine tête' : gre ? 'à la grenade' : '', dist >= 8 && !gre ? `à ${Math.round(dist)} m` : ''].filter(Boolean).join(', '),
+    serie = n > 1 ? COMBOS[min(n, 5)] : me.vs > 2 ? `${me.vs} d’affilée` : '';
+  im.style.setProperty('--m', `url('${o.m}')`);
+  im.style.setProperty('--k', o.k);
+  const t = el('div', 'tn');
+  t.append(im, el('b', '', e.name || 'Un joueur'));
+  c.replaceChildren(t);
+  if (dit) c.append(el('span', '', dit[0].toUpperCase() + dit.slice(1)));
+  if (serie) c.append(el('em', '', serie));
+  c.hidden = false;
+  // relance l'animation même si le carton d'avant est encore là
+  c.classList.remove('va');
+  void c.offsetWidth;
+  c.classList.add('va');
+  clearTimeout(carton_);
+  carton_ = setTimeout(() => (c.hidden = true), 1900);
 }
 function splash(p, d, e, z, big) {
   // poussière du tissu, voile bref, étincelles sur une plaque
@@ -474,6 +550,33 @@ Object.assign(A, {
     this.noise(t, 0.06, 0.4, 'lowpass', 1700, 250, 1, o);
     this.tone(t + 0.015, 0.2, 0.13, h ? 1320 * q : 880 * q, 0, 'triangle', o);
     if (h) this.tone(t + 0.03, 0.32, 0.07, 1980 * q, 0, 'sine', o);
+  },
+  // entre amis : un coup sourd qui coupe le souffle du monde un quart de seconde, un grave qui descend, et du métal pour la tête
+  abattu(h, n) {
+    if (!this.c) return;
+    const t = this.c.currentTime,
+      f = this.ear.frequency,
+      q = min(1.5, 1 + (n - 1) * 0.12),
+      o = this.gun;
+    if (f.value > 8000) {
+      f.cancelScheduledValues(t);
+      f.setValueAtTime(f.value, t);
+      f.setTargetAtTime(h ? 260 : 420, t, 0.012);
+      f.setTargetAtTime(20000, t + 0.2, 0.16);
+    }
+    this.sub(t, 1, 54, 0.45);
+    this.tone(t, 0.42, 0.42, 128, 36, 'sine', this.mix);
+    this.noise(t, 0.05, 0.7, 'lowpass', 3200, 300, 1, o);
+    this.smp('choc_corps', o, t, 0.8, 0.72);
+    this.smp('grave', o, t, 0.35, 1.15, 0.7);
+    // le monde revient dans une aspiration
+    this.noise(t + 0.2, 0.32, 0.09, 'bandpass', 500, 2600, 1, this.mix);
+    if (h) {
+      this.smp('cloche_acier', o, t + 0.02, 0.5, 1.25 * q, 0.9);
+      this.tone(t + 0.02, 0.5, 0.1, 990 * q, 985 * q, 'triangle', o);
+    }
+    // une série monte d'un ton à chaque fois
+    if (n > 1) for (let i = 0; i < min(n, 5); i++) this.tone(t + 0.1 + i * 0.07, 0.16, 0.1, 440 * 1.122 ** (i * 2), 0, 'triangle', o);
   },
   helm(p) {
     if (!this.c) return;

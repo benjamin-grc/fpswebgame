@@ -353,7 +353,7 @@ const RECU = {
         exped.tetes += tete ? 1 : 0;
         exped.pist += !gre && W[arme] && W[arme].pis ? 1 : 0;
       }
-      if (v && v.b) onKill(v.b, tete);
+      if (v && v.b) onKill(v.b, tete, arme, dist);
     }
   },
   // il revient : ce qu'il faisait avant de tomber ne compte plus
@@ -394,7 +394,7 @@ const RECU = {
       viderGren();
       clearLoot();
       resetWorld();
-      me.k = me.d = 0;
+      me.k = me.d = me.vs = 0;
       spawnMe();
       if (jeu.butin) semer();
       kills();
@@ -590,7 +590,7 @@ Bot.prototype.suivre = function (dt) {
     if (!j.couche) {
       // il tombe sur le plancher où il se tenait, pas sur le terrain en dessous
       const y = this.p.y;
-      this.fallStep(dt);
+      this.fallStep(this.lent ? auRalenti(dt) : dt);
       this.p.y = y;
       const sol = move(this, 0.3, 0.6);
       this.p.y = y > sol ? max(sol, y - 9 * dt) : y;

@@ -4,7 +4,7 @@ const SW = 6,
   OBJ = {
     soin: {n: 'Trousse de soin', d: 'Rend 50 points de vie', w: 1, h: 1, r: 0},
     // les grenades : même nom et même description que sur la roue
-    ...Object.fromEntries(SORTES.map(id => [id, {n: GREN[id].n, d: GREN[id].d, w: 1, h: 1, r: 0}]))
+    ...Object.fromEntries(SORTES.map(id => [id, {n: GREN[id].n, d: GREN[id].d, w: 1, h: 1, r: GREN[id].r_ || 0}]))
   };
 const inf = id => PIECES[id] || OBJ[id];
 me.sac = [];
@@ -127,7 +127,14 @@ function icone(id, brut) {
   if (PIECES[id]) return vigPiece(id);
   const k = (brut ? 'b' : 'o') + id;
   if (vig_[k]) return vig_[k];
-  const c = photo(LM[sorteDe(id)].clone(), 160, 160, 0);
+  let m = LM[sorteDe(id)].clone();
+  if (id === 'fusee') {
+    // au sol il est couché ; en vignette, on le veut de profil
+    const o = fondre(pistoletEclairant(), bm);
+    o.rotation.set(0, 0.2, 0);
+    m = new T.Group().add(o);
+  }
+  const c = photo(m, 160, 160, 0);
   return (vig_[k] = (brut ? c : affiche_(c)).toDataURL());
 }
 function objet(id, src) {
@@ -464,7 +471,7 @@ function agir(b, souris) {
   }
   if (GREN[q.id] && q.t === 'sac') {
     choisir(q.id);
-    dire(`${GREN[q.id].n} : c’est elle qui partira au prochain lancer`);
+    dire(q.id === 'fusee' ? 'Pistolet éclairant : prêt à tirer' : `${GREN[q.id].n} : c’est elle qui partira au prochain lancer`);
     return;
   }
   if (q.t === 'em') {

@@ -47,7 +47,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 ## Organisation
 | Fichier | Contenu |
 |---|---|
-| `src/page.html`, `src/style.css` | **interface**, deux mondes. En jeu : du texte clair posé sur l'image, presque pas de cadres. Dans les menus : une affiche, à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) ; deux aplats, encre et papier, des formes découpées (`--f1` à `--f4`) et un seul rouge, pour l'action principale. Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
+| `src/page.html`, `src/style.css` | **interface**, une seule famille : encre et papier, formes découpées aux ciseaux, ocre pour ce qui est choisi ou ce qui nous concerne, brique pour l'action principale et le danger. En jeu, de petites bandes sombres (`--h1`, `--h2`) qui laissent voir l'image. Dans les menus, une affiche à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) aux grandes découpes (`--f1` à `--f4`). Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
 | `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent. Le site les sert à part (`dist/img/`), la page partagée les contient |
 | `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
@@ -60,6 +60,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/4645-plans.js` | **plans des maisons** (tableau `PLANS`) : façades, pièces, cloisons, meubles ; étages (`ETAGES`) et greniers |
 | `src/js/464-interieurs.js` | **meubles** (tableau `MEUBLES`), papiers peints et sols (`PIECES_`), et l'atelier qui réunit tout l'intérieur d'une maison en un seul maillage |
 | `src/js/63-survivant.js`, `assets/` | personnage animé, crédits des modèles |
+| `src/js/13-eclairage.js` | **calcul de la lumière** allégé, à image égale : ombres lues par la carte graphique, rien à calculer dos au soleil, lampes éteintes ignorées |
 | `src/js/14-matieres.js`, `15-rendu.js`, `16-image.js`, `17-encre.js` | **image** : matières usées, ciel, lumière en aplats, trait d'encre, ombres de contact, brume et rais de lumière |
 | `src/js/26-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde |
 | `src/js/466-arbres.js`, `64-corps.js` | feuillages du village ; tenue et chapeau des soldats, cousus en un seul maillage |
@@ -76,16 +77,17 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/52-allonge.js` | s'allonger, ramper, plonger ; place au-dessus de la tête ; discrétion face aux ennemis |
 | `src/js/50-joueur.js`, `75-maj-joueur.js` | tir, recul, caméra, animations |
 | `src/js/51-grenades.js` | **grenades** (tableau `GREN`) : explosive, fumigène, flash, et la roue pour les choisir. La fumée est une liste de boules, dessinée dans `16-image.js` et lue par les ennemis avec `voile(a, b)` |
+| `src/js/515-fusee.js` | **pistolet éclairant** : la fusée et son parachute, qui est dessous (`sousFusee`), les repères montrés au tireur et l'avertissement donné aux autres |
 | `src/js/60-soldats.js` | bots et leurs armes (tableau `BW`) |
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
-| `src/js/62-reactions.js` | impacts sur les ennemis, chutes, ralenti après un kill, cibles d'acier |
+| `src/js/62-reactions.js` | impacts sur les ennemis, chutes, ralenti après un kill ; entre amis, où le temps ne ralentit pas, `abattu` : le corps tombe au ralenti, l'image se resserre, un carton annonce qui et comment ; cibles d'acier |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
 | `src/js/79-butin-commun.js`, `795-extraction.js` | butin partagé entre amis ; extraction et réserve (voir plus haut) |
 | `src/js/715-valeurs.js`, `797-carriere.js` | **carrière** : niveaux, prix, médailles, missions ; marchand et bilan |
 | `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
 | `src/js/06-touches.js` | **touches** : actions et touches d'origine (tables `CLAVIER` et `MANETTE`), menu pour les changer, noms affichés (`K('agit')` donne la touche à montrer) |
 | `src/js/85-commandes.js` | clavier, souris, écran tactile, plein écran ; ce que fait chaque action (tables `APPUI` et `RELACHE`) |
-| `src/js/80-partie.js`, `90-boucle.js` | **modes de jeu** (tableau `MODES`), débuts et fins de partie, boucle principale |
+| `src/js/80-partie.js`, `90-boucle.js` | **modes de jeu** (tableau `MODES`), débuts et fins de partie, boucle principale ; `cadence` : la taille à laquelle le décor est calculé suit la machine, pour rester fluide |
 
 Les fichiers de `src/js` sont mis bout à bout dans l'ordre de leur numéro et partagent la même portée :
 ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichier de numéro inférieur
@@ -95,13 +97,15 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Un nouveau mode** : une ligne dans `MODES` (`80-partie.js`), un bouton dans `page.html`. Le reste du code demande `jeu.butin` ou `jeu.stand`, jamais le nom du mode.
 - **Les cartes sont identiques chez tout le monde** : tout hasard de construction passe par `R()`, relancé par `graine(…)` au début de chaque partie de la carte. `Math.random` est réservé à ce qui bouge pendant le jeu. `npm test` compare deux chargements.
 - **Ennemis ou amis** : une seule fonction en décide, `foe(a, b)` dans `50-joueur.js`.
-- **Rien ne confirme une balle à l'écran** : ni croix, ni chiffre, ni repère sur la carte ou au-dessus de la tête, ni flèche vers celui qui nous touche, ni pseudo au-dessus des joueurs. On se fie à la poussière, au son et à la réaction du corps. Un kill, lui, se voit au ralenti, au compteur et à la liste en haut à droite.
+- **Rien ne confirme une balle à l'écran** : ni croix, ni chiffre, ni repère sur la carte ou au-dessus de la tête, ni flèche vers celui qui nous touche, ni pseudo au-dessus des joueurs. On se fie à la poussière, au son et à la réaction du corps. Un kill, lui, se voit au ralenti (ou au carton, entre amis), au compteur et à la liste en haut à droite. Seule la fusée éclairante montre quelqu'un, et elle le prévient.
+- **L'affichage n'écrit que ce qui change** : `inscrire`, `montre`, `habit_` et `styler` (`00-base.js`), jamais `textContent` ou `style` à chaque image.
+- **Un lot d'objets** (`InstancedMesh`) passe par `paquets` ou `Lot` : three.js ne sait pas l'écarter quand il est hors champ.
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte. Pour que ça se joue bien : deux sorties par pièce, un passage ouvert plutôt qu'une porte là où l'on court, le pied de l'escalier visible depuis l'entrée.
 - **Un objet déjà rangé doit rester lisible** : la réserve garde les noms courts des armes et les clés de `PIECES`, de `MEDAILLES` et de `MISSIONS`. En renommer ou en retirer une fait disparaître l'objet des réserves.
 - **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle fait avec `Forge`, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque. Les pièces que les gestes font bouger portent toujours le même nom : `g.mag` (chargeur), `g.bolt` (culasse), `g.lvr` (levier d'armement), `g.lev`, `g.cyl`, `g.cap`.
 - **Une action de plus** : une ligne dans `CLAVIER` (et dans `MANETTE` si elle a un bouton), son effet dans `APPUI`. Le code demande `key.avance` ou `press('agit')`, jamais une touche ; un texte à l'écran passe par `K('agit')`.
-- **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`).
+- **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`), et le nombre de sortes accepté par `serveur/index.js`.
 - **Ce que voient les ennemis** passe par `los` (murs) et `voile` (fumée) : toute nouvelle façon de repérer quelqu'un doit demander les deux.
 - **Un nouveau meuble** : une fonction dans `MEUBLES` ; `so(…)` pose la boîte qui arrête les balles, le reste n'est que dessin.
 - **Budget d'une image** : moins de 700 objets et 1,5 million de triangles, vérifié par `npm test`. Ce qui se répète plus de cent fois passe par `26-lots.js`.

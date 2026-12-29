@@ -471,14 +471,14 @@ const ecran = p =>
 assert.ok(!/Léo/.test(await ecran(A)), 'son pseudo se lit à l’écran');
 await A.ev('__g.draw()');
 await A.screenshot({path: fileURLToPath(new URL('captures/30-entre-amis.png', import.meta.url)), timeout: 90000});
-// la roue des grenades : deux explosives, un fumigène, un flash ; la refermer ne lance rien
+// la roue : deux explosives, un fumigène, un flash, une fusée ; la refermer ne lance rien
 await A.ev('__g.grenBas()');
 await dors(400);
 assert.deepEqual(
   await A.ev(
     "[__g.roue.o,[...document.querySelectorAll('#roue .rq')].map(e=>e.lastChild.textContent).join(),(__g.grenHaut(),__g.roue.o),__g.nades.length]"
   ),
-  [true, '×2,×1,×1', false, 0]
+  [true, '×2,×1,×1,×1', false, 0]
 );
 
 // 4. la même porte pour tous, y compris pour celui qui arrive après
@@ -539,6 +539,10 @@ for (const p of [A, C]) {
   assert.match(await p.ev('__g.lireJournal()'), /tête.*Léo/);
 }
 assert.deepEqual(await A.ev('[__g.me.k,__g.net.k,__g.slo.f]'), [1, 1, 1], 'pas de ralenti entre amis');
+// un carton annonce qui il a eu, et c'est tout : ni dégâts, ni nom au-dessus des têtes
+const carton = await A.ev("(c=>[c.querySelector('b').textContent,c.innerText.replace(/\\s+/g,' ')])(document.getElementById('tue'))");
+assert.match(carton.join(), /Léo.*,.*En pleine tête/, 'carton');
+await A.ev("document.getElementById('tue').hidden=true");
 assert.ok(!/Léo|\+\d/.test(await ecran(A)), 'le coup s’affiche à l’écran');
 assert.equal(await A.ev("document.querySelectorAll('#hud img:not(#inv img,#roue img)').length"), 0);
 // il revient seul, en vie, loin de celui qui l'a eu
@@ -584,7 +588,7 @@ const lancer = async (p, sorte, x, y, z) => {
 };
 for (const p of [A, B, C])
   await p.ev(
-    `(()=>{window.eclats=[];window.volees=[];const l=__g.nades,f=l.push;l.push=function(n){volees.push([n.id,n.ami]);if(!n.ami){n.m.position.set(...pose);n.v.set(0,0,0)}return f.call(this,n)};for(const k of ['boom','flash','fumi']){const f=__g.A[k];__g.A[k]=function(p,...r){eclats.push([k,...p.toArray().map(v=>+v.toFixed(1))]);return f.call(this,p,...r)}}})()`
+    `(()=>{window.eclats=[];window.volees=[];const l=__g.nades,f=l.push;l.push=function(n){volees.push([n.id,n.ami]);if(!n.ami){n.m.position.set(...pose);n.v.set(0,0,0)}return f.call(this,n)};for(const k of ['boom','flash','fumi','fusee_']){const f=__g.A[k];__g.A[k]=function(p,...r){eclats.push([k,...p.toArray().map(v=>+v.toFixed(1))]);return f.call(this,p,...r)}}})()`
   );
 await place(A, 3, -2, 3, -12);
 await place(B, 3, -12, 3, -2);
@@ -619,6 +623,16 @@ await dors(300);
 assert.equal((await lancer(C, 'flash', 12, 1, -10))[0], 'flash');
 assert.ok((await B.ev('__g.me.av')) > 0.8, 'le flash d’un ami ne m’aveugle pas');
 await A.attend("typeof __g.bots[1].et==='number'", 'on ne voit pas que l’ami est aveuglé');
+// la fusée éclairante : son tireur voit qui est dessous, et celui-là est prévenu ; les autres, rien
+await place(B, 3, -12, 3, -2);
+await place(C, 3, 40, 3, 30);
+await dors(300);
+assert.equal((await lancer(A, 'fusee', 3, 9, -8))[0], 'fusee_');
+await A.attend('!!__g.bots[0].rep||!!__g.bots[1].rep', 'la fusée ne montre personne');
+assert.match(await A.ev('__g.bots.filter(b=>b.rep).map(b=>b.name).join()'), /^[^,]*Léo[^,]*$/, 'la fusée montre quelqu’un d’autre');
+await B.attend("!document.getElementById('repere').hidden", 'on ne sait pas qu’on est éclairé');
+assert.ok(await A.ev("document.getElementById('repere').hidden"), 'le tireur se croit éclairé');
+assert.equal(await B.ev('__g.bots.some(b=>b.rep)'), false, 'la fusée d’un autre me montre quelqu’un');
 // sur la sienne
 await C.ev('window.moi=__g.me.p.toArray()');
 const [cx, , cz] = await C.ev('moi');

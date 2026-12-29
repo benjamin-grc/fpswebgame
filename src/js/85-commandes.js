@@ -125,7 +125,7 @@ addEventListener(
     if (state !== 'play' || sacO) return;
     const d = Math.sign(e.deltaY);
     if (!d) return;
-    if (roue.o) choisir(SORTES[(SORTES.indexOf(me.gs) + d + 3) % 3]);
+    if (roue.o) choisir(SORTES[(SORTES.indexOf(me.gs) + d + SORTES.length) % SORTES.length]);
     else {
       const c = d > 0 ? 'WheelDown' : 'WheelUp';
       enfonce(c);
@@ -189,7 +189,7 @@ const RELACHE = {
 function press(a) {
   const n = /^arme/.test(a) && +a.slice(4);
   if (!n) APPUI[a] && APPUI[a]();
-  else if (roue.o) n < 4 && choisir(SORTES[n - 1]);
+  else if (roue.o) n <= SORTES.length && choisir(SORTES[n - 1]);
   else if (!jeu.butin || n < 4) sel(n - 1);
 }
 // c : la touche, le bouton de souris ou le cran de molette

@@ -31,6 +31,8 @@ export async function grenades({pg, ev, run, go, snap}) {
   assert.equal(await ev('__g.me.gs'), 'fumi', 'souris à gauche');
   await pg.mouse.move(560, 330, {steps: 6});
   assert.equal(await ev('__g.me.gs'), 'flash', 'souris à droite');
+  await pg.mouse.move(500, 400, {steps: 8});
+  assert.equal(await ev('__g.me.gs'), 'fusee', 'souris en bas');
   await pg.keyboard.press('Digit2');
   assert.equal(await ev('__g.me.gs+__g.me.yaw'), 'fumi' + y0, 'chiffre, ou regard qui bouge');
   await pg.keyboard.up('KeyG');
@@ -83,4 +85,18 @@ export async function grenades({pg, ev, run, go, snap}) {
   assert.ok(vue.apres && vue.reste === 0, 'la fumée ne se dissipe pas');
   assert.ok(vue.face > 1.5 && vue.dos < vue.face * 0.5 && vue.bot > 1.5 && vue.perdu === null, 'flash sans effet');
   assert.ok(vue.remis && vue.blanc, 'le flash ne s’efface pas');
+  // fusée éclairante : elle montre ceux qui sont dessous, même dans une maison ; pas ceux d'à côté, ni sous terre, ni dans un fumigène
+  const fus = await ev(
+    `(()=>{const g=__g,m=g.me,V3=THREE.Vector3,o={};const P=[[0,2],[-9,11],[0,-40],[-23,0],[6,20]];
+ for(const q of g.bots){q.off=1;q.g.visible=false}
+ const pas=n=>{for(let i=0;i<n;i++){m.hp=100;m.dead=false;g.zone.r=500;m.p.set(0,g.H(0,30),30);m.vel.set(0,0,0);g.step(1/60);P.forEach(([x,z],k)=>{const b=g.bots[k];b.p.set(x,k===3?-3:g.H(x,z)+.1,z);if(b.rep)vus.add(k)})}},vus=new Set();
+ P.forEach((_,k)=>{const b=g.bots[k];b.off=0;b.dead=false;b.g.visible=true;b.think=()=>{};b.hp=100});
+ m.fus=1;g.choisir('fusee');o.stock=g.stock('fusee');g.throwN(m,new V3(6,1,20),new V3(),'fumi');pas(200);
+ m.yaw=0;m.pitch=.5;g.grenBas();g.grenHaut();let haut=0;for(let i=0;i<125;i++){pas(1);if(g.nades.length)haut=1}o.part=haut;o.reste=g.stock('fusee');
+ g.viderFusees();vus.clear();g.throwN(m,new V3(-6,12,6),new V3(),'fusee');pas(90);o.ouverte=g.fusees.length;pas(120);o.vus=[...vus].sort().join();g.draw();pas(60*12);o.fin=[g.fusees.length,g.bots.some(b=>b.rep)];
+ // celle d'un autre : c'est moi qu'on voit
+ const R=document.getElementById('repere');g.throwN(g.bots[0],new V3(0,12,28),new V3(),'fusee');pas(120);o.moi=!R.hidden;g.viderFusees();pas(1);o.plus=R.hidden;for(const b of g.bots)delete b.think;return o})()`
+  );
+  console.log('fusée éclairante', JSON.stringify(fus));
+  assert.deepEqual(fus, {stock: 1, part: 1, reste: 0, ouverte: 1, vus: '0,1', fin: [0, false], moi: true, plus: true}, 'fusée éclairante');
 }

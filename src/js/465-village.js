@@ -871,17 +871,23 @@ graine(1506930636);
             c = document.createElement('canvas');
           c.width = 768;
           c.height = 128;
-          const g = c.getContext('2d');
-          g.fillStyle = bg;
-          g.fillRect(0, 0, 768, 128);
-          g.strokeStyle = 'rgba(255,255,255,.5)';
-          g.lineWidth = 5;
-          g.strokeRect(9, 9, 750, 110);
-          g.fillStyle = '#f4efdf';
-          g.font = '700 66px "Arial Rounded MT Bold","Trebuchet MS",sans-serif';
-          g.textAlign = 'center';
-          g.textBaseline = 'middle';
-          g.fillText(t, 384, 68, 700);
+          const g = c.getContext('2d'),
+            peindre = () => {
+              g.fillStyle = bg;
+              g.fillRect(0, 0, 768, 128);
+              g.strokeStyle = 'rgba(244,239,223,.55)';
+              g.lineWidth = 5;
+              g.strokeRect(9, 9, 750, 110);
+              g.fillStyle = '#f4efdf';
+              g.font = '600 72px Jost,"Trebuchet MS",sans-serif';
+              g.textAlign = 'center';
+              g.textBaseline = 'middle';
+              g.fillText(t, 384, 70, 700);
+              q.needsUpdate = true;
+            };
+          // la même police que l'affiche ; elle arrive parfois après le village
+          peindre();
+          document.fonts && document.fonts.load('600 72px Jost').then(peindre, () => {});
           q.image = c;
           q.encoding = T.sRGBEncoding;
           q.needsUpdate = true;

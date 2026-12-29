@@ -1,9 +1,19 @@
-/* ---------- grenades : explosive, fumigène, flash ; et la roue pour choisir ---------- */
-// c : compteur dans me ; k : sorte d'objet au sol ; t : retard en secondes. L'ordre est celui de la roue : haut, gauche, droite
+/* ---------- grenades : explosive, fumigène, flash, et le pistolet éclairant (515-fusee.js) ; la roue pour choisir ---------- */
+// c : compteur dans me ; k : sorte d'objet au sol ; t : retard en secondes ; v : vitesse ; r_ : rareté.
+// L'ordre est celui de la roue : haut, gauche, droite, bas
 const GREN = {
     gren: {n: 'Grenade', r: 'Explosive', c: 'gr', k: 'g', t: 2.6, d: 'Explose au bout de deux secondes et demie'},
     fumi: {n: 'Fumigène', r: 'Fumigène', c: 'fum', k: 'f', t: 1.5, d: 'Un nuage épais : personne ne voit à travers'},
-    flash: {n: 'Grenade flash', r: 'Flash', c: 'fla', k: 'l', t: 1.4, d: 'Aveugle ceux qui la regardent, toi compris'}
+    flash: {n: 'Grenade flash', r: 'Flash', c: 'fla', k: 'l', t: 1.4, d: 'Aveugle ceux qui la regardent, vous compris'},
+    fusee: {
+      n: 'Pistolet éclairant',
+      r: 'Fusée',
+      c: 'fus',
+      k: 'e',
+      t: 1.3,
+      r_: 1,
+      d: 'Une fusée dans le ciel : ceux qui sont dessous vous sont montrés'
+    }
   },
   SORTES = Object.keys(GREN);
 Object.assign(me, {gs: 'gren', av: 0, raf: 0});
@@ -21,21 +31,30 @@ function nade() {
   if (!jeu.stand) me[GREN[id].c]--;
   // la dernière est partie : on passe à une sorte qu'on a encore
   if (stock(id) <= 0) me.gs = SORTES.find(q => stock(q) > 0) || id;
-  me.gt = 0.55;
+  const tir = id === 'fusee';
+  me.gt = tir ? 1.1 : 0.55;
   me.jT = 0.0001; // le geste, un peu plus long que l'attente
+  me.jD = tir ? 1.2 : 0.85;
   me.jI = id;
   me.rel = 0;
-  apres(0.2, () => {
+  apres(tir ? 0.48 : 0.2, () => {
     if (me.dead) return;
     const d = _v.set(0, 0.17, -1).normalize().transformDirection(cam.matrixWorld),
       p = cam.position.clone().addScaledVector(d, 0.4),
       v = d
         .clone()
-        .multiplyScalar(17)
+        .multiplyScalar(tir ? 38 : 17)
         .add(_p.set(me.vel.x * 0.5, 1.5, me.vel.z * 0.5));
     if (jeu.multi) direLance(id, p, v);
     throwN(me, p, v, id);
-    A.foot(0.25);
+    if (!tir) return A.foot(0.25);
+    A.fusee(p);
+    rumble(0.5, 0.7, 140);
+    shake(0.16);
+    gun.po = 1;
+    me.since = min(me.since, 1);
+    for (let i = 0; i < 7; i++) fire.add(p, d.x * 6 + sr(), d.y * 6 + sr(), d.z * 6 + sr(), 0.12, 0.2, 0.04, [1, 0.7, 0.4], 1.5, 0, 2);
+    smoke.add(p, d.x * 1.4, d.y * 1.4 + 0.4, d.z * 1.4, 1.1, 0.14, 0.7, [0.88, 0.84, 0.8], 0.4, 0, 2);
   });
   A.click(3800, 0.25, 0.03);
   hud();
@@ -43,6 +62,7 @@ function nade() {
 const nades = [];
 // l'objet qui vole, et qui reste au sol sous la fumée
 function boite(id, p) {
+  if (id === 'fusee') return braise(p);
   const m = new T.Group(),
     q = LM[GREN[id].k].clone();
   q.scale.setScalar(0.62);
@@ -59,6 +79,7 @@ function throwN(o, p, v, id = 'gren', ami = false) {
 // m : la grenade, si on l'avait déjà sous les yeux
 function eclater(id, p, o, m) {
   if (id === 'fumi') return fumer(p, m || boite(id, p));
+  if (id === 'fusee') return allumer(p, o, m);
   if (m) scene.remove(m);
   id === 'flash' ? eclat(p) : explode(p, o);
 }
@@ -66,12 +87,20 @@ function upNades(dt) {
   for (let i = nades.length; i--;) {
     const n = nades[i];
     n.t -= dt;
-    n.v.y -= 12 * dt;
+    const fusee = n.id === 'fusee';
+    n.v.y -= (fusee ? 5 : 12) * dt;
+    if (fusee && n.t > 0) trainee(n);
     const l = n.v.length() * dt;
     if (l > 1e-4) {
       _v.copy(n.v).normalize();
       if (castWorld(n.m.position, _v, l + 0.06)) {
         n.m.position.addScaledVector(_v, max(0, hitR.t - 0.07));
+        // la fusée s'ouvre là où elle cogne
+        if (fusee) {
+          n.m.position.addScaledVector(hitR.n, 0.25);
+          n.v.set(0, 0, 0);
+          n.t = min(n.t, 0);
+        }
         const d = n.v.dot(hitR.n);
         n.v.addScaledVector(hitR.n, -1.42 * d).multiplyScalar(0.62);
         if (abs(d) > 1.5) A.mat(n.m.position, n.id === 'gren' ? 'dirt' : 'metal');
@@ -90,11 +119,13 @@ function upNades(dt) {
     eclater(n.id, p, n.o, n.m);
   }
   upNuees(dt);
+  upFusees(dt);
 }
 function viderGren() {
   for (const n of nades) scene.remove(n.m);
   for (const c of nuees) scene.remove(c.m);
   nades.length = nuees.length = 0;
+  viderFusees();
   me.av = 0;
   $('eclat').hidden = true;
   fermeRoue();
@@ -261,7 +292,7 @@ function upEclat(dt) {
 /* ---------- roue : tenir la touche de lancer pour choisir, un appui bref pour lancer ---------- */
 // place de chaque sorte sur la roue, en degrés (0 à droite, 90 en bas)
 const roue = {b: 0, t: 0, o: false, x: 0, y: 0, vu: false, aide: -99, el: null},
-  ANG = [-90, 150, 30];
+  ANG = [-90, 180, 0, 90];
 function grenBas() {
   if (me.dead || roue.b || sacO) return;
   roue.b = 1;
@@ -317,7 +348,9 @@ function faireRoue() {
   const R0 = 42,
     R1 = 98,
     pt = (r, a) => `${(r * cos(a * deg)).toFixed(1)} ${(r * sin(a * deg)).toFixed(1)}`,
-    part = a => `<path d="M${pt(R1, a - 58)}A${R1} ${R1} 0 0 1 ${pt(R1, a + 58)}L${pt(R0, a + 56)}A${R0} ${R0} 0 0 0 ${pt(R0, a - 56)}Z"/>`;
+    o = 180 / SORTES.length,
+    part = a =>
+      `<path d="M${pt(R1, a - o + 2)}A${R1} ${R1} 0 0 1 ${pt(R1, a + o - 2)}L${pt(R0, a + o - 4)}A${R0} ${R0} 0 0 0 ${pt(R0, a - o + 4)}Z"/>`;
   $('roue').insertAdjacentHTML('afterbegin', `<svg viewBox="-100 -100 200 200"><circle r="38"/>${ANG.map(part).join('')}</svg>`);
   roue.el = SORTES.map((id, i) => {
     const d = el('div', 'rq'),

@@ -2,7 +2,7 @@
 // Le village est semé de la même façon chez tout le monde, à partir d'un nombre tiré par le serveur : on ne se dit ensuite que ce qui change.
 // Ramasser, c'est demander : le serveur sert le premier et prévient les autres. Poser passe aussi par lui, qui numérote l'objet.
 const NEUFS = 10000, // numéros des objets posés par les joueurs ; en dessous, ceux que le village avait au départ
-  SORTES_SOL = 'wxampgfljy', // toutes les sortes d'objets au sol (72-butin.js), dans un ordre fixe
+  SORTES_SOL = 'wxampgfljye', // toutes les sortes d'objets au sol (72-butin.js), dans un ordre fixe
   IDS = Object.keys(PIECES),
   KIT = 2; // l'arme qu'on a en revenant : le pistolet
 let semis = -1; // pendant qu'on sème : nombre d'objets déjà posés

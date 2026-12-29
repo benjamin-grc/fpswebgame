@@ -53,6 +53,7 @@ const TARIF = {
   gren: [45, 1],
   fumi: [25, 2],
   flash: [35, 3],
+  fusee: [110, 4],
   p: [70, 2]
 };
 // une boîte de balles, comme le marchand les vend : deux chargeurs
