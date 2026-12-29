@@ -36,7 +36,7 @@ const CADENCE = 50, // ms entre deux envois
     essais: 0
   };
 // il faut être sur le site : ni un fichier ouvert sur l'ordinateur, ni la page d'essai de claude.ai n'ont de serveur en face
-const enLigne = /^http/.test(location.protocol) && window.top === window;
+const enLigne = /^http/.test(location.protocol) && window.top === window && !/\bitch\.(io|zone)$/.test(location.hostname);
 // au début d'une partie, les places sont en cercle autour du village, une par joueur, et tournent d'une partie à l'autre ;
 // ensuite, on revient à une quarantaine de mètres du plus proche des autres, et si possible hors de leur vue
 const MILIEU = [3, -11];

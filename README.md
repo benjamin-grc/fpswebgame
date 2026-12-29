@@ -16,6 +16,7 @@ Partout au village, on joue **de jour ou de nuit**, sous la pleine lune : le cho
     npm run verifie  # noms inconnus, code mort, doublons, mise en forme : quelques secondes
     npm test         # vérifie, assemble, simule des parties complètes et prend des captures
     python3 outils/prepare_tirs.py DOSSIER # redécoupe les coups de feu depuis la banque d'origine
+    npm run itch     # prépare le jeu pour itch.io, dans itch/ : le paquet, la couverture, les images et les textes de la page
     npm run test:son # calcule les sons sur 6 voies et vérifie d'où ils sortent, sans les écouter
 
 Ouvrir ensuite `dist/index.html` dans un navigateur.
@@ -27,6 +28,7 @@ On travaille donc sur une autre branche, et on ne fusionne dans `main` que ce qu
 Le domaine est branché au site `ligne-de-rupture` par une seule commande, à ne lancer qu'une fois : `npx wrangler deploy --domain tetrazz.com --domain www.tetrazz.com`. Les mises en ligne suivantes n'y touchent plus. `www` renvoie vers l'adresse courte.
 Le niveau et les réglages d'un joueur tiennent à l'adresse qu'il ouvre : l'ancienne adresse marche toujours, mais on n'y retrouve pas les mêmes, sauf en se connectant à son compte.
 L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `node outils/partage.mjs` la refait. Si l'adresse du site change, la corriger dans `build.mjs` (`SITE`).
+Sur itch.io, le jeu est dans un cadre et sans serveur : on y joue seul, et « Entre amis » envoie sur tetrazz.com. À chaque version, `npm run itch`, puis remplacer le fichier sur la page.
 Les pages « À propos », « Mentions légales », « Vie privée » et la page d'erreur sont dans `src/site/` ; `build.mjs` leur met le même bandeau et le même pied. L'adresse de contact qu'elles affichent est `CONTACT`, dans `build.mjs` : elle doit vraiment recevoir le courrier. Si le jeu garde ou envoie une nouvelle donnée, le dire dans `vie-privee.html` ; s'il prend un élément à quelqu'un d'autre, le dire dans `mentions-legales.html` et `assets/CREDITS.md`. Le jour où le site rapporte de l'argent (vente, publicité), l'éditeur doit y afficher son nom, son adresse et son numéro d'entreprise.
 
 © 2026 Tetrazz. Tous droits réservés, sauf les éléments d'autres auteurs listés dans `assets/CREDITS.md`.

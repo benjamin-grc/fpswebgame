@@ -1,6 +1,6 @@
 {
   "name": "ligne-de-rupture",
-  "version": "0.40.0",
+  "version": "0.40.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "serveur": "wrangler dev",
     "verifie": "node outils/verifie.mjs",
     "test": "npm run verifie && npm run build && node tests/smoke.mjs && node tests/multi.mjs && node tests/compte.mjs",
+    "itch": "npm run build && node outils/itch.mjs",
     "test:multi": "npm run build && node tests/multi.mjs",
     "test:compte": "npm run build && node tests/compte.mjs",
     "test:son": "npm run build && node tests/son.mjs"

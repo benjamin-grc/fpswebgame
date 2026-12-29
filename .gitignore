@@ -3,3 +3,4 @@ dist/
 tests/captures/
 .DS_Store
 .wrangler/
+itch/

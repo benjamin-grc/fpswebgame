@@ -1,0 +1,95 @@
+PAGE ITCH.IO DE TETRAZZ
+Ce qu'il faut mettre dans chaque case. Les noms des cases sont ceux du site, en anglais.
+
+----------------------------------------
+Title
+----------------------------------------
+Tetrazz
+
+----------------------------------------
+Project URL
+----------------------------------------
+tetrazz
+
+----------------------------------------
+Short description or tagline
+----------------------------------------
+Tactical FPS in a small French village. Loot, buy, be the last one standing.
+
+----------------------------------------
+Classification / Kind of project / Release status / Pricing
+----------------------------------------
+Games
+HTML
+In development
+No payments
+
+----------------------------------------
+Uploads
+----------------------------------------
+tetrazz-itch.zip, puis cocher « This file will be played in the browser »
+
+----------------------------------------
+Embed options
+----------------------------------------
+Click to launch in fullscreen
+(« Mobile friendly » : laisser décoché)
+
+----------------------------------------
+Description
+----------------------------------------
+A tactical shooter that runs in your browser: nothing to install.
+
+You arrive in the village empty-handed. Search the houses, find a gun, or earn money with every kill and buy one from the merchant. The zone closes in, fourteen others want the same thing, and one of you walks out.
+
+- 17 weapons, with sights, grips, lasers and suppressors to find
+- Guns with weight: wait for your aim to settle, or miss
+- Houses you can enter, floor by floor, plus a windmill, a church tower and a farm
+- Day, or full moon
+
+Want to play with friends? Up to six players, one link: https://tetrazz.com
+
+The menus are in French for now.
+
+Controls (all can be changed in "Réglages"): move WASD / ZQSD, aim right mouse, shoot left mouse, reload R, pick up and open doors E, bag Tab, heal F, grenade G, crouch C, lie down X, sprint Shift. PlayStation controllers work too.
+
+Best on a computer, in full screen.
+
+How it was made: the ideas and direction are mine. The code, the 3D scenery, the menu art and part of the sounds were made with an AI, Claude. The soldier model is by Quaternius, the gunshots come from the Free Firearm Sound Library; full credits: https://tetrazz.com/mentions-legales
+
+----- En français -----
+
+Un FPS tactique dans le navigateur, sans rien installer.
+
+Vous arrivez au village les mains vides. Fouillez les maisons pour trouver une arme, ou gagnez de l'argent à chaque kill et achetez-en une au marchand. La zone se referme, quatorze autres veulent la même chose que vous, et un seul repart.
+
+Entre amis, jusqu'à six, avec un simple lien : https://tetrazz.com
+
+----------------------------------------
+Genre / Tags
+----------------------------------------
+Shooter
+fps, tactical, battle-royale, singleplayer, low-poly, 3d, looter-shooter, gun, atmospheric
+
+----------------------------------------
+AI generation disclosure
+----------------------------------------
+Yes, puis cocher : Graphics, Sound, Text & Dialog, Code
+
+----------------------------------------
+Metadata / Languages
+----------------------------------------
+French seulement (les menus ne sont pas traduits)
+Inputs : Keyboard, Mouse, Gamepad
+
+----------------------------------------
+Cover image et Screenshots
+----------------------------------------
+couverture.png
+ecran-1.png, ecran-2.png, ecran-3.png, ecran-4.png
+
+----------------------------------------
+Visibility & access
+----------------------------------------
+Draft d'abord : on enregistre, on ouvre la page, on joue une partie.
+Public ensuite.
