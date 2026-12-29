@@ -1566,6 +1566,32 @@ graine(1506930636);
     for (let k = 0; k < 5; k++)
       deco('wood', x - 1.7 + k * 0.85, 1.5, z, 0.62, 0.8, 0.02, pick(['#e8e2d2', '#b8c4cc', '#c98a7a', '#e8e2d2']));
   }
+  // les étals du marchand (795-marchand.js) : la place, le moulin, la ferme, le chemin du lac, la route de l'est
+  MC.etals = [];
+  {
+    const b = {x: 0, z: 0, L: 0, D: 0, all: []},
+      I = new Interieur(b);
+    for (const [x, z, q] of [
+      [7.5, -11, 2],
+      [-57.6, -17, 3],
+      [33, -55, 2],
+      [-20, 42.4, 0],
+      [60, 3.8, 2]
+    ]) {
+      const y = H(x, z),
+        a = (q * PI) / 2,
+        en = d => [x + d * sin(a), z + d * cos(a)],
+        [vx, vz] = en(-0.35),
+        [ax, az] = en(1.45);
+      I.meubleA(y - 0.02, 'marchand', x, z, q);
+      // x, z : l'étal ; vx, vz : le marchand, qui regarde vers yaw ; ax, az : là où l'on se met pour acheter
+      MC.etals.push({x, z, y, vx, vz, ax, az, yaw: a + PI});
+      FP.push([x - 2.4, z - 2.4, x + 2.4, z + 2.4]);
+    }
+    I.fin(G);
+    b.toujours = 1;
+    dehors.push(b);
+  }
   // la place et les cours : étals, terrasse du café, bancs, lavoir, bûchers
   {
     const b = {x: 0, z: 0, L: 0, D: 0, all: []},
@@ -1573,7 +1599,6 @@ graine(1506930636);
     for (const q of [
       // la place
       ['monument', 4.6, -24.2],
-      ['marche', 7.5, -11, 2, '#a4412f', 1],
       ['marche', 0.9, -21, 1, '#4f7a5c', 3],
       ['marche', 8.6, -20.4, 3, '#c9803a', 0],
       ['parasol', 11, -18.6],
@@ -1674,7 +1699,6 @@ graine(1506930636);
     // rien ne pousse dedans, aucun arbre dessus
     for (const [x, z, u, w] of [
       [4.6, -24.2, 3.2, 3.2],
-      [7.5, -11, 1.4, 0.7],
       [0.9, -21, 0.7, 1.4],
       [8.6, -20.4, 0.7, 1.4],
       [11, -18.6, 1, 1.4],

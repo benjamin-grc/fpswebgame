@@ -94,7 +94,7 @@ async function ordinateur(nom) {
     }
   };
   pg.dit = re => pg.attend(`${re}.test(document.getElementById('cDit').textContent)`, 'on attend ' + re);
-  await pg.waitForFunction('window.__g&&__g.coffre.lu', null, {timeout: 180000, polling: 200});
+  await pg.waitForFunction('window.__g&&__g.carnet.lu', null, {timeout: 180000, polling: 200});
   await pg.attend("!document.getElementById('compte').hidden", 'le compte n’est pas proposé');
   return pg;
 }
@@ -113,8 +113,10 @@ async function entrer(pg, mail) {
   await pg.click('#cEntrer');
   await pg.attend("!document.getElementById('cDans').hidden", 'pas connecté');
 }
-const code = pg => pg.ev('__g.coffre.code'),
-  jetons = pg => pg.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>r.j)");
+const code = pg => pg.ev('__g.carnet.code'),
+  xp = pg => pg.ev("fetch('/reserve/'+__g.carnet.code,{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>r.x)"),
+  gagne = (pg, op, x) =>
+    pg.ev(`fetch('/reserve/'+__g.carnet.code,{method:'POST',body:JSON.stringify({op:'${op}',x:${x}})}).then(()=>__g.carnet.v=1)`);
 
 // personne n'entre depuis un autre site
 assert.equal((await fetch(SITE + 'compte/moi', {method: 'POST', body: '{}'})).status, 403);
@@ -130,8 +132,8 @@ await A.fill('#cMail', 'Ben@Exemple.fr');
 await A.click('#cEnvoyer');
 await A.dit('/15 ans/');
 assert.equal(envois, 0);
-// A a déjà joué : 340 jetons dans sa réserve
-await A.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:JSON.stringify({op:'gain',g:{j:240}})})");
+// A a déjà joué : il est au niveau 2
+await gagne(A, 'gain', 340);
 const sienne = await code(A);
 await A.ev("document.getElementById('aNom').value='Léo'");
 await A.check('#cAge', {force: true});
@@ -144,7 +146,7 @@ await A.fill('#cCode', codes.get('ben@exemple.fr'));
 await A.screenshot({path: fileURLToPath(new URL('captures/40-compte-code.png', import.meta.url))});
 await A.click('#cEntrer');
 await A.dit('/^Compte créé/');
-assert.deepEqual([await code(A), await jetons(A)], [sienne, 340], 'créer un compte change la réserve');
+assert.deepEqual([await code(A), await xp(A)], [sienne, 340], 'créer un compte change le niveau');
 assert.deepEqual((await poste(A, 'moi'))[1], {ouvert: true, compte: {mail: 'ben@exemple.fr', nom: 'Léo', reserve: sienne}});
 await A.screenshot({path: fileURLToPath(new URL('captures/41-compte.png', import.meta.url))});
 // la connexion est dans un cookie que le jeu ne voit pas, et elle tient quand on recharge
@@ -153,19 +155,20 @@ await A.screenshot({path: fileURLToPath(new URL('captures/41-compte.png', import
   assert.deepEqual([c.httpOnly, c.secure, c.sameSite], [true, true, 'Strict']);
   assert.equal(await A.ev('document.cookie'), '');
   await A.reload({waitUntil: 'domcontentloaded'});
-  await A.waitForFunction('window.__g&&__g.coffre.lu', null, {timeout: 180000, polling: 200});
+  await A.waitForFunction('window.__g&&__g.carnet.lu', null, {timeout: 180000, polling: 200});
   await A.attend("document.getElementById('cQui').textContent==='ben@exemple.fr'", 'plus connecté après avoir rechargé');
 }
-// l'autre ordinateur : il a sa petite réserve à lui, il trouve celle du compte, et la sienne revient quand il se déconnecte
+// l'autre ordinateur : il a son petit niveau à lui, il trouve celui du compte, et le sien revient quand il se déconnecte
 const B = await ordinateur('B'),
   petite = await code(B);
-await B.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:JSON.stringify({op:'gain',g:{j:1}})}).then(()=>__g.coffre.v=1)");
+await gagne(B, 'gain', 1);
 await entrer(B, 'ben@exemple.fr');
-await B.dit('/^Voici la réserve de votre compte/');
-assert.deepEqual([await code(B), await jetons(B), await B.ev("document.getElementById('aNom').value")], [sienne, 340, 'Léo']);
+await B.dit('/^Voici le niveau de votre compte/');
+assert.deepEqual([await code(B), await xp(B), await B.ev("document.getElementById('aNom').value")], [sienne, 340, 'Léo']);
+assert.equal(await B.ev("document.getElementById('mProfil').textContent"), 'Niveau 2, Égaré');
 await B.click('#cSortir');
 await B.dit('/déconnecté/');
-assert.deepEqual([await code(B), await jetons(B)], [petite, 101]);
+assert.deepEqual([await code(B), await xp(B)], [petite, 1]);
 assert.equal((await poste(B, 'moi'))[1].compte, null);
 assert.equal((await poste(B, 'nom', {nom: 'Voleur'}))[0], 401);
 // le nom d'un compte n'est qu'à lui, même écrit autrement ; sans compte, on joue sous un autre
@@ -210,7 +213,7 @@ await A.dit('/^Pour confirmer/');
 await A.fill('#cCode2', '000000');
 await A.click('#cEffacer');
 await A.dit('/pas le bon/');
-assert.equal(await jetons(A), 340);
+assert.equal(await xp(A), 340);
 await A.fill('#cCode2', codes.get('ben@exemple.fr'));
 await A.click('#cEffacer');
 await A.dit('/est supprimé/');
@@ -218,10 +221,17 @@ assert.ok(!inscrits.has('ben@exemple.fr') && inscrits.has('zoe@exemple.fr'));
 assert.equal((await poste(A, 'moi'))[1].compte, null);
 assert.notEqual(await code(A), sienne);
 assert.equal(
-  await A.ev(`fetch('/reserve/${sienne}',{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>r.j+','+r.v)`),
-  '100,0',
-  'la réserve d’un compte supprimé est encore là'
+  await A.ev(`fetch('/reserve/${sienne}',{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>r.x+','+r.v)`),
+  '0,0',
+  'le niveau d’un compte supprimé est encore là'
 );
+// effacer son niveau : il faut le demander deux fois
+await gagne(A, 'encore', 500);
+await A.click('#sEffacer');
+assert.deepEqual([await xp(A), /encore/.test(await A.ev("document.getElementById('sEffacer').textContent"))], [500, true]);
+await A.click('#sEffacer');
+await A.dit('/^Niveau effacé/');
+assert.equal(await xp(A), 0);
 // son nom est de nouveau libre
 await entrer(B, 'zoe@exemple.fr');
 await B.fill('#cNom', 'Léo');

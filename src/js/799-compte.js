@@ -1,5 +1,5 @@
 /* ---------- le compte ---------- */
-// Facultatif : il relie une adresse mail à une réserve et à un nom. Pas de mot de passe, un code arrive par mail (serveur/compte.js).
+// Facultatif : il relie une adresse mail à un niveau et à un nom. Pas de mot de passe, un code arrive par mail (serveur/compte.js).
 // La connexion tient dans un cookie que le jeu ne voit pas : on demande au serveur qui on est.
 const cpt = {ouvert: false, moi: null, mail: '', occupe: false};
 const NON_C = {
@@ -36,41 +36,37 @@ function majCompte() {
   $('cDans').hidden = !m;
   $('cDemande').hidden = !!cpt.mail;
   $('cSuite').hidden = !cpt.mail;
-  $('sGarder').hidden = !(cpt.ouvert && !m && onglet === 'bilan' && retour && retour.vivant);
-  $('sSuit').hidden = !m;
-  for (const e of document.querySelectorAll('#sAilleurs .sans')) e.hidden = !!m;
   $('aNom').disabled = !!(m && m.nom);
   if (!m) return;
   $('cQui').textContent = m.mail;
   if (m.nom) $('aNom').value = m.nom;
 }
-// ouvrir une autre réserve que celle d'ici ; ce qui attend d'être rangé garde le code de la sienne
-function changerReserve(code) {
-  coffre.code = code;
+// prendre un autre niveau que celui d'ici ; ce qu'on a gagné et qui attend encore garde le code du sien
+function changerNiveau(code) {
+  carnet.code = code;
   memoire('ldr-reserve', code);
-  retour = null;
-  allerAuCoffre({}).catch(() => {});
+  allerAuCarnet({}).catch(() => {});
 }
 function connecter(m) {
   cpt.moi = m;
   cpt.mail = '';
   $('cNom').value = m.nom || $('aNom').value;
-  const autre = m.reserve && m.reserve !== coffre.code;
+  const autre = m.reserve && m.reserve !== carnet.code;
   if (autre) {
     // celle d'ici attend : on la retrouve en se déconnectant
-    memoire('ldr-reserve-ici', coffre.code);
-    changerReserve(m.reserve);
+    memoire('ldr-reserve-ici', carnet.code);
+    changerNiveau(m.reserve);
   }
   majCompte();
   return autre;
 }
-// après soi, l'appareil ne garde pas la clé de la réserve du compte
+// après soi, l'appareil ne garde pas la clé du niveau du compte
 function deconnecter() {
   const c = memoire('ldr-reserve-ici');
   cpt.moi = null;
   $('aNom').value = memoire('ldr-nom') || '';
   memoire('ldr-reserve-ici', '');
-  changerReserve(/^[A-Z]{16}$/.test(c || '') ? c : codeReserve());
+  changerNiveau(/^[A-Z]{16}$/.test(c || '') ? c : codeNeuf_());
   effacerDoute();
   majCompte();
 }
@@ -97,15 +93,15 @@ $('cEntrer').onclick = async () => {
   const code = $('cCode').value.replace(/\s/g, '');
   if (!/^\d{6,10}$/.test(code)) return direC('Recopiez tous les chiffres du code.');
   direC('Connexion…');
-  const avant = coffre.v > 0,
-    r = await auCompte('entrer', {mail: cpt.mail, code, reserve: coffre.code, nom: $('aNom').value});
+  const avant = carnet.v > 0,
+    r = await auCompte('entrer', {mail: cpt.mail, code, reserve: carnet.code, nom: $('aNom').value});
   if (!r) return;
   const autre = connecter(r.compte);
   direC(
     r.neuf
-      ? 'Compte créé. Votre réserve y est reliée.'
+      ? 'Compte créé. Votre niveau y est relié.'
       : autre && avant
-        ? 'Voici la réserve de votre compte. Celle de cet ordinateur vous attend si vous vous déconnectez.'
+        ? 'Voici le niveau de votre compte. Celui de cet ordinateur vous attend si vous vous déconnectez.'
         : 'Vous êtes connecté.'
   );
 };
@@ -149,17 +145,30 @@ for (const [champ, bouton] of [
   ['cCode2', 'cEffacer']
 ])
   $(champ).onkeydown = e => e.key === 'Enter' && $(bouton).click();
-// après une sortie réussie : du bilan au volet du compte
-$('sCompte').onclick = () => {
-  fermer(1);
-  $('compte').open = true;
+// tout effacer, ici et sur le serveur : il faut appuyer deux fois
+let sur_ = 0;
+const doute = oui => {
+  clearTimeout(sur_);
+  sur_ = oui ? setTimeout(() => doute(), 5000) : 0;
+  $('sEffacer').textContent = oui ? 'Appuyez encore pour tout perdre' : 'Effacer mon niveau';
+};
+$('sEffacer').onclick = async () => {
+  if (!sur_) return doute(true);
+  doute();
+  try {
+    await viderAttente();
+    await allerAuCarnet({efface: 1});
+    direC('Niveau effacé. Vous repartez de zéro.');
+  } catch (e) {
+    direC(NON_C.panne);
+  }
 };
 if (enLigne)
   auCompte('moi').then(r => {
     direC('');
     if (!r || !r.ouvert) return;
     cpt.ouvert = true;
-    if (r.compte && !prep && state === 'menu') connecter(r.compte);
+    if (r.compte && state === 'menu') connecter(r.compte);
     else cpt.moi = r.compte;
     majCompte();
   });

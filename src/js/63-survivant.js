@@ -361,6 +361,7 @@ function loadSurv() {
       g => {
         SV = g;
         bots.forEach((b, i) => b.dress(i));
+        installerVendeurs();
       },
       e => console.warn('modèle', e)
     );

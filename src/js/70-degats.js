@@ -60,6 +60,7 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
       else note(`${qui(e)} ${by ? 'a sauté sur sa grenade' : 'est resté hors de la zone'}`);
     }
     if (by === me) {
+      if (!e.dummy) gagner(head);
       me.k++;
       kills();
     }
@@ -142,14 +143,11 @@ function spawnMe() {
   me.vel.set(0, 0, 0);
   me.am = W.map(w => ({m: w.mag, r: sansFin() ? 999 : w.res}));
   me.rar.fill(0);
-  Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1], jet: 0, mdl: []});
-  if (jeu.sortir) equiper();
-  else if (jeu.multi && jeu.butin) kitDeBase();
+  Object.assign(me, {ar: 0, heal: 0, inv: [-1, -1]});
+  if (jeu.multi && jeu.butin) kitDeBase();
   $('dead').hidden = true;
   hud();
   if (jeu.multi) envoyer(['r']);
-  // les plaques qu'on a mises avant d'entrer
-  if (jeu.sortir) for (let n = floor(me.ar / 50); n > 0; n--) envoyer(['s', 1]);
 }
 // un nom choisi par un joueur reste du texte, quoi qu'il contienne
 const sur = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -200,7 +198,7 @@ function hud() {
   const mode = w.auto || w.raf ? (me.semi ? 'coup par coup' : w.raf ? 'par ' + w.raf : 'rafale') : '';
   $('wn').replaceChildren(el('b', '', w.name), mode);
   $('wo').replaceChildren(
-    ...[jeu.butin && me.med ? nb(me.med, 'soin') : '', texteGren(), me.jet ? nb(me.jet, 'jeton') : '']
+    ...[jeu.butin && me.med ? nb(me.med, 'soin') : '', texteGren(), me.fric ? francs(me.fric) : '']
       .filter(Boolean)
       .map(t => el('span', '', t))
   );
@@ -263,7 +261,7 @@ function drawMap() {
     g.fill();
   }
   if (zone.on) mapLoot(g);
-  if (jeu.sortir) carteSorties(g);
+  carteEtals(g);
   carteFusees(g);
   g.fillStyle = '#c4452c';
   for (const b of bots) {

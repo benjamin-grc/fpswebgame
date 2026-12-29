@@ -13,12 +13,9 @@ const CADENCE = 50, // ms entre deux envois
     cle: Math.random().toString(36).slice(2) + Date.now().toString(36), // pour reprendre sa place après une coupure
     gens: new Map(), // id → joueur
     portes: new Map(), // portes touchées depuis le début de la partie
-    butin: 0, // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer, 2 extraction
+    butin: 0, // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer
     nuit: 0, // 1 : la partie se joue la nuit
     semes: new Map(), // le butin du village tel qu'il a été semé : numéro → objet
-    sorties: [], // les deux sorties ouvertes
-    jusque: 0, // et jusqu'à quand
-    s: 0, // nombre de fois où je suis ressorti vivant
     graine: 1, // d'où vient le butin du village, le même pour tous
     pris: new Set(), // objets du départ déjà ramassés
     poses: new Map(), // objets posés par les joueurs : numéro → liste
@@ -44,7 +41,6 @@ const enLigne = /^http/.test(location.protocol) && window.top === window;
 // ensuite, on revient à une quarantaine de mètres du plus proche des autres, et si possible hors de leur vue
 const MILIEU = [3, -11];
 function depart() {
-  if (jeu.sortir) return entree();
   const l = net.neuve ? [] : [...net.gens.values()].filter(j => !j.mort && j.file.length).map(j => j.file[j.file.length - 1]),
     a = (max(0, net.id) * PI) / 3 + net.tour * 0.4,
     q = V();
@@ -105,11 +101,7 @@ function perdu() {
     net.etat = 'hors';
     direA('Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.');
   } else if (++net.essais > 12) {
-    const garde = dansLeJeu() && jeu.sortir && !me.dead;
-    if (garde) sauver();
-    direA(
-      `La connexion n’est pas revenue. ${garde ? 'Ce que vous portiez retourne dans votre réserve. ' : ''}Vous pouvez rejoindre la partie à nouveau.`
-    );
+    direA('La connexion n’est pas revenue. Vous pouvez rejoindre la partie à nouveau.');
     quitterSalle();
   } else {
     net.etat = 'coupe';
@@ -118,7 +110,6 @@ function perdu() {
   majAmis();
 }
 function quitterSalle() {
-  if (prep) fermer(1);
   // en partant, on laisse sur place ce qu'on portait
   if (dansLeJeu() && jeu.butin && !me.dead) viderPoches();
   raccrocher();
@@ -164,7 +155,7 @@ const RECU = {
     direA(`« ${$('aNom').value.trim()} » est le nom d’un compte : vous jouez sous le nom « ${n} ».`);
     majAmis();
   },
-  bienvenue(id, l, portes, casse, [k, d, vie, mort, ar, s, dehors], [but, tour, fin, butin, graine, sorties, nuit], [pris, poses]) {
+  bienvenue(id, l, portes, casse, [k, d, vie, mort, ar], [but, tour, fin, butin, graine, nuit], [pris, poses]) {
     clearTimeout(net.garde);
     const retour = net.etat === 'coupe',
       avant = net.gens;
@@ -189,12 +180,10 @@ const RECU = {
     net.casse = new Set(casse);
     net.k = k;
     net.d = d;
-    net.s = s;
-    if (sorties) RECU.x(...sorties);
     net.but = but;
     net.tour = tour;
     net.fin = fin ? {id: fin[0], nom: fin[1], a: performance.now() + fin[2]} : null;
-    for (const [i, nom, e, kj, dj, mj, sj, niv] of l) {
+    for (const [i, nom, e, kj, dj, mj, niv] of l) {
       // après une coupure, on garde les corps déjà en place
       const j = avant.get(i);
       if (j && j.nom === nom) net.gens.set(i, j);
@@ -202,7 +191,7 @@ const RECU = {
         if (j) debrancher(j);
         arrive(i, nom);
       }
-      Object.assign(net.gens.get(i), {k: kj, d: dj, mort: !!mj, s: sj, niv, dehors: butin === 2 && !e});
+      Object.assign(net.gens.get(i), {k: kj, d: dj, mort: !!mj, niv});
       if (e) RECU.e(i, ...e);
     }
     for (const [i, j] of avant) if (!net.gens.has(i)) debrancher(j);
@@ -212,15 +201,9 @@ const RECU = {
       if (jeu.butin) accorder();
       for (const m of net.aDire.splice(0)) envoyer(m);
       // pendant la coupure, on a pu revenir en jeu sans que le serveur l'apprenne
-      if (jeu.sortir && mort && !me.dead) {
-        die(me);
-        me.by = 'Tombé pendant la coupure';
-        viderPoches();
-      } else if ((mort || dehors) && !me.dead) envoyer(['r']);
+      if (mort && !me.dead) envoyer(['r']);
       else if (!me.dead) Object.assign(me, {hp: vie, ar});
     }
-    // le serveur me croit encore au village
-    else if (butin === 2 && !dehors) envoyer(['d', 0]);
     if (retour) annonce('Connexion rétablie');
     direNiveau();
     direA('');
@@ -244,7 +227,6 @@ const RECU = {
   },
   entre(id, nom) {
     arrive(id, nom);
-    net.gens.get(id).dehors = net.butin === 2;
     annonce(`${nom} arrive`);
     majAmis();
   },
@@ -353,7 +335,7 @@ const RECU = {
     if (id === par && gre) note(`${qui(nom(v, moi))} ${moi ? 'avez sauté sur votre' : 'a sauté sur sa'} grenade`);
     else if (id === par) note(`${qui(nom(v, moi))} ${moi ? 'êtes' : 'est'} mal tombé`);
     else journal(nom(t, parMoi), nom(v, moi), arme, tete);
-    if (net.butin < 2 && k === net.but - 1 && id !== par) note(`${qui(nom(t, parMoi))} : plus qu’un kill pour gagner`);
+    if (k === net.but - 1 && id !== par) note(`${qui(nom(t, parMoi))} : plus qu’un kill pour gagner`);
     if (moi && !me.dead) {
       A.blow(1);
       die((!parMoi && corpsDe(par)) || me, gre);
@@ -363,11 +345,7 @@ const RECU = {
     if (parMoi && !moi) {
       me.k = k;
       kills();
-      if (jeu.sortir) {
-        exped.kills++;
-        exped.tetes += tete ? 1 : 0;
-        exped.pist += !gre && W[arme] && W[arme].pis ? 1 : 0;
-      }
+      gagner(tete);
       if (v && v.b) onKill(v.b, tete, arme, dist);
     }
   },
@@ -375,15 +353,17 @@ const RECU = {
   r(id) {
     const j = net.gens.get(id);
     if (!j) return;
-    j.mort = j.corps = j.dehors = false;
+    j.mort = j.corps = false;
     j.file.length = 0;
-    if (net.butin === 2) majAmis();
   },
   // quelqu'un a gagné : plus personne ne se blesse, on lit les scores en attendant la suite
   f(id, nom, reste) {
     net.fin = {id, nom, a: performance.now() + reste};
     if (dansLeJeu() && id === net.id) apres(0.5, () => A.kill(true, 4));
-    if (dansLeJeu()) carriere(net.k * 15 + (id === net.id ? 100 : 20));
+    if (dansLeJeu()) {
+      const t = progresser(net.k * XP.ami + (id === net.id ? XP.gagne : XP.fini));
+      if (t) annonce(t);
+    }
     majAmis();
   },
   // tout le monde repart de zéro
@@ -409,7 +389,7 @@ const RECU = {
       viderGren();
       clearLoot();
       resetWorld();
-      me.k = me.d = me.vs = 0;
+      me.k = me.d = me.vs = me.fric = 0;
       spawnMe();
       if (jeu.butin) semer();
       kills();
@@ -702,6 +682,8 @@ function ecranFin() {
 function multiTip() {
   const p = porteTip();
   if (p) return p;
+  const m = etalTip();
+  if (m) return m;
   return tm - net.debut < 9 && !isT ? K('sac') + ' pour choisir les accessoires de l’arme' : aideRoue();
 }
 setInterval(() => {
@@ -720,31 +702,27 @@ function codeNeuf() {
   return Array.from(r, v => a[v % a.length]).join('');
 }
 const QUOI = {
-  2: 'Extraction : on entre et on sort quand on veut. Ce qu’on ressort vivant du village est gardé dans sa réserve ; celui qui tombe perd tout.',
-  1: 'Avec butin : on part avec un pistolet, on fouille les maisons, et celui qui tombe laisse tout ce qu’il portait.',
-  0: 'Toutes les armes : chacun a tout en main, avec des munitions sans fin.'
+  1: 'Avec butin : on part avec un pistolet, on fouille les maisons, et celui qui tombe laisse tout ce qu’il portait. Le marchand vend des armes et des gadgets.',
+  0: 'Toutes les armes : chacun a tout en main, avec des munitions sans fin. Le marchand vend des grenades et du blindage.'
 };
-const sorte = () => ($('aExtra').checked ? 2 : +$('aButin').checked);
+const sorte = () => +$('aButin').checked;
 const lien = () => `${location.origin}${location.pathname}#${net.code}`;
-// du premier au dernier : le plus de sorties à l'extraction, puis le plus de kills, puis le moins de morts
+// du premier au dernier : le plus de kills, puis le moins de morts
 const classement = () =>
     [
       {
         nom: net.nom || propre($('aNom').value),
         k: net.k,
         d: net.d,
-        s: net.s,
-        niv: coffre.lu ? niveauDe(coffre.x) : 0,
-        dehors: !dansLeJeu(),
+        niv: carnet.lu ? niveauDe(carnet.x) : 0,
         moi: 1
       },
       ...net.gens.values()
-    ].sort((a, b) => (net.butin === 2 && b.s - a.s) || b.k - a.k || a.d - b.d),
+    ].sort((a, b) => b.k - a.k || a.d - b.d),
   nb = (n, t) => `${n} ${t}${n > 1 ? 's' : ''}`;
 function majAmis() {
   const dedans = net.etat === 'salle' || net.etat === 'coupe',
     joue = dansLeJeu(),
-    extra = net.butin === 2,
     n = net.gens.size + 1;
   $('aHors').hidden = dedans;
   $('aSalle').hidden = !dedans;
@@ -752,18 +730,16 @@ function majAmis() {
   $('aLeCode').textContent = net.code;
   $('aQuoi').textContent = QUOI[net.butin] + (net.nuit ? ' Elle se joue de nuit.' : '');
   $('aEntrer').hidden = joue;
-  $('aEntrer').textContent = extra ? 'Préparer mon départ' : 'Entrer dans la partie';
-  $('alv').textContent = extra
-    ? `${1 + [...net.gens.values()].filter(j => !j.dehors).length} au village`
-    : `${n} joueur${n > 1 ? 's' : ''}`;
-  if (joue && (!extra || net.etat === 'coupe')) {
+  $('aEntrer').textContent = 'Entrer dans la partie';
+  $('alv').textContent = `${n} joueur${n > 1 ? 's' : ''}`;
+  if (joue) {
     $('zn').textContent =
       net.etat === 'coupe' ? 'Connexion perdue, on réessaie…' : `Partie ${net.code}${net.ping ? `, ${Math.round(net.ping)} ms` : ''}`;
     $('zn').className = net.etat === 'coupe' ? 'out' : '';
   }
   if (!dedans) return;
   const l = classement(),
-    dit = l.map(j => [j.nom, j.k, j.d, j.s, j.niv, !!j.dehors].join()).join() + joue;
+    dit = l.map(j => [j.nom, j.k, j.d, j.niv].join()).join() + joue;
   if (dit === net.tableau) return;
   net.tableau = dit;
   $('aGens').replaceChildren(
@@ -771,24 +747,17 @@ function majAmis() {
       el(
         'li',
         '',
-        j.nom +
-          (j.moi ? ' (vous)' : '') +
-          (j.niv ? `, niveau ${j.niv}` : '') +
-          (extra
-            ? `, ${nb(j.s || 0, 'sortie')}${j.moi || j.dehors ? '' : ', au village'}`
-            : joue
-              ? `, ${nb(j.k, 'kill')}, ${nb(j.d, 'mort')}`
-              : '')
+        j.nom + (j.moi ? ' (vous)' : '') + (j.niv ? `, niveau ${j.niv}` : '') + (joue ? `, ${nb(j.k, 'kill')}, ${nb(j.d, 'mort')}` : '')
       )
     )
   );
   // à l'écran : le nom et les kills, du premier au dernier
   $('sc').hidden = !joue;
   $('sc').replaceChildren(
-    el('li', 'but', extra ? 'Sorties' : `Premier à ${net.but}`),
+    el('li', 'but', `Premier à ${net.but}`),
     ...l.map(j => {
-      const li = el('li', (j.moi ? 'moi' : '') + (extra && j.dehors ? ' hors' : ''), j.nom);
-      li.append(el('b', '', String(extra ? j.s || 0 : j.k)));
+      const li = el('li', j.moi ? 'moi' : '', j.nom);
+      li.append(el('b', '', String(j.k)));
       return li;
     })
   );
@@ -821,7 +790,7 @@ const propre = t => t.trim().slice(0, 14) || 'Joueur';
   $('aJoindre').onclick = joindre;
   const quoi = () => ($('aModeDit').textContent = QUOI[sorte()]);
   $('aJour').onchange = $('aNuit').onchange = () => choisirHeure($('aNuit').checked);
-  $('aExtra').onchange = $('aButin').onchange = $('aTout').onchange = quoi;
+  $('aButin').onchange = $('aTout').onchange = quoi;
   quoi();
   for (const id of ['aCode', 'aNom'])
     $(id).onkeydown = e => {
@@ -835,7 +804,7 @@ const propre = t => t.trim().slice(0, 14) || 'Joueur';
       direA(`Copiez ce lien : ${lien()}`);
     }
   };
-  $('aEntrer').onclick = () => (net.butin === 2 ? preparer() : go(net.butin ? 'fouille' : 'multi'));
+  $('aEntrer').onclick = () => go(net.butin ? 'fouille' : 'multi');
   $('aQuitter').onclick = () => {
     direA('');
     quitterSalle();

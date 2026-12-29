@@ -35,7 +35,7 @@ const me = {
   ar: 0,
   med: 0,
   heal: 0,
-  jet: 0, // jetons et médailles trouvés au village, encore à ressortir
+  fric: 0, // argent gagné dans cette partie (795-marchand.js)
   mdl: [],
   hv: 0,
   breath: 1,

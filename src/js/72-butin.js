@@ -84,27 +84,6 @@ const LM = {
     .add(cy(0.0415, 0.03), S('#7fb0d0', 0.6, 0), 0, 0.1, 0, PI / 2)
     .add(cy(0.022, 0.03), gm, 0, 0.205, 0, PI / 2)
     .add(rb(0.016, 0.12, 0.028, 0.004), gm, 0.058, 0.16, 0, 0, 0, 0.1)
-    .out(),
-  // jetons : une pile penchée et deux pièces à côté
-  j: (() => {
-    const k = new Mk(),
-      or = S('#e0a73e', 0.4, 0.3),
-      bord = S('#a87428', 0.5, 0.3);
-    for (let i = 0; i < 5; i++)
-      k.add(cy(0.052, 0.016, 0.052, 12), i % 2 ? bord : or, 0.004 * sin(i * 2), 0.01 + i * 0.017, 0.004 * cos(i * 3), PI / 2);
-    return k
-      .add(cy(0.052, 0.016, 0.052, 12), or, 0.1, 0.01, 0.04, PI / 2)
-      .add(cy(0.052, 0.016, 0.052, 12), bord, 0.02, 0.045, -0.085, 0.45)
-      .out();
-  })(),
-  // médaille : disque d'or debout, ruban plié au-dessus
-  y: new Mk()
-    .add(cy(0.09, 0.022, 0.09, 14), S('#a87428', 0.5, 0.3), 0, 0.12, 0)
-    .add(cy(0.074, 0.032, 0.074, 14), S('#e8b44e', 0.4, 0.3), 0, 0.12, 0)
-    .add(rb(0.03, 0.09, 0.04, 0.004), S('#8a5c22', 0.5, 0.2), 0, 0.12, 0)
-    .add(rb(0.09, 0.03, 0.04, 0.004), S('#8a5c22', 0.5, 0.2), 0, 0.125, 0)
-    .add(rb(0.09, 0.11, 0.014, 0.003), S('#a34a38', 0.8, 0), 0, 0.26, 0)
-    .add(rb(0.024, 0.112, 0.017, 0.002), S('#f4ead2', 0.8, 0), 0, 0.26, 0)
     .out()
 };
 // objets du sac d'après leur sorte au sol
@@ -149,8 +128,6 @@ function halo(it) {
 const gX = {},
   enBloc = id => (gX[id] || (gX[id] = fondre(piece(id), bm))).clone();
 function put(it) {
-  // avant d'entrer au village, on pose dans sa réserve
-  if (prep) return garderAuCoffre(it);
   // entre amis, ce qu'on pose passe par le serveur, qui lui donne un numéro et le montre à tous (79-butin-commun.js)
   if (jeu.multi && it.n === undefined) {
     if (semis < 0) return direPose(it);
@@ -167,7 +144,7 @@ function put(it) {
     m.scale.setScalar(2.1);
     m.position.set(0, 0.3, 0);
     m.rotation.z = 0.2;
-  } else m.scale.setScalar(it.k === 'y' ? 1.6 : 1.15);
+  } else m.scale.setScalar(1.15);
   it.sp = new T.Group();
   it.sp.add(m);
   it.sp.rotation.y = rnd(6);
@@ -193,7 +170,6 @@ const addI = (k, x, z, o = {}) => put({k, x, z, y: o.y ?? solEn(x, z), ...o});
 // balles dans cette boîte
 const balles = it => it.q ?? AMMO[it.i];
 function drip(it) {
-  if (prep) return sortirDuCoffre(it);
   lootG.remove(it.g);
   const i = items.indexOf(it);
   if (i >= 0) items.splice(i, 1);
@@ -278,33 +254,6 @@ function coin(b, f) {
   }
   return null;
 }
-// à l'extraction : des jetons un peu partout, davantage dans les étages, et les médailles, chacune dans son lieu une fois sur trois
-function tresors() {
-  const q = V();
-  for (const b of blds)
-    for (let f = 0; f < b.F; f++)
-      for (let k = 0; k < 2; k++)
-        if (random() < (f ? 0.5 : 0.36)) {
-          const s = coin(b, f);
-          if (s) addI('j', s[0], s[1], {q: 4 + floor(rnd(f ? 15 : 9)), ...(f && {y: haut(b, f), roof: b})});
-        }
-  for (let k = 0; k < 10; k++) if (near(rnd(-95, 95), rnd(-95, 95), 12, q)) addI('j', q.x, q.z, {q: 3 + floor(rnd(6))});
-  MEDAILLES.forEach((m, i) => {
-    if (random() > 0.34) return;
-    if (m.s) {
-      const [x, y, z] = m.s[floor(rnd(m.s.length))];
-      return addI('y', x, z, {i, rar: 2, y, roof: {}});
-    }
-    const b = maisonDe(m),
-      f = floor(rnd(b.F)),
-      s = coin(b, f);
-    if (s) addI('y', s[0], s[1], {i, rar: 2, ...(f && {y: haut(b, f), roof: b})});
-  });
-}
-const maisonDe = m =>
-  typeof m.b === 'string'
-    ? blds.find(b => b.nom === m.b)
-    : blds.reduce((a, b) => (hypot(b.x - m.b[0], b.z - m.b[1]) < hypot(a.x - m.b[0], a.z - m.b[1]) ? b : a));
 function scatter() {
   const q = V();
   // immeubles : du butin à chaque étage, les étages rapportent plus
@@ -353,7 +302,6 @@ function scatter() {
       if (random() < 0.5) addI(random() < 0.6 ? 'm' : 'p', q.x + 0.8, q.z);
       if (random() < 0.5) addX(tirer(), q.x - 0.8, q.z + 0.3);
     }
-  if (jeu.sortir) tresors();
 }
 /* zone */
 const wallM = new T.Mesh(
@@ -529,7 +477,7 @@ function gain(t) {
 }
 function grab(q) {
   const it = q && q.k ? q : look_;
-  if (!it || me.dead || me.sw || !(prep ? coffre.l : items).includes(it)) return;
+  if (!it || me.dead || me.sw || !items.includes(it)) return;
   const i = it.i;
   me.heal = 0;
   if (it.k !== 'w') {
@@ -538,7 +486,6 @@ function grab(q) {
   }
   if (demander(it, () => grab(it))) return;
   // déjà la même arme : on garde les munitions, et ses accessoires vont dans le sac
-  if (prep && me.inv.includes(i)) return dire('Vous emportez déjà cette arme');
   if (me.inv.includes(i)) {
     me.rar[i] = max(me.rar[i], it.rar);
     me.am[i].r += it.m;
@@ -550,23 +497,26 @@ function grab(q) {
     hud();
     return;
   }
-  let s = me.inv.indexOf(-1);
-  if (s < 0) {
-    s = max(0, me.inv.indexOf(me.wi));
-    poserArme(s, it.y);
-  }
+  armer(it);
+  if (!it.old) me.am[i].r += floor(W[i].mag / 2);
+  drip(it);
+  look_ = null;
+  A.click(1100, 0.5, 0.06);
+  hud();
+}
+// où ira une arme de plus : la place libre, sinon celle qu'on a en main
+const placeArme = () => (me.inv.includes(-1) ? me.inv.indexOf(-1) : max(0, me.inv.indexOf(me.wi)));
+// prendre cette arme en main ; celle qu'elle remplace tombe à nos pieds
+function armer(it) {
+  const s = placeArme(),
+    i = it.i;
+  if (me.inv[s] >= 0) poserArme(s, it.y);
   me.inv[s] = i;
   me.rar[i] = it.rar;
   me.att[i] = {...it.att};
   monter(i, me.att[i]);
   me.am[i].m = min(it.m, W[i].mag);
-  if (!it.old) me.am[i].r += floor(W[i].mag / 2);
-  drip(it);
-  look_ = null;
-  A.click(1100, 0.5, 0.06);
-  if (prep) prendreEnMain(i);
-  else swap(i);
-  hud();
+  swap(i);
 }
 // pose une de ses deux armes au sol, avec tout ce qui est monté dessus
 function poserArme(s, y) {
@@ -579,7 +529,6 @@ function poserArme(s, y) {
     old: 1
   });
   me.am[o].m = 0;
-  if (prep) rendreBalles(o);
   me.att[o] = {};
   monter(o, {});
   me.inv[s] = -1;
@@ -592,6 +541,7 @@ function heal() {
 // ramasser ou ouvrir : la porte qu'on regarde, sinon l'objet à ramasser
 function interagir() {
   if (me.dead) return;
+  if (etal_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1)) return ouvrirEtal();
   porte_ && !(look_ && hypot(look_.x - me.p.x, look_.z - me.p.z) < 1.1) ? actionner(porte_) : grab();
 }
 function porteTip() {
@@ -599,11 +549,11 @@ function porteTip() {
   return isT ? (porte_.but ? 'Fermer la porte' : 'Ouvrir la porte') : `${K('agit')} pour ${porte_.but ? 'fermer' : 'ouvrir'} la porte`;
 }
 function lootTip() {
-  const s = jeu.sortir && sortieTip();
-  if (s) return s;
   if (me.heal > 0) return `Soin en cours, ${me.heal.toFixed(1)} s`;
   const p = porteTip();
   if (p) return p;
+  const m = etalTip();
+  if (m && (!look_ || etal_)) return m;
   if (look_)
     return `${isT ? 'Prendre' : K('agit') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
   if (tm - lootT < 14) return isT ? 'Le sac s’ouvre avec le bouton Sac' : K('sac') + ' pour ouvrir le sac';
@@ -614,7 +564,7 @@ function lootTip() {
 }
 function hudLoot() {
   const l = jeu.butin;
-  $('inv').hidden = $('arb').hidden = !l;
+  $('inv').hidden = !l;
   for (const b of document.querySelectorAll('.lo')) b.hidden = !l && !(jeu.multi && b.dataset.k === 'agit');
   if (!l) return;
   const v = $('inv');
@@ -808,22 +758,12 @@ function survivants(dt) {
   if (!me.dead && n === 1 && (winT += dt) > 1.6) endLoot(true);
 }
 // ce qui se ramasse en marchant dessus : ça me sert, et j'ai la place
-const utile = it => 'ajy'.includes(it.k) || (PARK[it.k] ? !!place_(PARK[it.k]) : it.k === 'p' && me.ar < 100);
+const utile = it => it.k === 'a' || (PARK[it.k] ? !!place_(PARK[it.k]) : it.k === 'p' && me.ar < 100);
 function ramasser(it) {
   let t = '';
-  if (prep && it.k === 'a') return puiser(it, 2);
   if (it.k === 'a') {
     me.am[it.i].r += balles(it);
     t = `+${balles(it)} munitions, ${W[it.i].name}`;
-  } else if (it.k === 'j') {
-    me.jet += it.q;
-    t = `+${nb(it.q, 'jeton')}`;
-    A.piece();
-  } else if (it.k === 'y') {
-    me.mdl.push(it.i);
-    t = `Médaille : ${MEDAILLES[it.i].n}`;
-    annonce('Une médaille ! Ressortez vivant');
-    A.piece(1);
   } else if (PARK[it.k] && ranger(PARK[it.k])) {
     t = `${inf(PARK[it.k]).n}, dans le sac`;
     premiere(PARK[it.k]);
@@ -840,7 +780,7 @@ function ramasser(it) {
 // entre amis, le serveur tient aussi l'armure et les soins
 function blinder() {
   me.ar = min(100, me.ar + 50);
-  if (jeu.multi && !prep) envoyer(['s', 1]);
+  if (jeu.multi) envoyer(['s', 1]);
 }
 function upLoot(dt) {
   if (zone.on) upZone(dt);
@@ -859,7 +799,7 @@ function upLoot(dt) {
       hypot(ps.x - cam.position.x, ps.z - cam.position.z) < (it.k === 'x' ? 26 : cur !== MA ? 38 : 60) &&
       (cur === MA || abs(ps.y - cam.position.y) < 7);
     if (it.g.visible) ombreDe(it, hypot(ps.x - cam.position.x, ps.z - cam.position.z) < 13);
-    if (it.g.visible && it.rar !== undefined && (it.k === 'w' || it.k === 'x' || it.k === 'y')) {
+    if (it.g.visible && it.rar !== undefined && (it.k === 'w' || it.k === 'x')) {
       it.sp.rotation.y += dt * 0.9;
       halo(it);
     }
@@ -888,6 +828,5 @@ function upLoot(dt) {
       }
     }
   }
-  styler($('arb').firstChild, 'width', Math.ceil(me.ar) + '%');
   if (zone.on) survivants(dt);
 }

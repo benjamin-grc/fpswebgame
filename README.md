@@ -1,10 +1,10 @@
 # Tetrazz
 
-FPS 3D jouable dans le navigateur, avec three.js. (Ancien nom : « Ligne de rupture ». Il reste dans l'adresse du site et dans `wrangler.jsonc` : le changer créerait un autre site, avec des réserves vides.) Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
+FPS 3D jouable dans le navigateur, avec three.js. (Ancien nom : « Ligne de rupture ». Il reste dans l'adresse du site et dans `wrangler.jsonc` : le changer créerait un autre site, où tout le monde repartirait du premier niveau.) Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
 
 ## Modes
-- **Dernier debout** (principal) : au village, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des maisons étage par étage, zone qui se referme, 14 bots en chacun pour soi.
-- **Extraction**, seul ou entre amis : on prépare son sac, on entre dans un village toujours ouvert, on fouille, et on garde ce qu'on ressort vivant par une sortie. Celui qui tombe perd tout ce qu'il portait. Entre deux expéditions : un marchand, des missions, des médailles à réunir et trente niveaux.
+- **Dernier debout** (principal) : au village, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des maisons étage par étage, zone qui se referme, 14 bots en chacun pour soi. Chaque kill rapporte de l'argent, à dépenser chez les marchands.
+- **Entre amis** : six joueurs au plus, avec un lien. Le premier à quinze kills gagne. On fouille et on achète pour s'armer, ou l'on a toutes les armes en main.
 - **Stand de tir** : munitions illimitées, tous les accessoires à l'essai (touche Tab), cibles de 10 à 160 m.
 
 Partout au village, on joue **de jour ou de nuit**, sous la pleine lune : le choix est en haut du menu, et dans la feuille « Entre amis », où il vaut pour toute la partie que l'on crée.
@@ -25,14 +25,14 @@ Le site est servi par Cloudflare Workers : `wrangler.jsonc` dit quoi assembler, 
 Cloudflare peut surveiller la branche `main` sur GitHub : tout ce qui y arrive est alors mis en ligne tout seul. Sinon, `npx wrangler deploy` le fait à la main.
 On travaille donc sur une autre branche, et on ne fusionne dans `main` que ce qu'on veut montrer. `dist/contenu.html` n'est pas mis en ligne.
 Le domaine est branché au site `ligne-de-rupture` par une seule commande, à ne lancer qu'une fois : `npx wrangler deploy --domain tetrazz.com --domain www.tetrazz.com`. Les mises en ligne suivantes n'y touchent plus. `www` renvoie vers l'adresse courte.
-La réserve et les réglages d'un joueur tiennent à l'adresse qu'il ouvre : l'ancienne adresse marche toujours, mais on n'y retrouve pas les mêmes, sauf en recopiant le code de sa réserve.
+Le niveau et les réglages d'un joueur tiennent à l'adresse qu'il ouvre : l'ancienne adresse marche toujours, mais on n'y retrouve pas les mêmes, sauf en se connectant à son compte.
 L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `node outils/partage.mjs` la refait. Si l'adresse du site change, la corriger dans `build.mjs` (`SITE`).
 Les pages « À propos », « Mentions légales », « Vie privée » et la page d'erreur sont dans `src/site/` ; `build.mjs` leur met le même bandeau et le même pied. L'adresse de contact qu'elles affichent est `CONTACT`, dans `build.mjs` : elle doit vraiment recevoir le courrier. Si le jeu garde ou envoie une nouvelle donnée, le dire dans `vie-privee.html` ; s'il prend un élément à quelqu'un d'autre, le dire dans `mentions-legales.html` et `assets/CREDITS.md`. Le jour où le site rapporte de l'argent (vente, publicité), l'éditeur doit y afficher son nom, son adresse et son numéro d'entreprise.
 
 © 2026 Tetrazz. Tous droits réservés, sauf les éléments d'autres auteurs listés dans `assets/CREDITS.md`.
 
 ## Comptes
-Facultatifs : on joue sans, et le compte relie une adresse mail à une réserve et à un nom. Supabase envoie un code et le vérifie ; le reste (nom, réserve, connexions) est dans `serveur/compte.js`, chez Cloudflare. Tant que `SUPABASE_URL` et `SUPABASE_KEY` sont vides dans `wrangler.jsonc`, le jeu ne propose pas de compte.
+Facultatifs : on joue sans, et le compte relie une adresse mail à un niveau et à un nom. Supabase envoie un code et le vérifie ; le reste (nom, niveau, connexions) est dans `serveur/compte.js`, chez Cloudflare. Tant que `SUPABASE_URL` et `SUPABASE_KEY` sont vides dans `wrangler.jsonc`, le jeu ne propose pas de compte.
 Réglages du projet Supabase, une fois pour toutes :
 1. Authentication, Emails : coller `outils/mail-code.html` dans les modèles « Magic link or OTP » **et** « Confirm sign up », avec le sujet « Votre code Tetrazz ». Un modèle qui garde un lien n'enverrait pas de code.
 2. Authentication, SMTP : Brevo, avec un expéditeur en `@tetrazz.com`.
@@ -49,21 +49,20 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 - `src/js/78-reseau.js` : connexion, menu, corps des autres joueurs. Chacun envoie sa position vingt fois par seconde ; on montre les autres avec un dixième de seconde de retard, un peu plus si la liaison est irrégulière, pour qu'ils glissent au lieu de sauter.
 - Les tirs : chacun décide de ce qu'il touche, sur son écran, et l'annonce ; le serveur seul retire de la vie, compte les kills et les morts, et protège un instant celui qui revient. La balle d'un ami vole aussi chez les autres, mais elle n'y blesse et n'y casse rien. Ce que l'un casse est cassé pour tous.
 - Les grenades (deux explosives, un fumigène et un flash par vie) : elles volent chez tout le monde, mais c'est chez celui qui l'a lancée qu'une grenade éclate ; il annonce l'endroit exact, qui elle a touché et ce qu'elle a cassé. Le nuage de fumée a la même forme pour tous, et chacun calcule son propre éblouissement.
-- Trois sortes de parties, au choix de celui qui la crée : extraction (mode `extraction`), avec butin (mode `fouille`) ou toutes les armes en main (mode `multi`).
+- Deux sortes de parties, au choix de celui qui la crée : avec butin (mode `fouille`) ou toutes les armes en main (mode `multi`).
 - `src/js/79-butin-commun.js`, le butin partagé : le serveur tire un nombre au hasard, et chaque jeu sème le même village à partir de lui ; on n'échange ensuite que ce qui change. Pour ramasser, on demande au serveur, qui sert le premier. On part avec un pistolet et une trousse (`kitDeBase`), et celui qui tombe ou s'en va laisse sur place tout ce qu'il portait (`viderPoches`). Le serveur tient aussi l'armure et les soins ; la vie ne revient pas toute seule.
-- `src/js/795-extraction.js`, l'extraction : la réserve, l'écran de préparation (l'inventaire, ouvert hors du village : variable `prep`) et les cinq sorties (`SORTIES`). Deux sont ouvertes à la fois, et changent toutes les quatre minutes ; il faut y tenir dix secondes, et la cloche prévient tout le monde. Le butin ramassé revient au bout de quatre minutes si personne n'est à côté, et le village est remis à neuf quand il est vide (`OUVERTES`, `REPOUSSE`, en tête de `serveur/index.js`).
-- La réserve d'un joueur est gardée par le serveur (classe `Reserve`, une par joueur, adresse `/reserve/CODE`). Pas de compte : un code de seize lettres, tiré au hasard et retenu par le navigateur, en est la clé ; on peut le recopier sur un autre ordinateur. Ce qu'on emporte en sort au moment d'entrer, ce qu'on rapporte y retourne. Chaque demande porte un numéro : répétée, elle ne compte qu'une fois. Un dépôt qui n'a pas pu se faire attend dans le navigateur. Un second site (`ligne-de-rupture-essai`) a ses propres réserves.
-- La carrière est gardée avec la réserve : jetons, expérience, médailles, avancée des missions. `src/js/715-valeurs.js` contient tous les nombres (niveaux, prix, niveau où le marchand vend chaque objet, lieux des médailles, missions) ; `src/js/797-carriere.js` fait le bilan d'une expédition et dessine les pages. Chez le marchand, un clic choisit et le bouton paie ; à la manette, Croix paie directement. Les jetons et les médailles se trouvent au village (`tresors`, dans `72-butin.js`) et ne comptent qu'une fois ressortis. Les autres modes rapportent aussi un peu d'expérience.
-- Comme les tirs, le contenu du sac et les gains sont annoncés par le jeu de chacun : le serveur ne vérifie pas qu'un objet rapporté vient bien du village. C'est assez entre amis, pas pour des inconnus.
-- Hors extraction, le premier à quinze kills gagne (`VICTOIRE`, en tête de `serveur/index.js`) ; dix secondes plus tard, le serveur remet tout à zéro et relance une partie.
+- `src/js/795-marchand.js`, le marchand, entre amis comme en « Dernier debout » : cinq étals au village (`MC.etals`, posés dans `465-village.js`), les mêmes pour tous. Un kill rapporte `GAIN` ; l'argent reste après une mort et repart de zéro à chaque partie. Tous les prix sont dans `715-valeurs.js`. On achète sans pause, dans l'écran du sac (`chez` : l'étal où l'on est) : un clic choisit et le bouton paie ; à la manette, Croix paie directement. Avec toutes les armes en main, il ne vend que des grenades et du blindage.
+- Le niveau d'un joueur est gardé par le serveur (classe `Reserve`, du nom de l'ancien mode Extraction ; une par joueur, adresse `/reserve/CODE`). Pas de compte obligatoire : un code de seize lettres, tiré au hasard et retenu par le navigateur, en est la clé. Chaque gain porte un numéro : répété, il ne compte qu'une fois. Un gain qui n'a pas pu partir attend dans le navigateur. Ce que les joueurs avaient rangé en Extraction est resté dans ces objets, sans servir.
+- Comme les tirs, l'argent, les achats et l'expérience sont annoncés par le jeu de chacun : le serveur ne les vérifie pas. C'est assez entre amis, pas pour des inconnus.
+- Le premier à quinze kills gagne (`VICTOIRE`, en tête de `serveur/index.js`) ; dix secondes plus tard, le serveur remet tout à zéro et relance une partie.
 - La liste des messages est en tête de la classe `Salle`. Deux versions différentes du jeu ne se mélangent pas dans une salle : changer le numéro de version dans `package.json` à chaque mise en ligne.
-- Fait : se voir, portes et objets cassés, tirs, scores, grenades, butin, extraction. À venir : les bots au village.
+- Fait : se voir, portes et objets cassés, tirs, scores, grenades, butin, marchand. À venir : les bots au village.
 
 ## Organisation
 | Fichier | Contenu |
 |---|---|
 | `src/page.html`, `src/style.css` | **interface**, une seule famille : encre et papier, formes découpées aux ciseaux, ocre pour ce qui est choisi ou ce qui nous concerne, brique pour l'action principale et le danger. En jeu, de petites bandes sombres (`--h1`, `--h2`) qui laissent voir l'image. Dans les menus, une affiche à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) aux grandes découpes (`--f1` à `--f4`). Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
-| `serveur/compte.js`, `src/js/799-compte.js` | **comptes** : code par mail, nom réservé, réserve reliée, suppression |
+| `serveur/compte.js`, `src/js/799-compte.js` | **comptes** : code par mail, nom réservé, niveau relié, suppression |
 | `src/site/` | **pages du site** à côté du jeu, sans le charger : À propos, Mentions légales, Vie privée, page d'erreur |
 | `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent, chacune en deux versions, jour et nuit (`outils/affiche_nuit.py` peint la nuit d'après le jour). Le site les sert à part (`dist/img/`), la page partagée les contient |
 | `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |
@@ -100,8 +99,9 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/87-manette.js` | DualSense : sticks, aide à la visée, vibrations, menu |
 | `src/js/62-reactions.js` | impacts sur les ennemis, chutes, ralenti après un kill ; entre amis, où le temps ne ralentit pas, `abattu` : le corps tombe au ralenti, l'image se resserre, un carton annonce qui et comment ; cibles d'acier |
 | `src/js/72-butin.js` | mode loot : objets, zone (tableau `PH`), largage |
-| `src/js/79-butin-commun.js`, `795-extraction.js` | butin partagé entre amis ; extraction et réserve (voir plus haut) |
-| `src/js/715-valeurs.js`, `797-carriere.js` | **carrière** : niveaux, prix, médailles, missions ; marchand et bilan |
+| `src/js/79-butin-commun.js` | butin partagé entre amis (voir plus haut) |
+| `src/js/715-valeurs.js`, `795-marchand.js` | **marchand** : argent gagné, prix ; étals, personnages, écran d'achat |
+| `src/js/797-niveau.js` | **niveau** d'un joueur, gardé par le serveur |
 | `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
 | `src/js/06-touches.js` | **touches** : actions et touches d'origine (tables `CLAVIER` et `MANETTE`), menu pour les changer, noms affichés (`K('agit')` donne la touche à montrer) |
 | `src/js/85-commandes.js` | clavier, souris, écran tactile, plein écran ; ce que fait chaque action (tables `APPUI` et `RELACHE`) |
@@ -120,7 +120,7 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Un lot d'objets** (`InstancedMesh`) passe par `paquets` ou `Lot` : three.js ne sait pas l'écarter quand il est hors champ.
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte. Pour que ça se joue bien : deux sorties par pièce, un passage ouvert plutôt qu'une porte là où l'on court, le pied de l'escalier visible depuis l'entrée.
-- **Un objet déjà rangé doit rester lisible** : la réserve garde les noms courts des armes et les clés de `PIECES`, de `MEDAILLES` et de `MISSIONS`. En renommer ou en retirer une fait disparaître l'objet des réserves.
+- **Une nouvelle arme ou un nouvel accessoire se vend** : lui donner un prix dans `715-valeurs.js` (`PRIX`, dans l'ordre de `W`, ou `TARIF`).
 - **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle fait avec `Forge`, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque. Les pièces que les gestes font bouger portent toujours le même nom : `g.mag` (chargeur), `g.bolt` (culasse), `g.lvr` (levier d'armement), `g.lev`, `g.cyl`, `g.cap`.
 - **Une action de plus** : une ligne dans `CLAVIER` (et dans `MANETTE` si elle a un bouton), son effet dans `APPUI`. Le code demande `key.avance` ou `press('agit')`, jamais une touche ; un texte à l'écran passe par `K('agit')`.
 - **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`), et le nombre de sortes accepté par `serveur/index.js`.

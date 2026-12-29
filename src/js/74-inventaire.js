@@ -111,7 +111,6 @@ function prendre(it) {
 const court = i => W[i].name.split(' ').pop();
 /* écran */
 let sacO = false,
-  prep = false, // avant d'entrer au village : ce qui est à terre, c'est ma réserve (795-extraction.js)
   tire = null,
   solS = '',
   solT = 0;
@@ -153,7 +152,8 @@ function objet(id, src) {
   return b;
 }
 function dessiner() {
-  if (prep) majPrep();
+  bourse();
+  $('sacoche').classList.toggle('chez', !!chez);
   srcs.clear();
   const f = document.activeElement,
     cle = f && f.dataset && f.dataset.c,
@@ -163,21 +163,11 @@ function dessiner() {
   A_.textContent = '';
   for (let k = 0; k < (jeu.butin ? 2 : 1); k++) {
     const i = jeu.butin ? me.inv[k] : w_().melee ? -1 : me.wi,
-      c = el('div', 'arme' + (i < 0 ? ' vide' : ` r${jeu.butin ? me.rar[i] || 0 : 0}${i === me.wi && !prep ? ' on' : ''}`));
+      c = el('div', 'arme' + (i < 0 ? ' vide' : ` r${jeu.butin ? me.rar[i] || 0 : 0}${i === me.wi ? ' on' : ''}`));
     c.dataset.k = k;
     A_.append(c);
     if (i < 0) {
-      c.append(
-        el(
-          'p',
-          '',
-          prep && !k && me.inv[1] < 0
-            ? 'Sans arme, on vous donne un pistolet et deux chargeurs'
-            : jeu.butin
-              ? `Emplacement ${k + 1} vide`
-              : 'Pas d’arme en main'
-        )
-      );
+      c.append(el('p', '', jeu.butin ? `Emplacement ${k + 1} vide` : 'Pas d’arme en main'));
       continue;
     }
     const w = W[i],
@@ -219,7 +209,6 @@ function dessiner() {
       em.append(e);
     }
   }
-  if (prep) A_.append(lignePlaques());
   // sac
   const g = $('sGrille');
   g.textContent = '';
@@ -237,25 +226,17 @@ function dessiner() {
     g.append(b);
   }
   sol();
-  // sur les autres pages que la réserve, les accessoires s'effacent
-  $('sacoche').classList.toggle('page', prep && onglet !== 'reserve');
-  $('sRanger').hidden = !prep || !surMoi(1).length;
   if (cle) {
     const n = [...document.querySelectorAll('#sacoche [data-c]')].find(e => e.dataset.c === cle);
     if (n) n.focus({focusVisible: vu});
   }
 }
-// la page ouverte à droite, avant d'entrer (797-carriere.js)
-let onglet = 'reserve';
-const pres = () => (prep ? rayons() : aTerre());
 const aTerre = () =>
   items
     .filter(it => hypot(it.x - me.p.x, it.z - me.p.z) < 3.2 && abs(it.y - me.p.y) < 1.6)
     .sort((a, b) => hypot(a.x - me.p.x, a.z - me.p.z) - hypot(b.x - me.p.x, b.z - me.p.z))
     .slice(0, 24);
 const NOMS = {
-  j: it => nb(it.q, 'jeton'),
-  y: it => `Médaille : ${MEDAILLES[it.i].n}`,
   a: it => `${balles(it)} balles\n${court(it.i)}`,
   p: () => 'Plaque de blindage'
 };
@@ -274,18 +255,16 @@ function boite_(it) {
 }
 function sol() {
   const s = $('sSol'),
-    l = jeu.butin ? pres() : Object.keys(PIECES);
-  solS = prep ? 'c' : jeu.butin ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
+    l = jeu.butin ? aTerre() : Object.keys(PIECES);
+  solS = jeu.butin ? l.map(it => items.indexOf(it) + it.k).join() : 'r';
   for (const [b, q] of srcs) if (q.t === 'sol') srcs.delete(b);
   s.textContent = '';
-  $('sOng').replaceChildren(...(prep ? [onglets()] : []));
-  $('sTitre').textContent = prep ? titre_() : jeu.butin ? 'À terre' : 'Réserve';
+  $('sTitre').textContent = chez ? 'Marchand' : jeu.butin ? 'À terre' : 'Réserve';
   $('sTraiter').hidden = true;
-  if (prep && onglet !== 'reserve') return PAGES[onglet](s);
+  if (chez) return etalage(s);
   const g = el('div', 'li');
   s.append(g);
-  if (!l.length)
-    g.append(el('p', '', prep ? coffre.dit || 'Elle est vide : ressortez vivant du village pour la remplir.' : 'Rien à portée de main.'));
+  if (!l.length) g.append(el('p', '', 'Rien à portée de main.'));
   l.forEach((it, n) => {
     let b;
     if (!jeu.butin) b = objet(it, {t: 'sol'});
@@ -300,7 +279,6 @@ function sol() {
       if (p && p.w > 1) b.classList.add('lg');
     }
     b.dataset.c = 't' + n;
-    if (prep && it.nb > 1) b.append(el('i', 'nb', '×' + it.nb));
     g.append(b);
   });
 }
@@ -310,20 +288,17 @@ function fiche(b) {
   f.textContent = '';
   const tu = b && !q && b.closest('.arme');
   if (tu) return f.append(...jauges(jeu.butin ? me.inv[+tu.dataset.k] : me.wi));
-  if (q && (q.t === 'achat' || q.t === 'vente')) return choisirEtal(b);
+  if (q && q.t === 'achat') return choisir_(b);
   if (!q) {
-    f.textContent =
-      prep && onglet !== 'reserve'
-        ? DITS[onglet] || ''
-        : prep
-          ? 'Cliquez sur ce que vous voulez emporter, ou glissez-le. Si vous tombez au village, tout ce que vous portez est perdu.'
-          : !jeu.butin
-            ? 'Choisissez un accessoire : il se monte sur votre arme.'
-            : isT
-              ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
-              : pad.on
-                ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
-                : 'Glissez un objet où vous voulez. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
+    f.textContent = chez
+      ? `Chaque kill rapporte ${francs(GAIN.kill)}, et ${francs(GAIN.tete)} de plus pour une balle dans la tête.${pad.on ? ' Croix : acheter. Rond : refermer.' : ''}`
+      : !jeu.butin
+        ? 'Choisissez un accessoire : il se monte sur votre arme.'
+        : isT
+          ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
+          : pad.on
+            ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
+            : 'Glissez un objet où vous voulez. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';
     return;
   }
   if (q.it && q.it.k === 'w') {
@@ -389,7 +364,7 @@ function monterait(q, v) {
 }
 // déplace un objet vers un emplacement d'arme, une case du sac ou le sol
 function deplacer(q, v) {
-  if (q.t === 'achat' || q.t === 'vente') return commercer(q);
+  if (q.t === 'achat') return acheter(q);
   const id = q.id,
     arme = v.t === 'em' || v.t === 'arme';
   let ok = false;
@@ -447,7 +422,7 @@ function deplacer(q, v) {
 function agir(b, souris) {
   const q = srcs.get(b);
   if (!q) return;
-  if (q.t === 'achat' || q.t === 'vente') return souris ? choisirEtal(b) : commercer(q);
+  if (q.t === 'achat') return souris ? choisir_(b) : acheter(q);
   if (q.it && q.it.k === 'w') {
     deplacer(q, {t: 'arme', k: max(0, me.inv.indexOf(me.wi))});
     return;
@@ -455,11 +430,6 @@ function agir(b, souris) {
   if (q.it && (!q.id || jeu.multi)) {
     prendre(q.it);
     dessiner();
-    return;
-  }
-  // avant d'entrer, un clic remet dans la réserve
-  if (prep && q.t === 'sac' && !PIECES[q.id]) {
-    deplacer(q, {t: 'sol'});
     return;
   }
   if (q.id === 'soin' && q.t === 'sac') {
@@ -503,7 +473,7 @@ function agir(b, souris) {
 }
 function jeter(b) {
   const q = srcs.get(b);
-  if (q && !['sol', 'achat', 'vente'].includes(q.t) && q.id) deplacer(q, {t: 'sol'});
+  if (q && !['sol', 'achat'].includes(q.t) && q.id) deplacer(q, {t: 'sol'});
 }
 function dire(t) {
   $('fiche').textContent = t;
@@ -520,10 +490,7 @@ function quitter(k) {
   dessiner();
 }
 function ouvrir() {
-  if (!prep && (state !== 'play' || me.dead || sacO)) return;
-  $('sPrep').hidden = $('sProfil').hidden = $('sDit').hidden = !prep;
-  $('sacoche').classList.toggle('prep', prep);
-  $('sFermer').textContent = prep ? 'Retour' : 'Refermer';
+  if (state !== 'play' || me.dead || sacO) return;
   sacO = true;
   toutLacher();
   inp.jx = inp.jy = 0;
@@ -544,28 +511,23 @@ function fermer(sec) {
   sacO = false;
   tire && lacher();
   $('sacoche').hidden = true;
-  if (prep) {
-    prep = false;
-    $('menu').hidden = false;
-    A.click(800, 0.3, 0.06);
-    return;
-  }
+  chez = null;
   $('touch').hidden = !isT;
   if (!sec && state === 'play' && !pad.on) lock();
   A.click(800, 0.3, 0.06);
 }
 // à chaque image : objets à portée, fermeture si l'on tombe
 function sacTick(dt) {
-  if (!sacO || prep) return;
+  if (!sacO) return;
   if (state !== 'play' || me.dead) {
     fermer(1);
     return;
   }
-  if ((solT -= dt) < 0 && !tire && jeu.butin) {
+  if ((solT -= dt) < 0 && !tire && jeu.butin && !chez) {
     solT = 0.35;
     if (
       solS !==
-      pres()
+      aTerre()
         .map(it => items.indexOf(it) + it.k)
         .join()
     )
@@ -655,26 +617,9 @@ function vise(x, y) {
   });
   addEventListener('pointercancel', () => tire && lacher());
   s.addEventListener('click', e => {
-    if (e.target.closest('[data-plaque]')) {
-      rangerPlaque();
-      return;
-    }
-    const o = e.target.closest('[data-page]');
-    if (o) {
-      onglet = o.dataset.page;
-      fiche();
-      dessiner();
-      $('sSol').scrollTop = 0;
-      return;
-    }
     if (e.target.closest('#sTraiter')) {
       const q = srcs.get(etale());
-      if (q) commercer(q);
-      return;
-    }
-    const mi = e.target.closest('[data-mission]');
-    if (mi) {
-      toucherMission(mi.dataset.mission);
+      if (q) acheter(q);
       return;
     }
     const p = e.target.closest('[data-poser]');
@@ -697,7 +642,7 @@ function vise(x, y) {
       const b = e.target.closest('.obj,.tuile'),
         q = b && srcs.get(b);
       // survoler l'étal ne change pas ce qu'on a choisi
-      if (b && !(n === 'pointerover' && q && /achat|vente/.test(q.t))) fiche(b);
+      if (b && !(n === 'pointerover' && q && q.t === 'achat')) fiche(b);
     });
 }
 /* à la manette (aller et cran : 87-manette.js) */
@@ -710,7 +655,7 @@ function sacPad(dt, hit, now, x, y) {
   if (!l.length) return;
   let a = document.activeElement;
   if (!l.includes(a)) {
-    a = l[0];
+    a = (chez && l.find(e => e.closest('#sSol'))) || l[0];
     a.focus({focusVisible: true});
   }
   const dx = now[PB.rt] || x > 0.6 ? 1 : now[PB.lf] || x < -0.6 ? -1 : 0,

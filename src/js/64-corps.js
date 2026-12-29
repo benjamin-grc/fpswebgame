@@ -165,9 +165,10 @@ const chairM = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0
 const PROP = {Head: 0.79, WristL: 0.82, WristR: 0.82, FootL: 0.88, FootR: 0.88};
 // tout ce que porte un soldat est cousu à sa peau : un seul objet à dessiner, partagé par ceux qui ont la même tenue
 const TENUES = [];
-function tenue(i, o, rigides) {
+function tenue(i, o, rigides, vendeur) {
   i %= VTC.length;
-  if (TENUES[i]) return TENUES[i];
+  const c = vendeur ? i + VTC.length : i;
+  if (TENUES[c]) return TENUES[c];
   const l = [o.geometry, corps(i, o.skeleton)],
     noms = {position: 3, normal: 3, color: 3, skinIndex: 4, skinWeight: 4},
     n3 = new T.Matrix3();
@@ -209,7 +210,7 @@ function tenue(i, o, rigides) {
     }
     g.setAttribute(nom, new T.BufferAttribute(v, t));
   }
-  return (TENUES[i] = g);
+  return (TENUES[c] = g);
 }
 Bot.prototype.habille = function () {
   for (const k in PROP) this.bn[k].scale.multiplyScalar(PROP[k]);
@@ -217,11 +218,13 @@ Bot.prototype.habille = function () {
   this.mdl.traverse(q => {
     if (q.isSkinnedMesh) o = o || q;
   });
-  o.geometry = tenue(this.vi, o, [this.vest, this.yeux]);
+  // le marchand (795-marchand.js) a un tablier et un chapeau de paille
+  if (this.vendeur) this.vest.geometry = this.vendeur.tablier;
+  o.geometry = tenue(this.vi, o, [this.vest, this.yeux], !!this.vendeur);
   o.material = chairM;
   for (const q of [this.vest, this.yeux]) q.parent.remove(q);
   this.vest = this.yeux = null;
-  this.hel.geometry = chac(this.vi * 5 + 3);
+  this.hel.geometry = this.vendeur ? this.vendeur.chapeau : chac(this.vi * 5 + 3);
 };
 const dress0 = Bot.prototype.dress;
 Bot.prototype.dress = function (i) {

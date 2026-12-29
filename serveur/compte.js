@@ -1,5 +1,5 @@
 // Les comptes, facultatifs. Supabase envoie un code par mail et dit s'il est bon ; tout le reste est ici : à chaque adresse son objet
-// « Compte », qui sait quel nom et quelle réserve sont à elle, et quels navigateurs sont connectés. Le jeu ne voit jamais les clés d'une connexion :
+// « Compte », qui sait quel nom et quel niveau (sa « réserve ») sont à elle, et quels navigateurs sont connectés. Le jeu ne voit jamais les clés d'une connexion :
 // elles sont dans un cookie que seul le serveur lit.
 import {DurableObject} from 'cloudflare:workers';
 
@@ -131,7 +131,7 @@ export class Compte extends DurableObject {
     c.l = c.l.filter(a => a !== l);
     await this.ecrire(c);
   }
-  // tout oublier : le nom redevient libre, la réserve est vidée
+  // tout oublier : le nom redevient libre, le niveau est effacé
   async effacer() {
     const c = await this.lire();
     if (!c) return;

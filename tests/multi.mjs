@@ -7,27 +7,11 @@ import assert from 'node:assert/strict';
 const PORT = 8797,
   SITE = `http://localhost:${PORT}/`,
   dors = t => new Promise(r => setTimeout(r, t));
-const srv = spawn(
-  'npx',
-  [
-    'wrangler',
-    'dev',
-    '--port',
-    PORT,
-    '--inspector-port',
-    '0',
-    '--show-interactive-dev-session=false',
-    '--var',
-    'OUVERTES:25000',
-    '--var',
-    'REPOUSSE:4000'
-  ],
-  {
-    cwd: fileURLToPath(new URL('..', import.meta.url)),
-    detached: true,
-    env: {...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1'}
-  }
-);
+const srv = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--inspector-port', '0', '--show-interactive-dev-session=false'], {
+  cwd: fileURLToPath(new URL('..', import.meta.url)),
+  detached: true,
+  env: {...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1'}
+});
 let journal = '';
 for (const s of [srv.stdout, srv.stderr]) s.on('data', d => (journal += d));
 const arreter = () => {
@@ -122,9 +106,6 @@ const r = await p0.evaluate(async () => {
         w.onopen = () => setTimeout(() => r(w), 120);
       }),
     o = {};
-  // une salle d'extraction ouverte dès maintenant : on relira à la fin ce qui y a tourné
-  const ext = await Promise.all([va('CCCCC', {mode: 'creer', butin: '2'}), va('CCCCC', {mode: 'rejoindre'})]),
-    bat = setInterval(() => ext[1].send('["i",1]'), 700);
   o.inconnue = (await va('QQQQQ', {mode: 'rejoindre'})).lu[0];
   const a = await va('BCDFG', {mode: 'creer', nom: ' <b>Benjamin</b>\u202e trop long', cle: 'k1'});
   o.a = a.lu[0];
@@ -217,83 +198,19 @@ const r = await p0.evaluate(async () => {
   // une salle vide se rouvre un moment, avec un village rangé
   const nouveau = await va('BCDFG', {mode: 'rejoindre'});
   o.revenu = nouveau.lu[0];
-  // l'extraction : dehors, on ne risque rien ; la cloche ; les sorties comptées ; le butin qui revient ; un village neuf quand il est vide
+  // l'expérience d'un joueur : lue, augmentée, effacée ; une demande répétée ne compte qu'une fois
   {
-    const [x, y] = ext,
-      dit = (w, ...l) => l.forEach(m => w.send(JSON.stringify(m))),
-      lu = (w, q) => w.lu.filter(m => q.includes(m[0])),
-      p = x.lu[0][6];
-    o.ext = [p[3], x.lu[0][5][6], new Set(p[5].slice(0, 2)).size, p[5][2] > 0 && p[5][2] <= 25000];
-    dit(y, ['r']);
-    await dors(1600);
-    dit(y, ['h', 0, 50, 0, 0, 5]);
-    dit(x, ['r'], ['e', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], ['q', 5]);
-    await dors(1600);
-    dit(y, ['h', 0, 50, 0, 0, 5]);
-    const ouvertes = lu(x, 'x').at(-1)?.slice(1, 3) || p[5].slice(0, 2),
-      fermee = [0, 1, 2, 3, 4].find(i => !ouvertes.includes(i));
-    dit(x, ['l', fermee], ['l', ouvertes[0]], ['l', ouvertes[0]]);
-    await dors(150);
-    o.cloche = [lu(y, 'l').length, lu(y, 'l')[0]?.[2] === ouvertes[0], lu(x, 'v').length];
-    dit(x, ['d', 1]);
-    await dors(9500);
-    o.revenu5 = lu(y, 'w');
-    dit(y, ['d', 0]);
-    await dors(200);
-    o.dehors = [lu(y, 'd'), lu(x, 'u').length, lu(y, 'u').length];
-    const tournees = lu(y, 'x');
-    o.tournent = [
-      tournees.length > 0,
-      tournees.every((m, i) => i === 0 || !m.slice(1, 3).some(k => tournees[i - 1].slice(1, 3).includes(k)))
-    ];
-    clearInterval(bat);
-  }
-  // une réserve : lue, remplie, vidée ; une demande répétée ne compte qu'une fois, et une réserve qui a changé refuse
-  {
-    const url =
-        '/reserve/BCDFGHJKLMNPQRST'.slice(0, 9) + Array.from({length: 16}, () => 'BCDFGHJK'[Math.floor(Math.random() * 8)]).join(''),
+    const url = '/reserve/' + Array.from({length: 16}, () => 'BCDFGHJK'[Math.floor(Math.random() * 8)]).join(''),
       q = async c => {
         const r = await fetch(url, {method: 'POST', body: typeof c === 'string' ? c : JSON.stringify(c)});
         return [r.status, await r.json()];
       };
-    const vide = await q({}),
-      plus = {op: 'a', plus: [['x', 'holo'], ['g']]};
-    o.coffre = [
-      vide,
-      await q(plus),
-      await q(plus),
-      await q({op: 'b', v: 0, l: []}),
-      await q({op: 'c', v: 1, l: [['g']]}),
-      await q({op: 'n', si: 'jamais', plus: [['p']]})
-    ];
-    o.course = (await Promise.all(['d', 'e', 'f'].map(op => q({op, v: 2, l: [[op]]})))).map(r => r[0]).sort();
-    o.refus = (
-      await Promise.all([
-        q('{'),
-        q({op: 'g', plus: [['<b>']]}),
-        q({op: 'g', plus: [[null]]}),
-        q({plus: [['g']]}),
-        q({op: 'g', v: 3, l: 'x'}),
-        q('x'.repeat(7e4))
-      ])
-    ).map(r => r[0]);
-    o.lire = (await fetch(url)).status;
-    // la carrière : gains cumulés, une médaille ne compte qu'une fois, une mission ne se paie qu'une fois, pas de dette
-    const g1 = {j: 50, x: 120, md: ['boulanger'], c: {f1: 1, f7: 1}, s: {sorties: 1}},
-      bref = ([n, r]) => [n, r.j, r.x, r.md.join(), r.c.f1, r.c.f7, r.f.join(), r.s.sorties, r.l.length];
-    o.carriere = [
-      await q({op: 'h', g: g1}),
-      await q({op: 'h', g: g1}),
-      await q({op: 'i', plus: [['m']], g: {md: ['boulanger', 'meunier'], c: {f1: 2, f7: -1}, s: {sorties: 2}}}),
-      await q({op: 'j', g: {j: 60, x: 60, f: ['f1']}}),
-      await q({op: 'k', g: {j: 60, x: 60, f: ['f1']}}),
-      await q({op: 'l', g: {j: -900}})
-    ].map(bref);
-    const v = (await q({}))[1].v;
-    o.achat = [bref(await q({op: 'm', v, l: [['g'], ['g']], g: {j: -45}})), bref(await q({op: 'n', v, l: [], g: {j: -45}}))];
-    o.gains = (await Promise.all([{j: '5'}, {x: -5}, {md: ['<b>']}, {c: {f1: 'x'}}, {f: 'f1'}, 7].map((g, i) => q({op: 'o' + i, g})))).map(
+    o.niveau = [];
+    for (const c of [{}, {op: 'a', x: 120}, {op: 'a', x: 120}, {op: 'b', x: 30.4}, {}, {efface: 1}, {}]) o.niveau.push(await q(c));
+    o.refus = (await Promise.all(['{', '7', {op: 'c', x: -5}, {op: 'c', x: '5'}, {op: 'c', x: 1e6}, {x: 5}, 'x'.repeat(7e4)].map(q))).map(
       r => r[0]
     );
+    o.lire = (await fetch(url)).status;
   }
   // le butin : un objet n'est qu'à un seul, l'armure protège, et la vie ne revient pas toute seule
   const [x, y] = [await va('GHJKL', {mode: 'creer', butin: '1'}), await va('GHJKL', {mode: 'rejoindre'})],
@@ -334,15 +251,15 @@ const sansGraine = m => {
   assert.ok(Number.isInteger(g) && g > 0 && g < 2 ** 31, 'graine : ' + g);
   return m;
 };
-assert.deepEqual(sansGraine(r.a), ['bienvenue', 0, [], [], [], [0, 0, 100, 0, 0, 0, 0], [15, 0, 0, 0, 0], [[], []]]);
+assert.deepEqual(sansGraine(r.a), ['bienvenue', 0, [], [], [], [0, 0, 100, 0, 0], [15, 0, 0, 0], [[], []]]);
 assert.deepEqual(sansGraine(r.b), [
   'bienvenue',
   1,
-  [[0, '<b>Benjamin</b', [12, 1, 2, 3, 0.5, 0.1, 0, 4, 1, 1], 0, 0, 0, 0, 0]],
+  [[0, '<b>Benjamin</b', [12, 1, 2, 3, 0.5, 0.1, 0, 4, 1, 1], 0, 0, 0, 0]],
   [[3, 1]],
   [],
-  [0, 0, 100, 0, 0, 0, 0],
-  [15, 0, 0, 0, 0],
+  [0, 0, 100, 0, 0],
+  [15, 0, 0, 0],
   [[], []]
 ]);
 assert.deepEqual(r.noms, ['Léo', 'Léo 2', 'Léo 3', 'Léo 4', 'Léo 5']);
@@ -374,7 +291,7 @@ assert.equal(r.pause, 14, 'on se blesse encore après la fin');
 assert.deepEqual([r.pleineFin, r.suite, r.places], [['non', 'pleine'], [['n', 1, true]], 1]);
 assert.deepEqual(r.sort, [['sort', 5]], 'les autres ne doivent voir qu’un vrai départ');
 assert.ok(r.debit >= 110 && r.debit <= 245, 'débit : ' + r.debit);
-assert.deepEqual(sansGraine(r.revenu), ['bienvenue', 0, [], [], [], [0, 0, 100, 0, 0, 0, 0], [15, 1, 0, 0, 0], [[], []]]);
+assert.deepEqual(sansGraine(r.revenu), ['bienvenue', 0, [], [], [], [0, 0, 100, 0, 0], [15, 1, 0, 0], [[], []]]);
 {
   const arme = [0, 5, 12, 2, 1.5, 0, -3.25, 1, 4, 9];
   assert.deepEqual(r.butin, [1, 1, true]);
@@ -389,54 +306,24 @@ assert.deepEqual(sansGraine(r.revenu), ['bienvenue', 0, [], [], [], [0, 0, 100, 
   ]);
   assert.deepEqual(r.aTerre, [0, [[7], [[10001, ...arme]]]]);
 }
-assert.deepEqual(r.ext, [2, 1, 2, true]);
-assert.deepEqual(r.cloche, [1, true, 1], 'cloche, ou blessé hors du village');
-assert.deepEqual(r.revenu5, [['w', 5]], 'le butin ne revient pas');
 assert.deepEqual(
-  r.dehors,
+  r.niveau,
   [
-    [
-      ['d', 0, 1, 1],
-      ['d', 1, 0, 0]
-    ],
-    1,
-    1
-  ],
-  'sorties du village'
+    [0, 0],
+    [1, 120],
+    [1, 120],
+    [2, 150],
+    [2, 150],
+    [0, 0],
+    [0, 0]
+  ].map(([v, x]) => [200, {v, x}])
 );
-assert.deepEqual(r.tournent, [true, true], 'les sorties ne tournent pas');
-{
-  const don = [['w', 'MR-7', 30, 0, 'rouge'], ['a', 'MR-7', 90], ['m'], ['m']],
-    neuve = {j: 100, x: 0, md: [], c: {}, f: [], s: {}},
-    rempli = {...neuve, v: 1, l: [...don, ['x', 'holo'], ['g']]};
-  assert.deepEqual(r.coffre, [
-    [200, {...neuve, v: 0, l: don}],
-    [200, rempli],
-    [200, rempli],
-    [409, rempli],
-    [200, {...neuve, v: 2, l: [['g']]}],
-    [200, {...neuve, v: 2, l: [['g']]}]
-  ]);
-  assert.deepEqual(r.carriere, [
-    [200, 150, 120, 'boulanger', 1, 1, '', 1, 1],
-    [200, 150, 120, 'boulanger', 1, 1, '', 1, 1],
-    [200, 150, 120, 'boulanger,meunier', 3, 0, '', 2, 2],
-    [200, 210, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2],
-    [200, 210, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2],
-    [409, 210, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2]
-  ]);
-  assert.deepEqual(r.achat, [
-    [200, 165, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2],
-    [409, 165, 180, 'boulanger,meunier', 3, 0, 'f1', 2, 2]
-  ]);
-  assert.deepEqual(r.gains, [400, 400, 400, 400, 400, 400]);
-  assert.deepEqual([r.course, r.refus, r.lire], [[200, 409, 409], [400, 400, 400, 400, 400, 400], 403]);
-  assert.equal(
-    (await fetch(SITE + 'reserve/BCDFGHJKLMNPQRST', {method: 'POST', body: '{}'})).status,
-    403,
-    'réserve ouverte aux autres sites'
-  );
-}
+assert.deepEqual([r.refus, r.lire], [[400, 400, 400, 400, 400, 400, 400], 403]);
+assert.equal(
+  (await fetch(SITE + 'reserve/BCDFGHJKLMNPQRST', {method: 'POST', body: '{}'})).status,
+  403,
+  'le niveau d’un joueur est ouvert aux autres sites'
+);
 assert.equal((await fetch(SITE + 'salle/BCDFG')).status, 426);
 console.log('serveur : bon');
 
@@ -568,7 +455,10 @@ assert.deepEqual(await A.ev('[__g.me.k,__g.net.k,__g.slo.f]'), [1, 1, 1], 'pas d
 const carton = await A.ev("(c=>[c.querySelector('b').textContent,c.innerText.replace(/\\s+/g,' ')])(document.getElementById('tue'))");
 assert.match(carton.join(), /Léo.*,.*En pleine tête/, 'carton');
 await A.ev("document.getElementById('tue').replaceChildren()");
-assert.ok(!/Léo|\+\d/.test(await ecran(A)), 'le coup s’affiche à l’écran');
+// (la prime du kill, elle, est dite : 150 F, et 50 de plus pour la tête)
+const vu_ = await ecran(A);
+assert.match(vu_, /\+200 F/, 'la prime ne se voit pas');
+assert.ok(!/Léo|\+\d/.test(vu_.replace('+200 F', '')), 'le coup s’affiche à l’écran');
 assert.equal(await A.ev("document.querySelectorAll('#hud img:not(#inv img,#roue img)').length"), 0);
 // il revient seul, en vie, loin de celui qui l'a eu
 await B.attend('!__g.me.dead', 'il ne revient pas');
@@ -690,7 +580,13 @@ assert.match(fin[2], /^Nouvelle partie dans (9|10|8) s$/);
 await lancer(C, 'fumi', 3, 0.1, -7);
 await C.ev('__g.draw()');
 await C.screenshot({path: fileURLToPath(new URL('captures/31-fin-de-partie.png', import.meta.url)), timeout: 90000});
+// chaque kill a rapporté de l'argent à celui qui l'a fait, et la victoire de l'expérience, que les autres voient
+assert.ok((await A.ev('__g.me.fric')) >= 15 * 150, 'les kills ne rapportent rien');
+assert.equal(await C.ev('__g.me.fric'), 0, 'l’argent va au mauvais joueur');
+await A.attend('__g.carnet.x>=300', 'une victoire entre amis ne rapporte pas d’expérience');
+await B.attend('__g.net.gens.get(0).niv>=2', 'l’ami ne voit pas mon niveau');
 for (const p of [A, B, C]) await p.attend('!__g.net.fin&&__g.net.tour===1', 'la partie suivante ne commence pas', 15000);
+assert.equal(await A.ev('__g.me.fric'), 0, 'l’argent passe à la partie suivante');
 await dors(700);
 for (const p of [A, B, C])
   assert.deepEqual(
@@ -720,10 +616,46 @@ await B.ev('__g.key.avance=0');
 await A.click('#res');
 await A.ev('__g.soft=true');
 
+// 5 bis. le marchand, avec toutes les armes en main : des grenades et du blindage, que le serveur connaît
+const chezMarchand = async (p, n, argent) => {
+    await p.ev(
+      `(()=>{const g=__g,m=g.me,e=g.MC.etals[${n}];m.fric=${argent};for(const k in g.key)g.key[k]=0;m.cr=m.co=false;m.p.set(e.ax,e.y,e.az);m.vel.set(0,0,0);m.yaw=e.yaw+Math.PI;m.pitch=0})()`
+    );
+    await p.attend('!!__g.etal_&&/marchand/.test(document.getElementById("tip").textContent)', 'le marchand ne se montre pas');
+    await p.ev('__g.press("agit")');
+    await p.attend('!!__g.chez&&__g.sacO', 'l’étal ne s’ouvre pas');
+  },
+  etal = p => p.ev("[...document.querySelectorAll('#sSol .obj')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())"),
+  // un clic choisit, le bouton paie
+  acheter = async (p, nom) => {
+    await p.locator('#sSol .obj', {hasText: nom}).first().click();
+    await p.click('#sTraiter');
+  };
+await chezMarchand(B, 0, 200);
+assert.deepEqual(await etal(B), [
+  'Fumigène 30 F',
+  'Grenade flash 40 F',
+  'Grenade 60 F',
+  'Plaque de blindage 80 F',
+  'Pistolet éclairant 110 F'
+]);
+const grenades = await B.ev("__g.stock('gren')");
+await acheter(B, 'Plaque');
+await acheter(B, /^Grenade\s*60/);
+await B.attend('__g.me.ar===50', 'la plaque achetée ne protège pas');
+assert.deepEqual(await B.ev("[__g.me.fric,__g.stock('gren')]"), [60, grenades + 1]);
+await B.locator('#sSol .obj', {hasText: 'Plaque'}).first().click();
+assert.ok(await B.ev("document.getElementById('sTraiter').disabled"), 'on peut acheter sans argent');
+assert.match(await B.ev("document.getElementById('fiche').textContent"), /manque 20 F/);
+await B.click('#sFermer');
+await dors(1600);
+await A.ev(`__g.hurt(__g.bots[1],40,__g.me,__g.me.p,false,'',new THREE.Vector3(0,0,4),20)`);
+await B.attend('__g.me.ar===24&&__g.me.hp>=86', 'le serveur ne connaît pas la plaque');
+
 // 6. la connexion lâche, puis revient : même place, même score, et les autres n'ont rien vu
 await dors(1000);
 await A.ev(`__g.hurt(__g.bots[1],300,__g.me,__g.me.p,true,'',new THREE.Vector3(0,0,4),20)`);
-await A.attend('__g.net.k===1', 'le kill ne compte pas');
+await A.attend('__g.net.k===1&&__g.me.fric===200', 'le kill ne compte pas, ou ne rapporte rien');
 await B.attend('__g.me.dead', 'pas de mort');
 await B.attend('!__g.me.dead', 'pas de retour');
 await dors(500);
@@ -889,214 +821,29 @@ assert.notEqual(await sol(A), vieux);
 assert.match((await porte(P)).join(' '), /^2,-1 .*soin/);
 assert.ok(!(await A.ev('__g.items.some(i=>i.n>=1e4)')));
 
-// 9. extraction : ce qu'on emporte quitte la réserve, ce qu'on sort y revient, ce qu'on perd reste au village
-for (const p of [A, P]) await p.ev("document.getElementById('aQuitter').click();document.getElementById('amis').open=true");
-await A.click('label:has(#aExtra)');
-await A.click('#aCreer');
-await A.attend("__g.net.etat==='salle'", 'la partie d’extraction ne s’ouvre pas');
-await P.ev(`document.getElementById('aCode').value='${await A.ev('__g.net.code')}'`);
-await P.click('#aJoindre');
-await P.attend("__g.net.etat==='salle'", 'on n’entre pas dans l’extraction');
-const texte = (p, id) => p.ev(`document.getElementById('${id}').textContent`),
-  rayon = p =>
-    p.ev(
-      "[...document.querySelectorAll('#sSol .obj')].map(b=>(b.getAttribute('aria-label')||b.innerText).replace(/\\s+/g,' ')+(b.querySelector('.nb')?.textContent||'')).join(' ; ')"
-    ),
-  coffre = p =>
-    p.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>r.l.map(o=>o.join()).sort().join(' ; '))"),
-  prendre = (p, re) =>
-    p.ev(
-      `(b=>['pointerdown','pointerup'].forEach(t=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,button:0,pointerId:1}))))([...document.querySelectorAll('#sSol .obj')].find(b=>${re}.test((b.getAttribute('aria-label')||'')+b.innerText)))`
-    ),
-  ongl = (p, n) => p.click(`[data-page=${n}]`),
-  pretes = async p => {
-    await p.attend('__g.prep&&__g.coffre.pret', 'la réserve ne s’ouvre pas', 15000);
-    await ongl(p, 'reserve');
-  },
-  auVillage = async p => {
-    await p.click('#sEntrer');
-    await p.attend("__g.state==='play'&&!__g.prep", 'on n’entre pas au village');
-  };
-for (const p of [A, P]) await p.entrer();
-for (const p of [A, P]) await pretes(p);
-// (la partie gagnée plus haut a déjà rapporté un peu d'expérience)
-const [jA, xA] = await A.ev('[__g.coffre.j,__g.coffre.x]');
-assert.ok(xA >= 300, 'une victoire entre amis ne rapporte pas d’expérience : ' + xA);
-assert.equal(await rayon(A), 'MR-7 ; 90 balles MR-7 ; Trousse de soin×2');
-await prendre(A, '/^MR-7/');
-assert.deepEqual([await A.ev('[__g.me.inv.join(),__g.me.am[0].r]'), await rayon(A)], [['0,-1', 90], 'Trousse de soin×2']);
-await A.click('[data-poser]');
-assert.equal(await rayon(A), 'MR-7 ; 90 balles MR-7 ; Trousse de soin×2', 'poser ne rend pas tout');
-await prendre(A, '/^MR-7/');
-await prendre(A, '/Trousse/');
-await A.ev('__g.draw()');
-await A.screenshot({path: fileURLToPath(new URL('captures/32-reserve.png', import.meta.url)), timeout: 90000});
-await auVillage(A);
-assert.equal(await coffre(A), 'm', 'ce qu’on emporte reste dans la réserve');
-assert.deepEqual(
-  await A.ev('[__g.me.inv.join(),__g.me.wi,__g.me.am[0].m,__g.me.am[0].r,__g.me.sac.map(o=>o.id).join(),__g.me.att[0].vis]'),
-  ['0,-1', 0, 30, 90, 'soin', 'rouge']
-);
-await auVillage(P);
-assert.deepEqual(await P.ev('[__g.me.inv.join(),__g.me.sac.map(o=>o.id).join()]'), ['2,-1', 'soin']);
-await A.attend('__g.bots[1].g.visible', 'l’ami entré est invisible');
-// chaque sortie : on y tient debout, à la hauteur du cercle
-const instables = await P.ev(
-  `(()=>{const g=__g,m=g.me,ko=[],a=m.p.clone();for(const s of g.SORTIES){m.p.set(s.x,g.H(s.x,s.z)+1.2,s.z);m.vel.set(0,0,0);m.vy=0;for(let i=0;i<50;i++){m.hp=100;g.step(1/60)}if(Math.hypot(m.p.x-s.x,m.p.z-s.z)>.8||Math.abs(m.p.y-Math.max(g.H(s.x,s.z),/ponton/.test(s.n)?.19:-9))>.35)ko.push([s.n,...m.p.toArray().map(v=>+v.toFixed(1))])}m.p.copy(a);return ko})()`
-);
-assert.deepEqual(instables, []);
-// les médailles : chacune apparaît dans son lieu, à hauteur de plancher, une fois sur trois ; les jetons ne manquent pas
-const tresors = await P.ev(
-  `(()=>{const g=__g,n=g.MEDAILLES.map(()=>0),ko=[],vieux=g.net.graine;let j=0;for(let k=1;k<=40;k++){g.net.graine=k*7919;g.clearLoot();g.semer();for(const i of g.items){if(i.k==='j')j+=i.q/40;if(i.k!=='y')continue;n[i.i]++;const s=g.sousPieds(i.x,i.y+.6,i.z);if(!(Math.abs(s-i.y)<.25))ko.push([g.MEDAILLES[i.i].cle,+i.y.toFixed(2),+s.toFixed(2)])}}g.net.graine=vieux;g.clearLoot();g.semer();return [n,ko,Math.round(j)]})()`
-);
+// 9. le marchand, avec butin : l'arme achetée remplace celle qu'on tient, qui tombe à terre pour tout le monde
+for (const p of [A, P]) assert.equal(await p.ev('__g.me.fric'), 0);
+await chezMarchand(P, 1, 1000);
+const vend = await etal(P);
 assert.ok(
-  tresors[0].every(n => n > 3 && n < 26),
-  'médailles : ' + tresors[0]
+  vend.length > 24 && vend.includes('Fusil MR-7 320 F') && vend.some(t => /^\d+ balles/.test(t)),
+  'étal incomplet : ' + vend.join(' ; ')
 );
-assert.deepEqual(tresors[1], [], 'médailles en l’air ou sous le plancher');
-assert.ok(tresors[2] > 250 && tresors[2] < 800, 'jetons par village : ' + tresors[2]);
-// des jetons ramassés en marchant, une médaille
-await A.ev("(i=>{__g.me.p.set(i.x,i.y,i.z);__g.me.vel.set(0,0,0)})(__g.items.find(i=>i.k==='j'&&!i.roof))");
-await A.attend('__g.me.jet>0', 'pas de jetons');
-await A.ev('__g.me.mdl.push(3)');
-// une plaque ramassée, puis la sortie : dix secondes, la cloche chez l'autre, et tout est rangé
-await A.ev("(i=>{__g.me.p.set(i.x,i.y,i.z);__g.me.vel.set(0,0,0)})(__g.items.find(i=>i.k==='p'))");
-await A.attend('__g.me.ar>=50', 'pas de plaque');
-const versSortie = p =>
-  p.ev('(s=>{const m=__g.me;m.p.set(s.x+1,__g.H(s.x+1,s.z)+.4,s.z);m.vel.set(0,0,0)})(__g.SORTIES[__g.net.sorties[0]])');
-await versSortie(A);
-await A.attend("/^Sortie dans/.test(document.getElementById('tip').textContent)", 'la sortie ne compte pas');
-await P.attend('/cloche sonne ! Départ/.test(__g.lireJournal())', 'la cloche ne prévient pas');
-await A.attend('__g.prep', 'il ne sort pas', 25000);
-await pretes(A);
-assert.match(await texte(A, 'sBilan'), /^\d+ objets? de plus/);
-// (on ramasse parfois autre chose en chemin)
-assert.match(await coffre(A), /a,MR-7,\d+ ; .*m ; m ; .*p ; .*w,MR-7,30,0,rouge/);
-await P.attend('__g.net.gens.get(0).s===1&&!__g.bots[0].g.visible', 'sorti, il reste au village');
-// le bilan : jetons, médaille, expérience et niveau, que l'ami voit aussi
-const carriere = p => p.ev('(c=>[c.j,c.x,c.md.join(),c.f.join(),c.s.sorties])(__g.coffre)');
-{
-  const [j, x, md, f, s] = await carriere(A);
-  await ongl(A, 'bilan');
-  assert.equal(await texte(A, 'sTitre'), 'Sorti vivant');
-  const lignes = await A.ev("document.getElementById('sSol').innerText");
-  await ongl(A, 'reserve');
-  assert.ok(j > jA && x - xA >= 250 && x - xA < 750, `jetons ${j}, expérience ${x} : ${lignes}`);
-  assert.match(md, /instit/);
-  assert.deepEqual([f, s], ['', 1]);
-  await P.attend('__g.net.gens.get(0).niv>=2', 'l’ami ne voit pas mon niveau');
-}
-// chez le marchand, l'arme déjà en main : elle ne quitte la réserve qu'à l'entrée
-await prendre(A, '/^MR-7/');
-await ongl(A, 'marche');
-const avantJ = (await carriere(A))[0],
-  // on a pu en ramasser une au village : on compte
-  grenades_ = () => A.ev("__g.coffre.l.reduce((n,i)=>n+(i.k==='g'?i.nb||1:0),0)"),
-  avantG = await grenades_();
-await prendre(A, '/^Grenade(?! flash)/');
-assert.equal((await carriere(A))[0], avantJ, 'choisir suffit à acheter');
-await A.click('#sTraiter');
-await A.attend(`__g.coffre.j===${avantJ - 45}&&!__g.coffre.occupe`, 'l’achat ne passe pas');
-assert.equal(await grenades_(), avantG + 1);
-assert.match(await coffre(A), /w,MR-7/);
-await prendre(A, '/KR-762/');
-assert.match(await texte(A, 'fiche'), /Dégâts.*Recul.*30 balles.*niveau 8/);
-assert.ok(await A.ev("document.getElementById('sTraiter').hidden"), 'on peut acheter au-dessus de son niveau');
-await A.click('#sSol .sens button:nth-child(2)');
-await prendre(A, '/^Grenade(?! flash)/');
-await A.click('#sTraiter');
-await A.attend(`__g.coffre.j===${avantJ - 45 + 18}&&!__g.coffre.occupe`, 'la vente ne passe pas');
-assert.equal(await grenades_(), avantG, 'vendue, elle est encore là');
-// une mission finie se touche une fois
-await ongl(A, 'missions');
-await A.click('[data-mission=f1]');
-await A.attend("__g.coffre.f.includes('f1')&&!__g.coffre.occupe", 'la récompense n’arrive pas');
-assert.ok((await carriere(A))[0] >= avantJ - 27 + 60);
-await A.click('[data-page=medailles]');
-await A.ev('__g.draw()');
-await A.screenshot({path: fileURLToPath(new URL('captures/33-carriere.png', import.meta.url)), timeout: 90000});
-await ongl(A, 'reserve');
-await A.click('[data-poser]');
-// de retour avec le fusil : abattu, il laisse tout sur place et retrouve une réserve sans
-await prendre(A, '/^MR-7/');
-await prendre(A, '/Plaque/');
-await auVillage(A);
-await place(A, 3, -12, 3, -8);
-await place(P, 3, -8, 3, -12);
-await dors(1900);
-assert.equal(await A.ev('__g.me.ar'), 50, 'la plaque mise avant d’entrer n’y est plus');
-await P.ev("__g.hurt(__g.bots[0],500,__g.me,__g.me.p,true,'',new THREE.Vector3(0,0,4),4)");
-await A.attend("__g.me.dead&&/à votre réserve/.test(document.getElementById('dtx').textContent)", 'il ne tombe pas');
-await P.attend("__g.items.some(i=>i.k==='w'&&i.i===0&&i.n>=1e4)", 'son fusil n’est pas au sol');
-await A.attend('__g.prep', 'la mort ne ramène pas à la réserve', 15000);
-await pretes(A);
-assert.match(await texte(A, 'sBilan'), /est resté au village/);
-assert.ok(!/w,MR-7/.test(await coffre(A)), 'le fusil perdu est encore dans la réserve');
-// le serveur de la réserve ne répond pas au moment de sortir : rien ne se perd, et rien ne se dédouble ensuite
-await P.ev("(i=>{__g.me.p.set(i.x,i.y,i.z);__g.me.vel.set(0,0,0);__g.me.yaw=0})(__g.items.find(i=>i.k==='w'&&i.i===0&&i.n>=1e4))");
-await dors(300);
-await P.ev('__g.press("agit")');
-await P.attend('__g.me.inv.includes(0)', 'on ne prend pas le fusil du mort');
-await P.ev("window.vrai_=window.fetch;window.fetch=()=>Promise.reject(new Error('coupé'))");
-await versSortie(P);
-await P.attend('__g.prep', 'il ne sort pas', 25000);
-await P.attend("/ne répond pas/.test(document.getElementById('sSol').innerText)", 'réserve muette, sans explication');
-await P.ev('window.fetch=window.vrai_;document.getElementById("sFermer").click()');
-await P.click('#aEntrer');
-await pretes(P);
-assert.equal((await coffre(P)).split('w,MR-7').length - 1, 2, 'fusil perdu ou en double : ' + (await coffre(P)));
-// une faute de frappe dans un code n'ouvre pas une réserve neuve à la place de la sienne ; le code d'un autre ordinateur, si
-const mien = await P.ev('__g.coffre.code'),
-  ouvrirCode = async (c, re) => {
-    await P.ev(
-      `document.getElementById('sBilan').textContent='';document.getElementById('sAutre').value='${c}';document.getElementById('sOuvrir').click()`
-    );
-    await P.attend(`${re}.test(document.getElementById('sBilan').textContent)&&__g.coffre.pret`, 'code de réserve : ' + re);
-  };
-await ouvrirCode('BBBBCCCCDDDDFFFF', '/^Aucune réserve/');
-assert.equal(await P.ev('__g.coffre.code+localStorage["ldr-reserve"]'), mien + mien);
-await ouvrirCode((await A.ev('__g.coffre.code')).replace(/.{4}/g, '$& ').toLowerCase(), '/^Réserve ouverte/');
-assert.equal(await P.ev('localStorage["ldr-reserve"]'), await A.ev('__g.coffre.code'));
-await ouvrirCode(mien, '/^Réserve ouverte/');
-// la réponse se perd au moment d'entrer : la réserve a bien donné le fusil, il doit y revenir
-await prendre(P, '/^MR-7/');
-await P.ev(
-  "window.vrai_=window.fetch;window.fetch=async(...a)=>{if(!window.fait_){window.fait_=1;await window.vrai_(...a)}throw new Error('coupé')}"
-);
-await P.click('#sEntrer');
-await P.attend("/ne répond pas/.test(document.getElementById('sBilan').textContent)", 'entrée sans réponse, sans explication', 15000);
-assert.equal((await coffre(A)).split('w,MR-7').length - 1, 0);
-await P.ev('window.fetch=window.vrai_;document.getElementById("sFermer").click()');
-await P.click('#aEntrer');
-await pretes(P);
-assert.equal((await coffre(P)).split('w,MR-7').length - 1, 2, 'fusil perdu à l’entrée : ' + (await coffre(P)));
-// plus personne au village : il est remis à neuf pour tout le monde
-const neufs = await Promise.all([A, P].map(p => p.ev('[__g.net.graine,__g.net.pris.size+__g.net.poses.size]')));
-assert.ok(neufs[0][0] === neufs[1][0] && !neufs[0][1] && !neufs[1][1], 'village pas remis à neuf : ' + neufs);
-// la réserve change dans une autre fenêtre pendant qu'on choisit : on n'entre pas avec ce qu'elle n'a plus
-await P.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:JSON.stringify({op:'ailleurs',v:__g.coffre.v,l:[['m']]})})");
-await prendre(P, '/^MR-7/');
-await P.click('#sEntrer');
-await P.attend(
-  "/a changé entre-temps/.test(document.getElementById('sBilan').textContent)&&__g.coffre.pret",
-  'une réserve dépassée est acceptée'
-);
-assert.deepEqual([await rayon(P), await P.ev('__g.me.inv.join()')], ['Trousse de soin', '-1,-1']);
-await auVillage(P);
-assert.deepEqual(await P.ev('__g.me.inv.join()'), '2,-1');
-
-// effacer sa réserve : il faut le demander deux fois, et le serveur n'en garde rien
-await A.attend('__g.prep&&__g.coffre.pret', 'A n’est plus devant sa réserve');
-const gardee = () =>
-    A.ev("fetch('/reserve/'+__g.coffre.code,{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>[r.v,r.x,r.md.length,r.l.length].join())"),
-  pleine_ = await gardee();
-assert.ok(!pleine_.startsWith('0,'), 'rien à effacer : ' + pleine_);
-await A.ev("document.getElementById('sEffacer').click()");
-await dors(400);
-assert.equal(await gardee(), pleine_, 'effacée dès le premier appui');
-await A.ev("document.getElementById('sEffacer').click()");
-await A.attend("/^Réserve effacée/.test(document.getElementById('sBilan').textContent)&&__g.coffre.pret", 'la réserve ne s’efface pas');
-assert.equal(await gardee(), '0,0,0,4');
+await acheter(P, 'MR-7');
+await P.attend("__g.me.inv.join()==='2,0'&&__g.me.fric===680", 'le fusil ne s’achète pas');
+assert.ok(await P.ev("document.getElementById('sTraiter').hidden"), 'on achète deux fois la même arme');
+await P.ev('__g.draw()');
+await P.screenshot({path: fileURLToPath(new URL('captures/32-marchand.png', import.meta.url)), timeout: 90000});
+await acheter(P, 'Mini-PM');
+await P.attend("__g.me.inv.join()==='2,6'||__g.me.inv.includes(__g.W.findIndex(w=>/V-10/.test(w.name)))", 'le deuxième achat échoue');
+await A.attend("__g.items.some(i=>i.k==='w'&&i.i===0&&i.n>=1e4)", 'l’arme remplacée n’est pas à terre chez l’autre');
+await P.click('#sFermer');
+await pareil([A, P], 'après des achats');
+// l'argent reste après une mort
+await P.ev("__g.hurt(__g.me,500,__g.me,__g.me.p,false,'',null,0)");
+await P.attend('__g.me.dead', 'il ne meurt pas');
+await P.attend('!__g.me.dead', 'il ne revient pas');
+assert.equal(await P.ev('__g.me.fric'), 520, 'l’argent se perd en tombant');
 
 // hors du site, on dit où aller
 const D = await page('D');

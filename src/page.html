@@ -23,24 +23,13 @@
 </div>
 <div id="sacoche" role="dialog" aria-label="Inventaire" hidden>
   <div id="sMoi">
-    <div id="sTete"><div id="sProfil" hidden></div><button type="button" id="sFermer">Retour</button></div>
+    <div id="sTete"><button type="button" id="sFermer">Refermer</button></div>
     <div id="sArmes"></div>
     <div id="sGrille"></div>
-    <div id="sPrep" hidden><button type="button" class="dec go" id="sEntrer">Entrer dans le village</button></div>
   </div>
   <div id="sPage">
-    <div id="sHaut"><h1 id="sTitre"></h1><div id="sOng"></div></div>
-    <div id="sDit"><p id="sBilan" role="status"></p>
-      <p id="sPartie" hidden>Vos amis vous rejoignent avec le code <b id="sLien"></b> <button type="button" class="pt" id="sInviter">Copier le lien</button></p>
-      <p id="sGarder" hidden>Pour retrouver ce butin sur tous vos ordinateurs <button type="button" class="pt" id="sCompte">Créer un compte</button></p></div>
+    <div id="sHaut"><h1 id="sTitre"></h1><b id="sProfil" hidden></b></div>
     <div id="sSol"></div>
-    <div id="sOutils"><details id="sAilleurs"><summary>Ma réserve sur un autre ordinateur</summary>
-      <p id="sSuit" hidden>Votre réserve vous suit : connectez-vous à votre compte sur l’autre ordinateur.</p>
-      <p class="sans">Sans compte, ce code est la clé de votre réserve. Gardez-le pour vous.</p>
-      <p class="sans"><b id="sCode"></b> <button type="button" class="pt" id="sCopier">Copier</button></p>
-      <p class="sans"><label>Autre code <input type="text" id="sAutre" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false"></label> <button type="button" class="pt" id="sOuvrir">Ouvrir</button></p>
-      <p><button type="button" class="pt" id="sEffacer">Effacer ma réserve</button></p>
-    </details><button type="button" id="sRanger" hidden>Tout remettre dans la réserve</button></div>
     <div id="sBas"><div id="fiche" role="status"></div><button type="button" class="dec go" id="sTraiter" hidden>Acheter</button></div>
   </div>
 </div>
@@ -64,7 +53,6 @@
   <div class="tt"><h1 id="ttl">Tetrazz</h1><p id="sub"></p></div>
   <div class="modes">
     <div><button type="button" class="go" id="res" hidden>Reprendre</button></div>
-    <div><button type="button" class="go" id="extra" hidden>Extraction</button><p>Fouillez le village et ressortez vivant : ce que vous ramenez est à vous.</p></div>
     <div><button type="button" class="go" id="play" disabled>Chargement…</button><p>La zone se referme. Survivez aux quatorze autres.</p></div>
     <details id="amis"><summary><b>Entre amis</b><span>Jusqu’à six joueurs, avec un simple lien.</span></summary>
       <div class="volet"><div class="vt"><h2>Entre amis</h2><button type="button" data-ferme>Retour</button></div>
@@ -72,7 +60,7 @@
           <div id="aHors">
             <p id="aPhrase">Créez une partie et envoyez le lien, ou entrez le code d'un ami. Six joueurs au plus.</p>
             <label class="ch">Votre nom<input type="text" id="aNom" maxlength="14" placeholder="Joueur" autocomplete="nickname" spellcheck="false"></label>
-            <div class="ck seg" id="aMode"><label><input type="radio" name="mode" id="aExtra" checked><b>Extraction</b></label><label><input type="radio" name="mode" id="aButin"><b>Avec butin</b></label><label><input type="radio" name="mode" id="aTout"><b>Toutes les armes</b></label></div>
+            <div class="ck seg" id="aMode"><label><input type="radio" name="mode" id="aButin" checked><b>Avec butin</b></label><label><input type="radio" name="mode" id="aTout"><b>Toutes les armes</b></label></div>
             <p id="aModeDit"></p>
             <div class="ck seg" id="aHeure"><label><input type="radio" name="heure" id="aJour" checked><b>De jour</b></label><label><input type="radio" name="heure" id="aNuit"><b>De nuit</b></label></div>
             <div class="bt" id="aNeuf"><button type="button" class="go" id="aCreer">Créer une partie</button></div>
@@ -98,7 +86,7 @@
       <div class="volet"><div class="vt"><h2>Compte</h2><button type="button" data-ferme>Retour</button></div>
         <p id="cDit" role="status"></p>
         <div id="cHors">
-          <p>Retrouvez votre réserve et votre nom sur tous vos ordinateurs. Pas de mot de passe : un code arrive par mail. On peut aussi jouer sans compte.</p>
+          <p>Retrouvez votre niveau et votre nom sur tous vos ordinateurs. Pas de mot de passe : un code arrive par mail. On peut aussi jouer sans compte.</p>
           <div id="cDemande">
             <label class="ch">Votre e-mail<input type="email" id="cMail" maxlength="200" autocomplete="email" spellcheck="false"></label>
             <div class="ck"><label><input type="checkbox" id="cAge">J’ai 15 ans ou plus</label></div>
@@ -115,10 +103,12 @@
           <p>Vos amis vous voient sous ce nom, et personne d’autre ne peut le prendre.</p>
           <div class="bt"><button type="button" class="go" id="cGarder">Enregistrer</button><button type="button" id="cSortir">Se déconnecter</button></div>
           <h3>Supprimer mon compte</h3>
-          <p>Votre adresse, votre nom et votre réserve sont effacés pour de bon.</p>
+          <p>Votre adresse, votre nom et votre niveau sont effacés pour de bon.</p>
           <label class="ch" id="cPreuve" hidden>Code reçu<input type="text" id="cCode2" inputmode="numeric" maxlength="12" autocomplete="one-time-code"></label>
           <div class="bt"><button type="button" id="cEffacer">Supprimer mon compte</button></div>
         </div>
+        <h3>Repartir de zéro</h3>
+        <div class="bt"><button type="button" id="sEffacer">Effacer mon niveau</button></div>
         <p><a href="vie-privee.html" target="_blank" rel="noopener">Ce que Tetrazz garde sur vous</a></p>
       </div></details>
       <button id="heure" type="button" aria-pressed="false">Jouer de nuit</button>

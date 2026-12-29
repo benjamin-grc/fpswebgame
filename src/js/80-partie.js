@@ -1,15 +1,13 @@
 /* ---------- partie ---------- */
 // un mode de jeu = une ligne. butin : on part les mains nues et on fouille ; stand : cibles et munitions sans fin.
-// pour en ajouter un, l'extraction par exemple, on ajoute sa ligne ici et son bouton dans page.html
+// pour en ajouter un, on ajoute sa ligne ici et son bouton dans page.html
 const MODES = {
   loot: {nom: 'Dernier debout', butin: 1, carte: () => MC},
   range: {nom: 'Stand de tir', stand: 1, carte: () => MA},
   // entre amis (78-reseau.js) : chacun pour soi au village, toutes les armes en main ; on revient après chaque mort
   multi: {nom: 'Entre amis', multi: 1, carte: () => MC},
   // la même chose, mais on fouille pour s'armer, et celui qui tombe laisse tout ce qu'il portait (79-butin-commun.js)
-  fouille: {nom: 'Entre amis, avec butin', multi: 1, butin: 1, carte: () => MC},
-  // et si l'on ressort vivant, on garde ce qu'on a trouvé (795-extraction.js)
-  extraction: {nom: 'Extraction', multi: 1, butin: 1, sortir: 1, carte: () => MC}
+  fouille: {nom: 'Entre amis, avec butin', multi: 1, butin: 1, carte: () => MC}
 };
 const JEU = $('ttl').textContent;
 // au menu, ouvrir un volet referme l'autre
@@ -98,7 +96,7 @@ function start(m) {
   viderGren();
   bul.length = 0;
   roue.aide = jeu.butin ? -99 : tm + (jeu.multi ? 9 : 0);
-  Object.assign(me, {k: 0, d: 0, shots: 0, hits: 0, wi: 0});
+  Object.assign(me, {fric: 0, k: 0, d: 0, shots: 0, hits: 0, wi: 0});
   $('feed').innerHTML = '';
   $('pts').innerHTML = '';
   bots.forEach((b, i) => {
@@ -145,8 +143,7 @@ function menu(t, s, res) {
   $('ttl').textContent = t;
   $('sub').textContent = s;
   $('res').hidden = !res;
-  $('play').className = res || enLigne ? '' : 'go';
-  $('extra').hidden = res || !enLigne;
+  $('play').className = res ? '' : 'go';
   $('menu').hidden = false;
   $('touch').hidden = true;
   $('menu').scrollTop = 0;
@@ -164,16 +161,14 @@ function pause() {
   menu(
     jeu.multi ? 'La partie continue' : 'En pause',
     jeu.multi
-      ? jeu.sortir
-        ? 'Les autres vous voient toujours, sur place. Quitter maintenant, c’est laisser ici tout ce que vous portez.'
-        : 'Vos amis vous voient toujours, sur place.'
+      ? 'Vos amis vous voient toujours, sur place.'
       : jeu.stand
         ? `${me.hits} touches sur ${me.shots} tirs.`
         : `${bots.filter(b => !b.dead).length + 1} survivants, ${me.k} éliminations.`,
     true
   );
 }
-function finish_(t, s) {
+function finish_(t, s, xp) {
   fermer(1);
   fermeRoue();
   state = 'end';
@@ -183,11 +178,11 @@ function finish_(t, s) {
   $('hud').hidden = true;
   menu(
     t,
-    `${s} ${me.k} élimination${me.k > 1 ? 's' : ''}, ${me.shots ? Math.round((me.hits / me.shots) * 100) : 0}\u00a0% de précision.`,
+    `${s} ${me.k} élimination${me.k > 1 ? 's' : ''}, ${me.shots ? Math.round((me.hits / me.shots) * 100) : 0}\u00a0% de précision.${xp ? ` ${xp}.` : ''}`,
     false
   );
 }
 function endLoot(win) {
-  carriere(me.k * XP.bot + (win ? XP.victoire : me.rank <= 3 ? XP.podium : 0));
-  finish_(win ? 'Dernier debout' : `${me.rank}e sur ${bots.length + 1}`, win ? 'Vous avez survécu à tous les autres.' : me.by + '.');
+  const xp = progresser(me.k * XP.bot + (win ? XP.victoire : me.rank <= 3 ? XP.podium : 0));
+  finish_(win ? 'Dernier debout' : `${me.rank}e sur ${bots.length + 1}`, win ? 'Vous avez survécu à tous les autres.' : me.by + '.', xp);
 }

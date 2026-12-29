@@ -6,6 +6,7 @@ import {DUEL} from './duel.mjs';
 import {plans} from './plans.mjs';
 import {grenades} from './grenades.mjs';
 import {touches} from './touches.mjs';
+import {marchand} from './marchand.mjs';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
 const html = rd('dist/index.html');
@@ -713,6 +714,7 @@ assert.deepEqual(casse.bas, [1, false], 'décor encore là dans une maison écro
 assert.ok(casse.apres === 0 && casse.debout, 'maison mal remise en place');
 await grenades({pg, ev, run, go, snap});
 await touches({pg, ev, run, go, snap});
+await marchand({pg, ev, run, go, snap});
 await go('loot');
 // compteur de kills
 // et le journal : les deux noms, l'arme entre les deux

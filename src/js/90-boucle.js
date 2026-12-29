@@ -67,7 +67,7 @@ function step(dt) {
   sacTick(dt);
   if (!pr_) for (const b of bots) if (!b.off) b.up_(dt);
   if (state === 'play' && jeu.butin) upLoot(dt);
-  if (jeu && jeu.sortir && state !== 'menu') sortieTick(dt);
+  marchandTick(dt);
   if ((smT -= dt) < 0) {
     smT = 0.16;
     for (const s of smokes)
@@ -340,21 +340,26 @@ window.__g = {
   lasP,
   vigPiece,
   change,
-  get prep() {
-    return prep;
+  vendeurs,
+  PRIX,
+  gagner,
+  acheter,
+  get chez() {
+    return chez;
   },
-  SORTIES,
+  get etal_() {
+    return etal_;
+  },
   MAIN,
   calage,
   refends,
   vs,
   vc,
   rig,
-  MEDAILLES,
   semer,
   clearLoot,
   sousPieds: (x, y, z) => (castWorld(V(x, y, z), V(0, -1, 0), 4) ? y - hitR.t : H(x, z)),
-  coffre,
+  carnet,
   get sacO() {
     return sacO;
   },
