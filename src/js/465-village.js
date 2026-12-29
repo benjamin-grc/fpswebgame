@@ -409,6 +409,12 @@ graine(1506930636);
               b.all.push(e);
             }
           }
+          // une lame cachée dans l'épaisseur du mur, à l'angle : son ombre empêche le soleil de filer dans le coin des pièces
+          if (coin && !door && !demi) {
+            const l = win || vit ? (coin > 0 ? 1 - o1 : 1 + o0) - 0.04 : 1.1,
+              h = f < F - 1 ? 3.15 : 3.88;
+            lat('stone', coin * (1 - l / 2), h / 2, l, h, 0.1, '#8a8a80', -0.14);
+          }
           // soubassement, chaînes d'angle, colombages
           const bord = i === 0 || i === n - 1;
           if (!f && !door) lat('pierre', -suite / 2, 0.2, demi ? 1.02 : 2.02, 0.44, 0.12, '#bfb096', 0.04);
@@ -454,7 +460,7 @@ graine(1506930636);
             // devanture : cadre de couleur, soubassement en bois, store rayé
             for (const t of [o0 + 0.05, o1 - 0.05]) lat('wood', t, 1.32, 0.14, 1.8, 0.14, vc, 0.05);
             lat('wood', cb, 2.27, lb + 0.06, 0.18, 0.16, vc, 0.05);
-            lat('wood', cb, 0.27, lb - 0.1, 0.44, 0.08, vc, 0.06);
+            lat('wood', cb, 0.27, lb - 0.1, 0.44, 0.08, vc, 0.078);
             lat('stone', cb, 0.54, lb + 0.02, 0.08, 0.34, '#f3e7cc', 0.06);
             lat('wood', cb, 1.36, 0.06, 1.66, 0.06, vc, -0.2);
           }
@@ -514,8 +520,9 @@ graine(1506930636);
           }
           if (win) {
             const wx = px + LX[0] * cb,
-              wz = pz + LX[1] * cb,
-              // l long, e épais, dans le sens du mur
+              wz = pz + LX[1] * cb;
+            (b.baies ||= []).push([wx, f * 3 + 1.62, wz, ox, oz, lb]);
+            const // l long, e épais, dans le sens du mur
               bar = (k, y, l, h, e, c) => dc(k, wx, f * 3 + y, wz, s % 2 ? e : l, h, s % 2 ? l : e, c);
             dc('stone', wx + ox * 0.1, f * 3 + 1.05, wz + oz * 0.1, s % 2 ? 0.46 : lb + 0.06, 0.12, s % 2 ? lb + 0.06 : 0.46, '#d9ccb0');
             bar('wood', 2.24, lb + 0.2, 0.13, 0.44, '#6b4a2c');
@@ -539,16 +546,16 @@ graine(1506930636);
             for (const t of [-1, 1])
               deco(
                 'stone',
-                ex + (s % 2 ? 0 : t * 0.98),
+                ex + (s % 2 ? 0 : t * 0.976),
                 1.1,
-                ez + (s % 2 ? t * 0.98 : 0),
+                ez + (s % 2 ? t * 0.976 : 0),
                 s % 2 ? 0.48 : 0.16,
                 2.2,
                 s % 2 ? 0.16 : 0.48,
                 '#d9ccb0'
               );
             if (door || s === fr)
-              porte(b, ex - ox * 0.28, 0.08, ez - oz * 0.28, [LX[0], LX[1]], [-ox, -oz], 1.78, 2.07, 2, 1, vc, t =>
+              porte(b, ex - ox * 0.28, 0.08, ez - oz * 0.28, [LX[0], LX[1]], [-ox, -oz], 1.84, 2.1, 2, 1, vc, t =>
                 'fV'.includes(signeDe(i + (demi && t > 0 ? 2 : t) * inv) || '.')
               );
             deco('stone', ex + ox * 0.6, 0.04, ez + oz * 0.6, s % 2 ? 0.9 : 1.7, 0.12, s % 2 ? 1.7 : 0.9, '#a89c85');
@@ -853,10 +860,10 @@ graine(1506930636);
       ['enclume', 1.5, -1.1, 0],
       ['tonneau', 3.7, -1.2],
       ['etabli', -4.6, 0, 1, 2.2],
-      ['etabli', 4.6, 1.1, 3, 2],
-      ['bucher', 0.1, -3.6, 0, 1.4],
+      ['etabli', 4.6, 0.9, 3, 2],
+      ['bucher', 0.75, -3.6, 0, 1.3],
       ['caisse', -4.1, 2.5, 0, 0.8],
-      ['sacs', -4, -3.2, 0, 2],
+      ['sacs', -4.6, -2.95, 1, 2],
       ['pneus', 4.1, 3, 0, 3],
       ['table', -1.3, 0.4, 0, 1.5, 0.8, BOIS, 0]
     ]
@@ -934,14 +941,13 @@ graine(1506930636);
       one: 1,
       vol: '#8a5632',
       decor: [
+        // le dernier banc de droite est plus court : la porte du cimetière s'ouvre à côté
         ...[4.4, 2.8, 1.2, -0.4, -2].flatMap(z => [
           ['bancEglise', -2.1, z, 2, 1.9],
-          ['bancEglise', 2.1, z, 2, 1.9]
+          z > -2 ? ['bancEglise', 2.1, z, 2, 1.9] : ['bancEglise', 1.75, z, 2, 1.2]
         ]),
         ['tapis', 0, 1, 1, 8.5, 1, '#8c3b2e', '#c9a86a'],
         ['autel', 0, -5.2],
-        ['vitrail', -3.6, -5, 1],
-        ['vitrail', 3.6, -5, 3],
         ['pupitre', -2.3, -3.7, 0],
         ['lampe', 0, 3, 0, '#b98a3a'],
         ['lampe', 0, -1.5, 0, '#b98a3a'],
@@ -1013,7 +1019,7 @@ graine(1506930636);
         ['foin', 7.7, 1.9, 1, 2],
         ['foin', 5.6, 4.9, 2, 1],
         ['etabli', 3, -5.6, 0, 2.6],
-        ['tonneau', 5.1, -5],
+        ['tonneau', 4.72, -5],
         ['sacs', 9, -1.4, 3, 3],
         ['caisse', 9, -3, 3, 0.9],
         ['pneus', 8.9, 5.1, 0, 2]
@@ -1040,20 +1046,20 @@ graine(1506930636);
       sl: 0.6,
       // étable : une rangée de stalles au fond, l'allée devant, de quoi s'abriter contre la façade
       decor: [
-        ...[-4.6, -1.6, 1.4, 4.4, 7.4].map(u => ['stalle', u, -5.6, 3, 3]),
+        ...[-4.6, -1.6, 1.4, 4.4, 7.8].map(u => ['stalle', u, -5.6, 3, 3]),
         ['mangeoire', -0.1, -5.6, 0, 2.3],
-        ['mangeoire', 5.9, -5.6, 0, 2.3],
+        ['mangeoire', 5.35, -5.6, 0, 1.7],
         ['foin', -3.1, -5, 0, 1],
         ['foin', 2.9, -5, 0, 2],
         ['foin', 8.7, -4.8, 0, 3],
         ['abreuvoir', 5.2, 5.1, 0, 2.4],
         ['sacs', -9.4, 1.4, 1, 3],
-        ['etagere', 9.6, 2.2, 3, 1.6, 'boites'],
+        ['etagere', 9.6, 0.4, 3, 1.6, 'boites'],
         ['tonneau', -9.1, 4.8],
         ['tonneau', -9.1, 3.9],
         ['foin', -5.2, 4.9, 2, 2],
         ['brouette', -6.6, 0.8, 1],
-        ['balai', -9.2, -5.6, 0]
+        ['balai', -9.35, -5.6, 0]
       ]
     });
     logis(50, -52, 2, 'longue', {fume: 1, col: '#fbeccb', vol: '#26b3c4'});
@@ -1147,9 +1153,9 @@ graine(1506930636);
       tile: '#8d8f90',
       vol: '#e2553f',
       decor: [
-        ['etabli', -5.4, -4.6, 0, 3],
-        ['casiers', -2.2, -4.6, 0, 3],
-        ['etabli', 1.6, -4.6, 0, 2.4],
+        ['etabli', -4.8, -4.6, 0, 2.2],
+        ['casiers', -1.35, -4.6, 0, 3],
+        ['etabli', 2.72, -4.6, 0, 2.1],
         ['moteur', 1.6, -1.6, 1],
         ['pneus', -7, 0.6, 0, 5],
         ['pneus', -7, 1.5, 0, 3],
@@ -1161,7 +1167,7 @@ graine(1506930636);
         // le bureau du patron, une pièce dans le coin, avec sa porte sur l'arrière
         ['bureau', 7.6, -2.3, 3, 1.1],
         ['chaise', 6.75, -2.3, 1],
-        ['etagere', 4.1, -1.75, 1, 0.8, 'boites'],
+        ['etagere', 4.1, -1.43, 1, 0.68, 'boites'],
         ['plante', 7.2, -4.3],
         ['lampe', 6, -2.6, 0, EMAIL]
       ],
@@ -1198,7 +1204,7 @@ graine(1506930636);
     hall: 1,
     roof: '#5d5348',
     decor: [
-      ['filet', -2.6, 0.2, 1],
+      ['filet', -2.6, 1.65, 1, 1.5],
       ['cannes', 1.6, -2.6, 0],
       ['lit', -2.1, -2.6, 0, 0.8, '#5f7358'],
       ['caisse', 2.1, 0.4, 1, 0.6],

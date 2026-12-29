@@ -176,10 +176,13 @@ class Interieur {
   }
   // le même, à une hauteur quelconque
   meubleA(y, nom, u, v, q = 0, ...o) {
-    const d = this.P.length / 3;
+    const d = this.P.length / 3,
+      i = this.I.length;
     this.solides = [];
     this.poser(u, v, q, y);
     MEUBLES[nom](this, ...o);
+    // pour le contrôle des plans : quel meuble a dessiné quoi
+    if (navigator.webdriver) (this.b.meubles ||= []).push({nom, r: this, i, j: this.I.length});
     const l = this.solides;
     for (const e of l) e.nom = nom;
     if (l.length) {
@@ -305,12 +308,13 @@ class Interieur {
         porte(
           this.b,
           X,
-          y0 + 0.02,
+          y0 + 0.01,
           Z,
           axe ? dir(0, 1) : dir(1, 0),
           axe ? dir(sens, 0) : dir(0, sens),
-          t.l - 0.1,
-          2.08,
+          // elle recouvre son chambranle : fermée, on ne voit pas le jour autour
+          t.l + 0.02,
+          2.14,
           1,
           t.a - a0 < a1 - t.a ? -1 : 1,
           ['#a8794c', '#6f8f86', '#b9a98a', '#8a5c3a'][floor(hz(this.b.x, p, t.a) * 4)]
@@ -667,10 +671,11 @@ const MEUBLES = {
   },
   // planche au mur avec crochets et casseroles
   batterie(m, w = 1.1) {
+    const n = w < 0.7 ? 2 : 4;
     m.bo(0, 1.72, 0.1, w, 0.035, 0.2, BOISF);
-    RANGE.bocaux(m, 1.755, w, 0.2, 4);
-    for (let i = 0; i < 4; i++) {
-      const x = (i - 1.5) * w * 0.26,
+    RANGE.bocaux(m, 1.755, w, 0.2, n);
+    for (let i = 0; i < n; i++) {
+      const x = ((i - (n - 1) / 2) * w * 1.04) / n,
         r = 0.07 + (i % 3) * 0.02;
       m.bo(x, 1.5, 0.06, 0.02, 0.2, 0.02, FER);
       m.geo(new T.CylinderGeometry(r, r, 0.05, 10), x, 1.46, 0.07, i % 2 ? '#a65f43' : FER, PI / 2);
@@ -1108,10 +1113,21 @@ const MEUBLES = {
     for (const s of [-1, 1]) for (const t of [-1, 1]) m.bo(s * 0.3, 0, t * 0.2, 0.05, 0.46, 0.05, '#a4412f', s * 0.12);
     m.so(0, 0, 0, 0.7, 0.98, 0.46, 'steel');
   },
-  filet(m) {
-    for (let i = 0; i < 7; i++) m.bo(-0.9 + i * 0.3, 1.1, 0.04, 0.015, 1.1, 0.015, '#8a7a58', 0.3);
-    for (let i = 0; i < 6; i++) m.bo(0, 1.15 + i * 0.18, 0.05, 1.9, 0.014, 0.014, '#8a7a58');
-    for (let i = 0; i < 5; i++) m.bl(-0.8 + i * 0.4, 2.2, 0.06, 0.06, i % 2 ? '#c98a35' : '#a4412f', 1, 7);
+  // mailles en losange tendues sous une perche, avec ses flotteurs
+  filet(m, w = 1.6, h = 1.1, y = 1.15) {
+    const f = '#a8976c';
+    m.bo(0, y + h, 0.05, w + 0.24, 0.05, 0.05, BOISF);
+    for (const s of [-1, 1])
+      for (let c = 0.2; c < w + h - 0.1; c += 0.2) {
+        // la diagonale u + t = c, coupée aux bords du filet
+        const a = max(0, c - h),
+          b = min(w, c),
+          u = (a + b) / 2;
+        m.bo(s * (u - w / 2), y + h - (c - u) - ((b - a) * Math.SQRT2) / 2, 0.05, 0.012, (b - a) * Math.SQRT2, 0.012, f, (-s * PI) / 4);
+      }
+    for (const s of [-1, 1]) m.bo((s * w) / 2, y, 0.05, 0.02, h, 0.02, f);
+    m.bo(0, y, 0.05, w, 0.02, 0.02, f);
+    for (let i = 0; i < 5; i++) m.bl(((i - 2) * w) / 4.4, y + h - 0.03, 0.09, 0.055, i % 2 ? '#c98a35' : '#a4412f', 1, 8);
   },
   cannes(m) {
     for (let i = 0; i < 4; i++) m.bo(i * 0.14, 0, 0.14, 0.022, 2.1, 0.022, i % 2 ? BOISC : BOIS, 0.05 * (i - 1.5), -0.06);

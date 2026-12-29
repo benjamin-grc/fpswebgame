@@ -22,9 +22,7 @@ function porte(b, x, y, z, [tx, tz], [nx, nz], l, h, battants, cote, col, gene) 
 // une fois la maison meublée : chaque battant s'ouvre aussi grand que les murs et les meubles le permettent,
 // et une porte simple prend ses gonds du côté où elle s'efface le mieux
 function reglerPorte(p) {
-  const essai = ([x, z, s, w], fin) =>
-    ANGLES.find(a => {
-      if (a > fin) return false;
+  const passe = ([x, z, s, w], a) => {
       const dx = -s * p.tx * cos(a) + p.nx * sin(a),
         dz = -s * p.tz * cos(a) + p.nz * sin(a);
       return ![0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.98].some(k =>
@@ -35,7 +33,14 @@ function reglerPorte(p) {
           return abs(u * q.c - v * q.s) < q.hx + 0.03 && abs(u * q.s + v * q.c) < q.hz + 0.03;
         })
       );
-    }) || 1.6;
+    },
+    // rien sur tout le chemin du battant, pas seulement là où il s'arrête
+    essai = (gond, fin) =>
+      ANGLES.find(a => {
+        if (a > fin) return false;
+        for (let c = 0.9; c < a; c += 0.12) if (!passe(gond, c)) return false;
+        return passe(gond, a);
+      }) || 1.6;
   for (const e of p.v) {
     const [x, z, s, w] = e.gond,
       a = essai(e.gond, e.angle);

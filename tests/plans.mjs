@@ -222,6 +222,72 @@ export const plans = () => {
               if (!murs.some(e => dans(e, x, z, 0.01)))
                 pb.push([b.nom || 'bâtiment', b.x, b.z, 'étage ' + f, 'ouverture dans un angle', x.toFixed(1), z.toFixed(1)].join(' '));
     }
+  // ce que chaque meuble dessine, triangle par triangle : rien d'accroché devant une fenêtre, rien sur le chemin d'une porte
+  const traces = new Map(),
+    trace = b => {
+      if (!traces.has(b))
+        traces.set(
+          b,
+          (b.meubles || []).map(({nom, r, i, j}) => {
+            const t = [];
+            for (let k = i; k < j; k += 3) {
+              const q = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+              for (let e = 0; e < 3; e++) {
+                const n = r.I[k + e] * 3,
+                  [x, z] = r.monde(r.P[n], r.P[n + 2]);
+                [x, r.P[n + 1], z].forEach((v, a) => {
+                  q[a] = Math.min(q[a], v);
+                  q[a + 3] = Math.max(q[a + 3], v);
+                });
+              }
+              t.push(q);
+            }
+            return {nom, t};
+          })
+        );
+      return traces.get(b);
+    };
+  for (const b of g.blds)
+    for (const [x, y, z, ox, oz, large] of b.baies || []) {
+      const l = large / 2 - 0.03,
+        entre_ = (a, c) => [Math.min(a, c), Math.max(a, c)],
+        [x0, x1] = ox ? entre_(x - ox * 0.2, x - ox * 0.75) : [x - l, x + l],
+        [z0, z1] = oz ? entre_(z - oz * 0.2, z - oz * 0.75) : [z - l, z + l];
+      for (const {nom, t} of trace(b)) {
+        const v = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9],
+          r = [x0, y - 0.45, z0, x1, y + 0.55, z1];
+        for (const q of t)
+          if ([0, 1, 2].every(k => q[k] < r[k + 3] && q[k + 3] > r[k]))
+            for (let k = 0; k < 3; k++) {
+              v[k] = Math.min(v[k], Math.max(q[k], r[k]));
+              v[k + 3] = Math.max(v[k + 3], Math.min(q[k + 3], r[k + 3]));
+            }
+        const aire = Math.max(0, ox ? v[5] - v[2] : v[3] - v[0]) * Math.max(0, v[4] - v[1]);
+        if (aire > 0.08)
+          pb.push([b.nom || 'bâtiment', b.x, b.z, nom, 'devant une fenêtre', x.toFixed(1), y.toFixed(1), z.toFixed(1)].join(' '));
+      }
+    }
+  for (const p of g.portes) {
+    const vus = new Set();
+    for (const e of p.v) {
+      const [x, z, s, w] = e.gond;
+      for (let a = 0.1; a <= e.angle + 0.001; a += 0.09) {
+        const dx = -s * p.tx * Math.cos(a) + p.nx * Math.sin(a),
+          dz = -s * p.tz * Math.cos(a) + p.nz * Math.sin(a);
+        for (let k = 0.12; k < w; k += 0.05) {
+          const X = x + dx * k,
+            Z = z + dz * k;
+          for (const {nom, t} of trace(p.b))
+            if (nom !== 'tapis' && t.some(q => X > q[0] && X < q[3] && Z > q[2] && Z < q[5] && q[4] > p.y + 0.05 && q[1] < p.y + 2.05))
+              vus.add(nom);
+        }
+      }
+    }
+    if (vus.size)
+      pb.push(
+        [p.b.nom || 'bâtiment', p.b.x, p.b.z, 'porte qui traverse', p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1), ...vus].join(' ')
+      );
+  }
   // derrière chaque porte d'entrée : la place d'entrer, et des battants qui ne restent pas en travers
   for (const p of g.portes) {
     if (p.v.length < 2) continue;

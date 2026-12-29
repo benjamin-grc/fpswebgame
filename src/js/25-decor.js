@@ -78,11 +78,15 @@ function finish() {
   }
 }
 const _o = new T.Object3D();
+// deux faces posées exactement au même endroit scintillent (l'angle de deux murs, une plinthe au nu du mur). Chaque boîte
+// est donc dessinée plus épaisse d'un rien, jamais comme sa voisine ; un ornement passe toujours devant le mur qui le porte
+const rien = (i, long) => (long ? 0.0024 : 0.0002) + ((i * 0.618) % 1) * 0.0014;
 // élément de décor sans collision ; on=0 le fait disparaître avec son mur
 function poseDeco(a, on) {
   _o.position.set(a[0], a[1], a[2]);
   _o.rotation.set(a[8], a[7], a[9], 'YXZ');
-  on ? _o.scale.set(a[3], a[4], a[5]) : _o.scale.setScalar(0);
+  const e = 0.0044 + rien(a.i, a[3] > a[5]);
+  on ? _o.scale.set(a[3] + e, a[4] + e, a[5] + e) : _o.scale.setScalar(0);
   _o.updateMatrix();
   a.im.setMatrixAt(a.i, _o.matrix);
   a.im.instanceMatrix.needsUpdate = true;
@@ -109,7 +113,8 @@ function place(b) {
   if (!b.im) return;
   _o.position.set(b.x, b.y, b.z);
   _o.rotation.set(0, b.yaw, 0);
-  b.on ? _o.scale.set(b.hx * 2, b.hy * 2, b.hz * 2) : _o.scale.setScalar(0);
+  const e = rien(b.i, b.hx > b.hz);
+  b.on ? _o.scale.set(b.hx * 2 + e, b.hy * 2 + e, b.hz * 2 + e) : _o.scale.setScalar(0);
   _o.updateMatrix();
   b.im.setMatrixAt(b.i, _o.matrix);
   b.im.instanceMatrix.needsUpdate = true;

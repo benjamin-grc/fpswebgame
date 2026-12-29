@@ -73,7 +73,7 @@ const PLANS = {
       ['plan', -2.95, -3.6, 0, 0.9],
       ['cuisiniere', -2.03, -3.6, 0],
       ['frigo', -1.2, -3.6, 0],
-      ['batterie', -2.95, -3.6, 0, 0.9],
+      ['batterie', -2.62, -3.6, 0, 0.5],
       ['table', -1.5, -1.2, 0, 1.4, 0.75],
       ['chaise', -1.85, -0.52, 2],
       ['chaise', -1.15, -0.52, 2],
@@ -84,7 +84,7 @@ const PLANS = {
       ['horloge', 1.1, 0.35, 1],
       ['patere', 1.1, -0.65, 1],
       ['caisse', 4.2, -3.1, 0, 0.6, 2],
-      ['balai', 3.4, -3.6, 0]
+      ['balai', 4.6, -2.45, 3]
     ]
   },
   // cuisine à gauche, grand séjour autour de la cheminée ; deux portes, on tourne
@@ -109,7 +109,7 @@ const PLANS = {
       ['chaise', -5.2, 1.55, 0],
       ['etagere', -5.6, -2.52, 1, 0.9, 'bocaux'],
       ['lampe', -4.2, 1.2, 0, '#d8cba8'],
-      ['cheminee', -1.9, 0, 1, 1.7],
+      ['cheminee', -1.9, 0, 1, 1.3],
       ['tapis', 0.4, 0, 1, 1.9, 1.8, '#5f7358', '#d8c49a'],
       ['canape', 2.2, 0, 3, 1.8, '#5f7358'],
       ['tableBasse', 0.7, 0, 1],
@@ -123,9 +123,9 @@ const PLANS = {
       ['lampe', 0.4, -2.9],
       ['lampe', 0.8, 0.8],
       ['tableau', -1.9, 1.35, 1],
-      ['patere', 5.05, 3.6, 2, 0.8],
-      ['caisse', 5.2, -3.1, 0, 0.6, 1],
-      ['plante', 4.4, -3.3]
+      ['patere', 5.2, -3.6, 0, 0.7],
+      ['caisse', 5.2, -2.6, 0, 0.6, 1],
+      ['plante', 2.1, 1.3]
     ]
   },
   // petite maison : cuisine et table devant, chambre au fond
@@ -150,18 +150,18 @@ const PLANS = {
       ['table', -1.45, 2.7, 0, 1.2, 0.75],
       ['chaise', -1.45, 3.33, 2],
       ['chaise', -2.25, 2.7, 1],
-      ['chaise', -0.65, 2.7, 3],
-      ['buffet', -0.42, 0.1, 0, 0.8],
+      ['chaise', -0.75, 2.55, 3],
+      ['buffet', -0.37, 0.1, 0, 0.7],
       ['lampe', -1.45, 2.4],
       ['patere', 0.1, -0.9, 1, 0.8],
       ['lit', -3.6, -2.15, 1, 1.2, '#a4553d'],
       ['chevet', -3.6, -1.2, 1],
       ['armoire', -2.95, -0.1, 2, 1.1],
-      ['commode', -1.55, -3.6, 0, 0.8],
+      ['commode', -1.9, -3.6, 0, 0.6, 0],
       ['tapis', -1, -2.1, 1, 1.3, 0.9, '#7d8f6a'],
       ['lampe', -1.8, -1.8, 0, '#efe2c2'],
       ['caisse', 3.2, -3.1, 0, 0.6, 3],
-      ['balai', 2.4, -3.6, 0]
+      ['balai', 3.6, -2.45, 3]
     ]
   },
   // magasin sur toute la façade, réserve derrière
@@ -309,7 +309,7 @@ const PLANS = {
       ['patere', 2.1, -0.6, 1, 1.2],
       ['banc', 2.4, 0.1, 1, 2.4],
       ['affiches', 5.6, -3.1, 3, 1],
-      ['balai', 4.4, -3.6, 0]
+      ['balai', 5.2, -3.6, 0]
     ]
   },
   // attente dans le couloir, salle de soins devant, consultation et pharmacie derrière
@@ -348,10 +348,10 @@ const PLANS = {
       ['plan', 0, -0.1, 2, 1.8],
       ['caisse', 1.45, -3.2, 0, 0.6],
       ['banc', 2.4, -0.1, 1, 1.3],
-      ['affiches', 2.1, 3, 1, 1],
-      ['plante', 4.3, -3.3],
+      ['affiches', 2.1, -0.1, 1, 1],
+      ['plante', 5.2, -2.7],
       ['lampe', 3.2, 0, 0, EMAIL],
-      ['balai', 5, -3.6, 0]
+      ['balai', 5.2, -3.6, 0]
     ]
   },
   // on entre dans un grand accueil ouvert : l'escalier est en face à droite, le couloir file jusqu'à la porte de derrière.
@@ -375,7 +375,7 @@ const PLANS = {
     ],
     meubles: [
       ['poteau', 1, 2],
-      ['comptoir', -1.8, 3.95, 1, 2.1, '#51606f'],
+      ['comptoir', -1.95, 3.78, 1, 1.9, '#51606f'],
       ['bureau', -3.9, 4.5, 1, 1.3],
       ['chaise', -4.25, 4.5, 1],
       ['affiches', -1.1, 2.1, 0, 1.3],
@@ -388,9 +388,9 @@ const PLANS = {
       ['casiers', 4.6, -4.6, 3, 3],
       ['caisse', 4.2, -3.2, 0, 0.7],
       ['lampe', 2, -2, 0, EMAIL],
-      ['bureau', -2.4, -0.1, 1, 1.3],
-      ['chaise', -2.75, -0.1, 1],
-      ['chaise', -1.3, -0.1, 3],
+      ['bureau', -2.4, 0.12, 1, 1.3],
+      ['chaise', -2.75, 0.12, 1],
+      ['chaise', -1.3, 0.12, 3],
       ['etagere', -1.5, 1.9, 2, 1.4, 'boites'],
       ['casiers', -4.6, -0.95, 1, 3],
       ['carte', -2.6, -1.9, 0, 1.3, 1],
@@ -429,12 +429,12 @@ const ETAGES = {
       ['armoire', -2.2, 0.1, 0, 1.05],
       ['commode', -2, 3.6, 2, 1],
       ['tapis', -1.4, 2.1, 1, 1.8, 1.4, '#8f6a4c'],
-      ['fauteuil', 0.9, 3.05, 3, '#8c5a3a'],
-      ['tableau', -4.6, 2.5, 1, 0.8, 0.5, 1.75],
+      ['fauteuil', 0.9, 3.18, 3, '#8c5a3a'],
+      ['tableau', -4.6, 2.75, 1, 0.8, 0.5, 1.75],
       ['lampe', -1.6, 1.9, 0, '#efe2c2'],
       ['lit', -4.1, -3.6, 0, 0.9, '#a4553d'],
-      ['bureau', -2.1, -3.6, 0, 1.2],
-      ['chaise', -2.1, -2.68, 2],
+      ['bureau', -2.85, -3.6, 0, 1.1],
+      ['chaise', -2.85, -2.68, 2],
       ['etagere', -2.05, -0.1, 2, 0.9, 'livres', 1.5],
       ['tapis', -3, -1.9, 0, 1, 1.2, '#5f7f8a'],
       ['lampe', -3, -2, 0, '#efe2c2'],
@@ -473,7 +473,7 @@ const ETAGES = {
       ['lampe', -4, 1.6, 0, '#efe2c2'],
       ['lit', 1.9, 3.08, 3, 0.9, '#6d7a3f'],
       ['bureau', -1.2, 3.6, 2, 1.1],
-      ['chaise', -1.2, 2.72, 0],
+      ['chaise', -1.15, 2.8, 0],
       ['etagere', 0.1, 0.1, 0, 1.2, 'livres'],
       ['coffre', -1.3, 0.1, 0, '#5f7f8a'],
       ['lampe', 0, 2, 0, '#efe2c2'],
@@ -513,7 +513,7 @@ const ETAGES = {
       ['fauteuil', -1.3, 5.05, 3],
       ['etagere', -4.6, 4.1, 1, 1.4, 'boites'],
       ['carte', -0.6, 2.1, 0, 1.3, 1],
-      ['drapeau', -4.3, 2.5],
+      ['drapeau', -2.3, 5.5],
       ['tapis', -2.4, 4.5, 0, 2.2, 1.8, '#51606f', '#c9b78f'],
       ['coffreFort', 0.4, 5.6, 2],
       ['lampe', -1.6, 4, 0, EMAIL],
