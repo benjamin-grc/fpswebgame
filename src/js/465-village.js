@@ -1068,8 +1068,8 @@ graine(1506930636);
       [44, -72, 0],
       [45.3, -72, 0],
       [44.6, -72, 1.35],
-      [52.6, -80, 0],
-      [52.6, -78.5, 0],
+      [49, -83, 0],
+      [50.7, -82.8, 0],
       [56, -60, 0],
       [38, -58, 0],
       [66, -59.5, 0],
@@ -1122,8 +1122,7 @@ graine(1506930636);
     add3(k.out(), 62, 0, -56.5, 0.5);
     box('steel', 62, 0.95, -56.5, 3.6, 1.5, 2, '#000', {ghost: 1, yaw: 0.5});
     box('steel', 61.5, 2.7, -56.2, 1.6, 0.1, 1.4, '#000', {ghost: 1, yaw: 0.5});
-    box('wood', 38.4, 0.95, -74.5, 4.2, 0.8, 2, '#7d5a3a', {yaw: 1.4});
-    for (const s of [-1, 1]) deco('steel', 38.4 + s * 0.95, 0.4, -74.5, 0.25, 0.8, 0.8, '#1a1a1a');
+    R(); // garde la suite des tirages d'avant la charrette
   }
   /* garage */
   {
@@ -1178,7 +1177,7 @@ graine(1506930636);
     barrel(70.4, -10.6, 1);
     barrel(71.1, -10.4, 0);
     barrel(82.6, -10.8, 1);
-    FP.push([73, -1, 83, 6]);
+    FP.push([72.5, -3, 83.5, 6.4]);
   }
   /* cabane, ponton, barque */
   maison(-37.5, 58.6, 3, 3, 1, {
@@ -1483,6 +1482,35 @@ graine(1506930636);
   muret(30.5, -65, 38.5, -86, 1.1);
   muret(-84, -56, -78, -49, 0.9);
   muret(-60, -50, -55, -58, 0.9);
+  // au bord des routes, loin des maisons, et les restes d'une ferme dans le champ du sud ; ils ne décalent pas les tirages du village
+  {
+    const suivant = seed;
+    for (const [x0, z0, x1, z1] of [
+      [5.6, 62, 4.9, 72],
+      [-7.4, 78.5, -7.9, 88],
+      [-64, -13, -73, -13.6],
+      [-5.8, -58, -6, -67],
+      [89, -9.4, 98, -10]
+    ]) {
+      muret(x0, z0, x1, z1, 1);
+      FP.push([min(x0, x1) - 0.3, min(z0, z1) - 0.3, max(x0, x1) + 0.3, max(z0, z1) + 0.3]);
+    }
+    muret(24, 74, 32.5, 74, 1.9, 'pierre', '#cdbd9b', 0.5);
+    muret(24, 74, 24, 78, 1.9, 'pierre', '#cdbd9b', 0.5);
+    muret(24, 80.4, 24, 84, 1.2, 'pierre', '#cdbd9b', 0.5);
+    muret(32.5, 77, 32.5, 84, 1.1, 'pierre', '#cdbd9b', 0.5);
+    seed = suivant;
+    FP.push([23.4, 73.4, 33.1, 84.6]);
+    for (const [x, z, s] of [
+      [25.4, 79.2, 0.42],
+      [26, 79.7, 0.26],
+      [31.4, 75.9, 0.38],
+      [30.9, 75.2, 0.24],
+      [28.2, 84.4, 0.4],
+      [27.4, 84, 0.24]
+    ])
+      boule(x, H(x, z) + s * 0.3, z, s * 1.25, s * 0.8, s, '#cbbd9c');
+  }
   haie(-45, -40, -34, -44);
   haie(20, -46, 40, -38);
   haie(52, -10, 54, -30);
@@ -1538,11 +1566,11 @@ graine(1506930636);
       ['chaise', 11, -13.4],
       ['chaise', 11, -11.8, 2],
       ['banc', 2.6, -14.4, 1, 1.6],
-      ['banc', 0.6, -26.6, 0, 1.6],
+      ['banc', 7.4, -27.1, 0, 1.6],
       ['banc', -5.4, -14.5, 1, 1.6],
       ['caisse', 13.4, -9, 0, 0.7, 1],
       ['lavoir', -44, 1.2, 0],
-      ['bucher', -12, -49.7, 2, 2.4],
+      ['bucher', -12, -49.12, 2, 2.4],
       // derrière les maisons de l'ouest : le potager du premier, la tonnelle du second
       ['potager', -45.2, -25.2, 0, 3],
       ['tournesols', -45.2, -27.5, 0, 9],
@@ -1560,7 +1588,7 @@ graine(1506930636);
       ['epouvantail', -33.6, 9],
       ['dalles', -31, 8.4, 0, 6.8],
       ['cloture', -29.4, 13.8, 0, 3],
-      ['bucher', -27.3, 0, 1, 2],
+      ['bucher', -27.88, 0, 1, 2],
       // cour de la boulangerie et jardins de la grand-rue
       ['cabanon', -18.4, 6.5, 1, '#7d6a52'],
       ['tonneau', -14, 5.2],
@@ -1588,8 +1616,8 @@ graine(1506930636);
       ['bucher', 48.7, -18.6, 3, 2.2],
       ['brouette', 40.4, -20.2, 0],
       // jardins de l'est
-      ['bucher', 24.6, 9.8, 0, 2.4],
-      ['caisse', 14.7, 9.4, 0, 0.8, 2],
+      ['bucher', 24.6, 9.12, 0, 2.4],
+      ['caisse', 13.4, 9.1, 0, 0.8, 2],
       ['potager', 19.6, 14.6, 0, 3],
       ['tonnelle', 24.6, 13.6],
       ['table', 24.6, 13.6, 0, 1.8, 0.85],
@@ -1620,12 +1648,13 @@ graine(1506930636);
       ['cloture', 61.4, -48.2, 1, 5.6],
       ['brouette', 63.6, -72.4, 1],
       ['foin', 66, -78, 1, 2],
+      ['charrette', 38.3, -74.6, 0.9, 1],
       ['sacs', 40, -69.6, 1, 3]
     ])
       I.meuble(0, ...q);
     // rien ne pousse dedans, aucun arbre dessus
     for (const [x, z, u, w] of [
-      [4.6, -24.2, 2.1, 2.1],
+      [4.6, -24.2, 3.2, 3.2],
       [7.5, -11, 1.4, 0.7],
       [0.9, -21, 0.7, 1.4],
       [8.6, -20.4, 0.7, 1.4],
@@ -1657,9 +1686,33 @@ graine(1506930636);
       [21.6, 38.6, 2.4, 2.2],
       [28.2, 38.4, 1.4, 1.2],
       [59.4, -52.6, 0.9, 2],
-      [65.4, -66.4, 0.7, 1.7]
+      [65.4, -66.4, 0.7, 1.7],
+      [38.3, -74.6, 1.4, 2.4],
+      // le coin de jardin derrière la cabane, où le blé poussait
+      [-45.8, -24.5, 4.6, 3.4]
     ])
       FP.push([x - u, z - w, x + u, z + w]);
+    // au large : de quoi s'abriter le long des routes et dans les champs
+    for (const [nom, x, z, q, ...o] of [
+      ['calvaire', -5.4, 47.6, 0.1],
+      ['charrette', 8.2, 84, 0.35],
+      ['meule', 15.6, 66.5],
+      ['meule', -16.5, 77],
+      ['meule', 18.4, 97],
+      ['grumes', -9.2, 68.5, 0.9],
+      ['grumes', 62.4, -30.5, 0.35],
+      ['grumes', -71, -3.3, 0.05],
+      ['charrette', -84.5, -12.2, 0.1, 0],
+      ['meule', -102, -14],
+      ['meule', 101.5, 9.6],
+      ['charrette', 90.6, 2.6, 0.25],
+      ['meule', -58, -43.5],
+      ['meule', -33, -92]
+    ]) {
+      const l = nom === 'meule' || nom === 'calvaire' ? 1.6 : 2.5;
+      I.meubleA(H(x, z) - (nom === 'calvaire' ? 0.04 : 0.08), nom, x, z, q, ...o);
+      FP.push([x - l, z - l, x + l, z + l]);
+    }
     I.fin(G);
     b.toujours = 1;
     dehors.push(b);
@@ -1675,7 +1728,7 @@ graine(1506930636);
     FP.push([x - 1.8, z - 1.8, x + 1.8, z + 1.8]);
   };
   vcar(6.4, -4.6, 0.12, '#a8503f');
-  vcar(35.6, -6.2, -0.1, '#557a99');
+  vcar(33.6, -5.7, -0.1, '#557a99');
   vcar(-1.4, 20.4, 1.5, '#d3c7a9');
   vcar(73.6, -17.4, 1.57, '#8fa3ad');
   vcar(-26, -9.2, -0.08, '#7d8a5c');
@@ -1694,7 +1747,7 @@ graine(1506930636);
   for (const [x, z, s] of [
     [-13.7, 17.1, 0.9],
     [-13.9, 29.1, 1],
-    [36.8, -14.6, 1.1],
+    [39, -17.1, 1.1],
     [40.5, -46.8, 1],
     [31.6, 30.6, 1]
   ])
@@ -1773,7 +1826,12 @@ graine(1506930636);
           z = ((j + 0.5) / n2) * 240 - 120,
           o = (j * n2 + i) * 4;
         d[o] = e8(vroad(x, z), -2, 2);
-        d[o + 1] = e8(hypot((x + 1) * 0.8, z + 15) - 10.5, -2, 2);
+        // les pavés : la place, le tour du monument, l'aire de la station
+        d[o + 1] = e8(
+          min(hypot((x + 1) * 0.8, z + 15) - 10.5, hypot(x - 4.6, z + 24.2) - 3.3, max(abs(x - 78) - 5.4, abs(z - 1.7) - 4.6)),
+          -2,
+          2
+        );
         d[o + 2] = e8(MC.lac(x, z), 0.8, 1.2);
         d[o + 3] = e8(ble(x, z), 0, 1);
       }

@@ -356,6 +356,79 @@ Object.assign(MEUBLES, {
     m.so(0, 0.44, 0, 1.2, 1.5, 1.2, 'stone', 1);
     m.so(0, 1.93, 0, 0.8, 2.3, 0.8, 'stone', 1);
   },
+  /* dans les champs et au bord des routes : de quoi s'abriter loin des maisons */
+  // charrette dételée, brancards au sol ; foin : chargée ou vide
+  charrette(m, foin = 1) {
+    const b = '#8a6240',
+      f = '#6b4527';
+    m.bo(0, 0.8, 0, 3.6, 0.1, 1.76, b);
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 3; k++) m.bo(0, 0.92 + k * 0.19, s * 0.86, 3.6, 0.16, 0.05, k % 2 ? '#94693f' : b);
+      for (const x of [-1.7, -0.6, 0.6, 1.7]) m.bo(x, 0.74, s * 0.91, 0.08, 0.8, 0.06, f);
+      m.rond(-0.35, 0.62, s * 1.04, 0.62, 0.09, f, 1, 16);
+      m.rond(-0.35, 0.62, s * 1.045, 0.5, 0.1, '#a37a4c', 1, 16);
+      for (let k = 0; k < 4; k++) m.bo(-0.35, 0.12, s * 1.06, 0.07, 1, 0.1, f, (k * PI) / 4);
+      m.rond(-0.35, 0.62, s * 1.1, 0.13, 0.14, FER, 1, 9);
+      m.bo(2.6, 0.42, s * 0.5, 2.1, 0.09, 0.09, f, -0.36);
+    }
+    for (let k = 0; k < 3; k++) m.bo(-1.8, 0.92 + k * 0.19, 0, 0.05, 0.16, 1.7, k % 2 ? '#94693f' : b);
+    m.rond(-0.35, 0.62, 0, 0.06, 2.1, FER, 1, 7);
+    m.so(0, 0.2, 0, 3.6, 1.3, 1.8);
+    if (!foin) return;
+    for (const [x, y, z, r, c] of [
+      [-1, 1.2, 0, 0.88, '#d9b04a'],
+      [0.35, 1.2, 0.05, 0.92, '#e0bb58'],
+      [1.15, 1.12, -0.05, 0.68, '#d3a843'],
+      [-0.3, 1.62, 0, 0.72, '#e3c166']
+    ])
+      m.bl(x, y, z, r, c, 0.66, 9);
+    m.so(0, 1.5, 0, 2.7, 0.5, 1.3, 'bag');
+  },
+  // grumes : six troncs empilés entre quatre pieux
+  grumes(m) {
+    for (const [z, y] of [
+      [-0.6, 0.29],
+      [0, 0.29],
+      [0.6, 0.29],
+      [-0.3, 0.8],
+      [0.3, 0.8],
+      [0, 1.31]
+    ]) {
+      const l = 4 + hz(z, y) * 0.5;
+      m.rond(0, y, z, 0.29, l, y > 1 ? '#7a5b40' : '#6b4d35', 0, 10);
+      for (const s of [-1, 1]) m.rond((s * l) / 2, y, z, 0.24, 0.03, '#d3b184', 0, 10);
+    }
+    for (const s of [-1, 1]) for (const t of [-1, 1]) m.bo(s * 1.4, 0, t * 0.96, 0.1, 1.15, 0.1, '#8a6240');
+    m.so(0, 0, 0, 4.2, 0.62, 1.8, 'wood', 1);
+    m.so(0, 0.62, 0, 4.2, 0.9, 1, 'wood', 1);
+  },
+  // meule de foin à l'ancienne, autour de son mât
+  meule(m) {
+    m.cy(0, 0, 0, 1.35, 1.25, '#d3a843', 1.55, 14);
+    m.cy(0, 1.25, 0, 1.55, 1.5, '#dcb452', 0.22, 14);
+    for (let i = 0; i < 9; i++)
+      m.bl(cos(i * 0.7) * 1.32, 0.1, sin(i * 0.7) * 1.32, 0.3 + (i % 3) * 0.06, i % 2 ? '#c99c3a' : '#dcb452', 0.45, 6);
+    m.bo(0, 2.7, 0, 0.07, 0.55, 0.07, '#7a5434');
+    m.so(0, 0, 0, 2.6, 1.7, 2.6, 'bag');
+    m.so(0, 1.7, 0, 1.3, 0.8, 1.3, 'bag');
+  },
+  // calvaire de carrefour
+  calvaire(m) {
+    const p = '#d2c7ab',
+      q = '#c0b496';
+    m.bo(0, 0, 0, 2.3, 0.3, 2.3, q);
+    m.bo(0, 0.3, 0, 1.6, 0.28, 1.6, p);
+    m.bo(0, 0.58, 0, 0.86, 0.95, 0.86, q);
+    m.bo(0, 1.53, 0, 1.02, 0.12, 1.02, p);
+    m.bo(0, 1.65, 0, 0.3, 2.3, 0.26, p);
+    m.bo(0, 3.05, 0, 1.25, 0.28, 0.25, p);
+    m.bl(0.55, 0.62, 0.62, 0.17, FEUIL[0], 0.9, 6);
+    m.bl(0.6, 0.76, 0.62, 0.08, '#e3b84f', 1, 5);
+    m.so(0, 0, 0, 2.3, 0.3, 2.3, 'stone', 1);
+    m.so(0, 0.3, 0, 1.6, 0.28, 1.6, 'stone', 1);
+    m.so(0, 0.58, 0, 0.95, 1.07, 0.95, 'stone', 1);
+    m.so(0, 1.65, 0, 0.3, 2.3, 0.3, 'stone', 1);
+  },
   /* ferme et forge */
   // stalle : une cloison basse de planches entre deux poteaux, le long de x depuis le mur (en x = 0)
   stalle(m, l = 2.6, h = 1.3) {

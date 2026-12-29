@@ -20,7 +20,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.seg input:focus-
 #hud::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(24,30,44,.5),transparent 190px)}
 #vig,#hurt{position:absolute;inset:0}
 #vig{background:radial-gradient(ellipse at center,transparent 58%,rgba(24,20,34,.34))}
-#hurt{background:radial-gradient(ellipse at center,transparent 35%,rgba(151,50,34,.78));opacity:0}
+#hurt{background:radial-gradient(ellipse at center,transparent 42%,rgba(151,50,34,.72));opacity:0}
 /* flash : voile plein écran, sous les compteurs */
 #eclat{position:absolute;inset:0;background:#fffdf3}
 /* une bande de papier sombre : tout ce qui s'écrit par-dessus l'image */

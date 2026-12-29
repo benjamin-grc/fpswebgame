@@ -130,6 +130,8 @@ function halo(it) {
   _o.scale.setScalar(petit ? 0.62 : 1);
   _o.updateMatrix();
   a.setMatrixAt(a.count++, _o.matrix);
+  // le trait de lumière est réservé à ce qui est rare : partout, on aurait dit des piquets blancs
+  if (!it.rar) return;
   _o.position.y = y;
   _o.scale.set(1, petit ? 0.6 : 1, 1);
   _o.updateMatrix();
