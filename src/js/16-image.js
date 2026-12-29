@@ -21,6 +21,7 @@ const post = {
       px: {value: new T.Vector2()},
       nf: {value: new T.Vector2(0.08, 900)},
       w: {value: 1.3},
+      ne: {value: 0},
       s: {value: 0},
       tf: {value: new T.Vector2(1, 1)},
       sv: {value: new T.Vector3()},
@@ -35,7 +36,7 @@ const post = {
       mw: {value: new T.Matrix3()}
     },
     vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt;uniform int nn;uniform vec4 nb[4],np[72];uniform float nd[4];uniform mat3 mw;
+    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt,ne;uniform int nn;uniform vec4 nb[4],np[72];uniform float nd[4];uniform mat3 mw;
  float z(vec2 p){float q=texture2D(d,p).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-q*(nf.y-nf.x));}
  void main(){vec4 c=texture2D(a,u);float z0=z(u);vec2 e=px*w;
  // rupture de profondeur : silhouette et angles, pas les surfaces fuyantes
@@ -43,6 +44,8 @@ const post = {
  float h=z(u+vec2(e.x,0.))+z(u-vec2(e.x,0.))-2.*z0,v=z(u+vec2(0.,e.y))+z(u-vec2(0.,e.y))-2.*z0,q=(z(u+e)+z(u-e)-2.*z0)*.7;
  float k=max(max(max(h,v),q),0.)/z0,o=smoothstep(.02,.06,k)*(1.-smoothstep(55.,130.,z0))*smoothstep(.5,.95,min(min(c.a,min(texture2D(a,u+e).a,texture2D(a,u-e).a)),min(min(texture2D(a,u+vec2(e.x,0.)).a,texture2D(a,u-vec2(e.x,0.)).a),min(texture2D(a,u+vec2(0.,e.y)).a,texture2D(a,u-vec2(0.,e.y)).a))));
  vec2 t=u-.5;float r=dot(t,t);vec3 g=c.rgb;
+ // décor calculé plus petit que l'écran : on lui rend un peu de piqué
+ if(ne>0.){vec3 m=(texture2D(a,u+vec2(px.x,0.)).rgb+texture2D(a,u-vec2(px.x,0.)).rgb+texture2D(a,u+vec2(0.,px.y)).rgb+texture2D(a,u-vec2(0.,px.y)).rgb)*.25;g=max(g+clamp((g-m)*ne,-.06,.06),0.);}
  // ralenti : les bords filent vers le centre
  if(s>.003){float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));vec3 b=vec3(0.);for(int i=0;i<10;i++)b+=texture2D(a,u-t*(float(i)+j)*.0115*s).rgb;g=mix(g,b*.1,smoothstep(.015,.16,r)*s);}
  {ivec2 o0=ivec2(floor(u/px*.5-.5))-1,om=textureSize(oc,0)-1;vec2 kk=vec2(0.);for(int i=0;i<16;i++)kk+=texelFetch(oc,clamp(o0+ivec2(i%4,i/4),ivec2(0),om),0).rg;kk*=.0625;float k2=min(1.,kk.r*1.3)*c.a;g*=mix(vec3(1.),vec3(.7,.66,.71),k2);
@@ -109,8 +112,12 @@ const occ_ = {
   q.frustumCulled = false;
   occ_.s.add(q);
 }
+// taille du décor par rapport à celle de l'écran : elle baisse d'un cran quand la machine peine, l'arme et les textes restent nets
+let echelle = 1;
 function postSize() {
-  const v = ren.getDrawingBufferSize(new T.Vector2());
+  const v = ren.getDrawingBufferSize(new T.Vector2()).multiplyScalar(echelle).round();
+  v.x = max(1, v.x);
+  v.y = max(1, v.y);
   if (post.rt) {
     post.rt.depthTexture.dispose();
     post.rt.dispose();
@@ -129,6 +136,9 @@ function postSize() {
   post.m.uniforms.d.value = r.depthTexture;
   post.m.uniforms.px.value.set(1 / v.x, 1 / v.y);
   post.m.uniforms.w.value = max(1, v.y / 1350);
+  post.m.uniforms.ne.value = (1 - echelle) * 0.9;
+  // fumées et flammes : leur taille se compte en points de cette image
+  for (const p of [smoke, fire]) p.m.material.uniforms.h.value = v.y * 0.75;
   if (occ_.rt) occ_.rt.dispose();
   occ_.rt = new T.WebGLRenderTarget(max(1, v.x >> 1), max(1, v.y >> 1), {depthBuffer: false});
   post.m.uniforms.oc.value = occ_.rt.texture;

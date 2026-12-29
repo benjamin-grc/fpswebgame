@@ -64,7 +64,8 @@ async function page(nom, suite = '') {
   const pg = await (await b.newContext({viewport: {width: 900, height: 600}, locale: 'fr-FR'})).newPage();
   pg.on('pageerror', e => erreurs.push(`${nom} : ${e.stack.slice(0, 600)}`));
   await pg.addInitScript('window.requestAnimationFrame=()=>1');
-  await pg.goto(SITE + suite, {waitUntil: 'domcontentloaded'});
+  // la première page est longue à venir sur une petite machine sans carte graphique
+  await pg.goto(SITE + suite, {waitUntil: 'domcontentloaded', timeout: 180000});
   pg.ev = js => pg.evaluate(js);
   pg.attend = async (js, quoi, t = 8000) => {
     for (const fin = Date.now() + t; Date.now() < fin; await dors(60)) if (await pg.ev(js)) return;

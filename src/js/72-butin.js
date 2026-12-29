@@ -789,12 +789,12 @@ function upZone(dt) {
 }
 function survivants(dt) {
   const n = bots.filter(b => !b.dead).length + (me.dead ? 0 : 1);
-  $('alv').textContent = `${n} survivant${n > 1 ? 's' : ''}`;
+  inscrire($('alv'), `${n} survivant${n > 1 ? 's' : ''}`);
   const z = $('zn'),
     s = Math.ceil(zone.t),
     out = outside(me.p) && !me.dead;
-  z.className = out ? 'out' : '';
-  z.textContent = out ? 'Hors zone, revenez dans le cercle' : zone.mv ? `La zone se referme, ${s} s` : `Fermeture dans ${s} s`;
+  habit_(z, out ? 'out' : '');
+  inscrire(z, out ? 'Hors zone, revenez dans le cercle' : zone.mv ? `La zone se referme, ${s} s` : `Fermeture dans ${s} s`);
   if (!me.dead && n === 1 && (winT += dt) > 1.6) endLoot(true);
 }
 // ce qui se ramasse en marchant dessus : ça me sert, et j'ai la place
@@ -848,6 +848,7 @@ function upLoot(dt) {
     it.g.visible =
       hypot(ps.x - cam.position.x, ps.z - cam.position.z) < (it.k === 'x' ? 26 : cur !== MA ? 38 : 60) &&
       (cur === MA || abs(ps.y - cam.position.y) < 7);
+    if (it.g.visible) ombreDe(it, hypot(ps.x - cam.position.x, ps.z - cam.position.z) < 13);
     if (it.g.visible && it.rar !== undefined && (it.k === 'w' || it.k === 'x' || it.k === 'y')) {
       it.sp.rotation.y += dt * 0.9;
       halo(it);
@@ -877,6 +878,6 @@ function upLoot(dt) {
       }
     }
   }
-  $('arb').firstChild.style.width = me.ar + '%';
+  styler($('arb').firstChild, 'width', Math.ceil(me.ar) + '%');
   if (zone.on) survivants(dt);
 }

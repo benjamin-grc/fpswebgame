@@ -225,7 +225,7 @@ function upMe(dt) {
   cam.updateMatrixWorld(true);
   /* arme à l'écran */
   for (const q of W) q.g.visible = q === w && !(w.scope && ad > 0.86);
-  $('scope').hidden = !(w.scope && ad > 0.86);
+  montre($('scope'), w.scope && ad > 0.86);
   if (w.bip) w.bip.rotation.x = damp(w.bip.rotation.x, w.mo.bip && me.cr && ad > 0.2 ? -1.45 : 0, 9, dt);
   const rd = (dt / slo.f) * 60 + 0.01,
     ix = clamp(inp.mx / rd, -40, 40),
@@ -410,15 +410,21 @@ function upMe(dt) {
   const gap = 26 + v * 3,
     cr = $('cross'),
     i = cr.children;
-  cr.style.opacity = rl ? 0 : (1 - ad * 1.6) * (1 - S1) * (me.rel ? 0 : 1);
-  i[0].style.top = -gap - 9 + 'px';
-  i[1].style.top = gap + 'px';
-  i[2].style.left = -gap - 9 + 'px';
-  i[3].style.left = gap + 'px';
-  $('hurt').style.opacity = clamp((100 - me.hp) / 110, 0, 0.9) + max(0, 0.35 - me.lastHit) * 0.8;
-  $('vig').style.opacity = 0.55 + me.sup * 0.45 + ad * 0.25;
-  $('hpb').firstChild.style.width = me.hp + '%';
-  $('hpb').className = me.hp < 35 ? 'bas' : '';
+  montre(cr, !rl);
+  if (!rl) {
+    styler(cr, 'opacity', centi((1 - ad * 1.6) * (1 - S1) * (me.rel ? 0 : 1)));
+    const e = Math.round(gap * 2) / 2;
+    styler(i[0], 'transform', `translateY(${-e - 9}px)`);
+    styler(i[1], 'transform', `translateY(${e}px)`);
+    styler(i[2], 'transform', `translateX(${-e - 9}px)`);
+    styler(i[3], 'transform', `translateX(${e}px)`);
+  }
+  const mal = centi(clamp((100 - me.hp) / 110, 0, 0.9) + max(0, 0.35 - me.lastHit) * 0.8);
+  montre($('hurt'), mal > 0);
+  styler($('hurt'), 'opacity', mal);
+  styler($('vig'), 'opacity', centi(0.55 + me.sup * 0.45 + ad * 0.25));
+  styler($('hpb').firstChild, 'width', Math.ceil(me.hp) + '%');
+  habit_($('hpb'), me.hp < 35 ? 'bas' : '');
   {
     const p = posture();
     if (me.pI !== p) $('pos').className.baseVal = 'p' + (me.pI = p);

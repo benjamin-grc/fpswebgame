@@ -145,6 +145,7 @@ Bot.prototype.dress = function (i) {
   }
   this.mx.update(0);
   this.up.visible = false;
+  this.porteurs = null;
   for (const l of this.l) l.visible = false;
   // casque et gilet fixés aux os, arme tenue par les deux mains
   this.up.remove(this.gun, this.hel);

@@ -7,7 +7,6 @@ function size() {
   cam.aspect = vc.aspect = w / h;
   cam.updateProjectionMatrix();
   vc.updateProjectionMatrix();
-  for (const p of [smoke, fire]) p.m.material.uniforms.h.value = h * ren.getPixelRatio() * 0.75;
 }
 addEventListener('resize', size);
 // trois niveaux : résolution, ombres, densité de la végétation
@@ -21,14 +20,9 @@ function herbe() {
 function quality() {
   const q = cfg.q;
   ren.setPixelRatio(min(devicePixelRatio || 1, [0.8, 1.25, 2][q]));
+  echelle = CRANS[(cad.k = 0)];
   const s = [1024, 2048, 3072][q];
-  if (sun.shadow.mapSize.x !== s) {
-    sun.shadow.mapSize.set(s, s);
-    if (sun.shadow.map) {
-      sun.shadow.map.dispose();
-      sun.shadow.map = null;
-    }
-  }
+  if (!sun.shadow.map || sun.shadow.mapSize.x !== s) carteOmbre(sun, s);
   herbe();
   size();
 }
@@ -37,9 +31,8 @@ let last = performance.now(),
   fN = 0,
   fW = 0,
   smT = 0,
-  slow = 0,
-  fr = 0,
-  chauffe = 0;
+  chauffe = 0,
+  fige = 0;
 function step(dt) {
   tm += dt;
   gU.value = tm;
@@ -154,6 +147,71 @@ function chronometre(debut) {
   gl.flush();
   canal.port2.postMessage(0);
 }
+/* ---------- cadence : la taille du décor suit la machine, pour que l'image ne saccade jamais ---------- */
+// une demi-seconde de mesure à la fois. Trop lent : un cran de moins, et si cela n'y change rien c'est que la carte
+// graphique n'y est pour rien, on revient. Longtemps à l'aise : on essaie un cran de plus, de moins en moins souvent si cela échoue
+const CRANS = [1, 0.92, 0.85, 0.78, 0.71, 0.64, 0.57, 0.5],
+  cad = {l: [], k: 0, ecran: 1 / 60, calme: 0, attente: 5, essai: 0, avant: 0, haut: 0, vain: 0, rien: 0, sourd: 0};
+function cranDe(k) {
+  k = clamp(k, 0, CRANS.length - 1);
+  // en dessous, on ne reconnaîtrait plus rien
+  while (k > 0 && innerHeight * ren.getPixelRatio() * CRANS[k] < 420) k--;
+  if (k === cad.k) return false;
+  cad.k = k;
+  echelle = CRANS[k];
+  postSize();
+  if (k > 5 && sun.shadow.mapSize.x > 1024) carteOmbre(sun, 1024);
+  return true;
+}
+function cadence(raw) {
+  if (state !== 'play' || raw > 0.25 || document.hidden) {
+    cad.l.length = 0;
+    cad.rien = 1.5;
+    return;
+  }
+  // les premières images d'une partie, ou celles qui suivent un changement de taille, ne comptent pas
+  if ((cad.rien -= raw) > 0) return;
+  cad.l.push(raw);
+  if (cad.l.length < 12 || cad.l.reduce((a, b) => a + b, 0) < 0.5) return;
+  // un hoquet isolé n'a rien à voir avec la taille de l'image
+  const l = cad.l.sort((a, b) => a - b).slice(0, -2),
+    m = l.reduce((a, b) => a + b, 0) / l.length;
+  cad.l = [];
+  cad.ecran = clamp(min(cad.ecran, m), 1 / 170, 1 / 60);
+  // sur un écran rapide, on vise au moins 90 images par seconde
+  const but = max(cad.ecran, 1 / 90) * 1.1;
+  cad.sourd -= 0.5;
+  if (cad.avant) {
+    // on vient de baisser : est-ce que ça a servi ? L'écran n'affiche qu'à intervalles fixes, un petit gain peut ne pas
+    // se voir ; on descend donc encore deux fois avant de conclure
+    if (m > cad.avant * 0.96) {
+      cad.rien = 0.25;
+      if (++cad.vain < 3 && cranDe(cad.k + 2)) return;
+      cad.sourd = 30;
+      cad.avant = 0;
+      cranDe(cad.haut);
+      return;
+    }
+    cad.avant = 0;
+  }
+  if (m > but) {
+    cad.calme = 0;
+    if (cad.essai) cad.attente = min(120, cad.attente * 2);
+    cad.essai = 0;
+    if (cad.sourd > 0) return;
+    cad.haut = cad.k;
+    cad.vain = 0;
+    if (cranDe(cad.k + (m > but * 1.5 ? 2 : 1))) {
+      cad.avant = m;
+      cad.rien = 0.25;
+    }
+  } else if ((cad.calme += 0.5) > cad.attente && cad.k) {
+    cad.calme = 0;
+    cad.essai = 1;
+    cranDe(cad.k - 1);
+    cad.rien = 0.25;
+  } else if (cad.calme > 3) cad.essai = 0;
+}
 // une erreur ne doit pas figer la partie : on l'affiche en haut de l'écran et on continue
 function loop(t) {
   requestAnimationFrame(loop);
@@ -183,7 +241,7 @@ function image(t) {
     $('fps').hidden = !cfg.fps;
     if (cfg.fps)
       $('fps').textContent =
-        `${Math.round(fN / fA)} i/s à l'écran, ${chrono.ms ? Math.round(1000 / chrono.ms) : '…'} possibles, pire image ${Math.round(fW * 1000)} ms, ${cv.width} × ${cv.height}`;
+        `${Math.round(fN / fA)} i/s à l'écran, ${chrono.ms ? Math.round(1000 / chrono.ms) : '…'} possibles, pire image ${Math.round(fW * 1000)} ms, ${post.rt.width} × ${post.rt.height}`;
     fA = fN = fW = 0;
   }
   let dt = clamp(raw, 0.001, 0.05);
@@ -194,24 +252,10 @@ function image(t) {
   // l'affiche cache tout : une fois les armes et le village passés par la carte graphique, on ne dessine plus rien derrière
   // (deux secondes, ou quelques images sur une machine lente ; les soldats arrivent un peu après le reste)
   if (state === 'play' || state === 'pause' || !SV) chauffe = 0;
-  if ((chauffe += max(1, raw * 40)) < 120) draw();
-  // baisse la résolution si la machine peine
-  if (state === 'play' && ++fr > 60 && raw < 0.5) {
-    slow = damp(slow, raw > 0.024 ? 1 : 0, 1.2, dt);
-    if (slow > 0.9 && ren.getPixelRatio() > 0.7) {
-      ren.setPixelRatio(max(0.7, ren.getPixelRatio() * 0.8));
-      size();
-      slow = 0;
-      fr = 0;
-      if (ren.getPixelRatio() < 1) {
-        sun.shadow.mapSize.set(1024, 1024);
-        if (sun.shadow.map) {
-          sun.shadow.map.dispose();
-          sun.shadow.map = null;
-        }
-      }
-    }
-  }
+  // en pause, seul, rien ne bouge : une image de temps en temps suffit
+  fige = state === 'pause' && !jeu.multi ? fige + 1 : 0;
+  if ((chauffe += max(1, raw * 40)) < 120 && (fige < 3 || fige % 20 === 0)) draw();
+  cadence(raw);
 }
 bots.forEach((b, i) => {
   b.spawn(cos(i * 1.7) * (5 + (i % 3) * 3), sin(i * 1.7) * (5 + (i % 3) * 3));
@@ -230,7 +274,13 @@ $('res').onclick = () => {
   resume();
 };
 window.__g = {
+  cad,
+  cadence,
+  get echelle() {
+    return echelle;
+  },
   net,
+  grain,
   appeler,
   raccrocher,
   quitterSalle,

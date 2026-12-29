@@ -74,7 +74,7 @@ function die(by, gre, wn, head) {
   inp.fire = inp.ads = false;
   me.dy = 0;
   $('dead').hidden = false;
-  $('hpb').firstChild.style.width = 0;
+  styler($('hpb').firstChild, 'width', '0%');
   astuce('');
   me.rank = bots.filter(b => !b.dead).length + 1;
   me.by = !by

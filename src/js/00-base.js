@@ -17,8 +17,24 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   ss = t => t * t * (3 - 2 * t),
   rnd = (a = 1, b) => (b === undefined ? random() * a : a + random() * (b - a)),
   sr = () => random() * 2 - 1,
+  centi = v => Math.round(v * 100) / 100,
   damp = (a, b, k, dt) => lerp(a, b, 1 - exp(-k * dt)),
   deg = PI / 180;
+// l'interface est mise à jour à chaque image : n'écrire dans la page que ce qui change vraiment, car chaque écriture,
+// même identique, oblige le navigateur à refaire sa mise en page
+const inscrire = (e, t) => {
+    if (e.textContent !== t) e.textContent = t;
+  },
+  montre = (e, oui) => {
+    if (e.hidden === oui) e.hidden = !oui;
+  },
+  habit_ = (e, c) => {
+    if (e.className !== c) e.className = c;
+  },
+  styler = (e, k, v) => {
+    const vu = e.vu_ || (e.vu_ = {});
+    if (vu[k] !== v) e.style[k] = vu[k] = v;
+  };
 let seed = 7;
 const R = () => {
     seed = (seed * 16807) % 2147483647;

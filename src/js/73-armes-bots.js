@@ -24,6 +24,7 @@ Bot.prototype.arm = function (i) {
     m.scale.setScalar(1.22);
     m.position.set(0.09, 0.36, -0.1);
     this.gun.add(m);
+    this.porteurs = null;
   }
   m.visible = true;
   this.gun.geometry = vide_;

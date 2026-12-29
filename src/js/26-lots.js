@@ -1,8 +1,7 @@
 /* ---------- grandes quantités : ne dessiner que ce qui se voit, et simplement ce qui est loin ---------- */
 // un lot : des centaines d'objets identiques, répartis entre plusieurs modèles selon leur distance.
 // niveaux : [{geo, max : distance où l'on passe au suivant (rien après le dernier), ombre}] ; liste : [x, y, z, sx, sy, sz, rotation, couleur]
-const LOTS = [],
-  _v3 = V();
+const LOTS = [];
 class Lot {
   constructor(carte, matiere, niveaux, liste) {
     this.carte = carte;
@@ -19,7 +18,7 @@ class Lot {
       if (liste[0] && liste[0][7]) im.setColorAt(0, liste[0][7]);
       im.castShadow = ombre;
       im.receiveShadow = true;
-      im.frustumCulled = false;
+      im.frustumCulled = im.matrixAutoUpdate = false;
       carte.g.add(im);
       return {im, max};
     });
@@ -93,6 +92,21 @@ function decoupe(geo, cote, garder = () => true) {
   }
   return sortie;
 }
+// la boule qui contient tous les objets d'un lot : three.js ne la calcule pas et dessinerait le lot même dans notre dos
+const _m4 = new T.Matrix4();
+function etendue(im) {
+  const g = im.geometry,
+    boite = new T.Box3(),
+    un = new T.Box3();
+  if (!g.boundingBox) g.computeBoundingBox();
+  for (let i = 0; i < im.count; i++) {
+    im.getMatrixAt(i, _m4);
+    boite.union(un.copy(g.boundingBox).applyMatrix4(_m4));
+  }
+  g.boundingSphere = boite.getBoundingSphere(new T.Sphere());
+  im.frustumCulled = true;
+  im.matrixAutoUpdate = false;
+}
 // range des objets instanciés par carrés ; chaque paquet connaît sa vraie étendue et disparaît hors champ
 function paquets(liste, cote, geo, matiere, poser) {
   const tas = new Map(),
@@ -103,16 +117,12 @@ function paquets(liste, cote, geo, matiere, poser) {
     tas.has(cle) ? tas.get(cle).push(o) : tas.set(cle, [o]);
   }
   for (const l of tas.values()) {
-    const g = new T.BufferGeometry(),
-      boite = new T.Box3();
+    const g = new T.BufferGeometry();
     g.setIndex(geo.index);
     for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]);
     const im = new T.InstancedMesh(g, matiere, l.length);
-    l.forEach((o, i) => {
-      poser(im, o, i);
-      boite.expandByPoint(_v3.set(o[0], o[1], o[2]));
-    });
-    g.boundingSphere = boite.expandByScalar(1.2).getBoundingSphere(new T.Sphere());
+    l.forEach((o, i) => poser(im, o, i));
+    etendue(im);
     im.castShadow = im.receiveShadow = true;
     sortie.push(im);
   }
@@ -172,6 +182,20 @@ class Tapis {
     while (k < this.carres.length) this.carres[k++].visible = false;
   }
 }
+// l'ombre des petites choses ne se voit que de près : au loin, elles n'en projettent plus.
+// o.porteurs est à remettre à null quand on accroche autre chose à l'objet
+function ombreDe(o, on) {
+  if (o.ombre_ === on && o.porteurs) return;
+  o.ombre_ = on;
+  if (!o.porteurs) {
+    o.porteurs = [];
+    o.g.traverse(q => {
+      if (q.castShadow) q.userData.ombre = true;
+      if (q.userData.ombre) o.porteurs.push(q);
+    });
+  }
+  for (const q of o.porteurs) q.castShadow = on;
+}
 // à appeler juste avant de dessiner, une fois la caméra en place
 function trierDecor() {
   cam.updateMatrixWorld();
@@ -185,5 +209,6 @@ function trierDecor() {
   for (const b of bots) {
     boule_.center.copy(b.g.position).y += 1;
     b.b.visible = champ_.intersectsSphere(boule_);
+    ombreDe(b, hypot(b.g.position.x - p.x, b.g.position.z - p.z) < 55);
   }
 }

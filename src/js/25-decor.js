@@ -57,7 +57,7 @@ function finish() {
     const g = k === 'bag' ? bagGeo() : new T.BoxGeometry(1, 1, 1),
       im = new T.InstancedMesh(g, BM[k], l.length);
     im.castShadow = im.receiveShadow = true;
-    im.frustumCulled = false;
+    im.frustumCulled = im.matrixAutoUpdate = false;
     l.forEach((b, i) => {
       b.im = im;
       b.i = i;

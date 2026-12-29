@@ -13,6 +13,28 @@ const scene = new T.Scene(),
   vs = new T.Scene(),
   cam = new T.PerspectiveCamera(78, 1, 0.08, 900),
   vc = new T.PerspectiveCamera(52, 1, 0.01, 120);
+// lire le compte rendu de chaque matière fait attendre la carte graphique : seulement pendant les essais
+ren.debug.checkShaderErrors = !!navigator.webdriver;
+// three.js recalcule à chaque image la place de tout ce qui existe : armes rangées, butin des maisons d'à côté, soldats hors champ…
+// ici, ce qui est caché attend d'être montré (sa place est recalculée à ce moment-là, dans la même image)
+{
+  const normal = T.Object3D.prototype.updateMatrixWorld,
+    maj = (o, force) => {
+      if (!o.visible) return;
+      if (o.updateMatrixWorld !== normal) return o.updateMatrixWorld(force);
+      if (o.matrixAutoUpdate) o.updateMatrix();
+      if (o.matrixWorldNeedsUpdate || force) {
+        o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+        o.matrixWorldNeedsUpdate = false;
+        force = true;
+      }
+      for (const c of o.children) maj(c, force);
+    };
+  for (const s of [scene, vs])
+    s.updateMatrixWorld = force => {
+      for (const c of s.children) maj(c, force);
+    };
+}
 cam.rotation.order = 'YXZ';
 const FOG = '#c3c2b4';
 scene.fog = new T.Fog(FOG, 45, 330);
@@ -56,13 +78,16 @@ const sky = new T.Mesh(
     fragmentShader: `varying vec3 d;uniform vec3 s,f,zn;uniform float t;${NOISE}
  void main(){vec3 n=normalize(d);float y=max(n.y,0.);vec3 c=mix(f,zn,smoothstep(.0,.55,y));
  float su=max(dot(n,s),0.);c+=vec3(1.,.72,.4)*(pow(su,6.)*.22+pow(su,60.)*.35)+vec3(1.,.95,.85)*smoothstep(.9982,.9986,su);
- vec2 q=n.xz/(y+.2)*1.15+t*.006;float cl=smoothstep(.5,.57,fb(q))*smoothstep(.02,.25,y);float sh=fb(q+s.xz*.18);
+ vec2 q=n.xz/(y+.2)*1.15+t*.006;
  {float q=dot(n,s);c=mix(c,vec3(1.,.93,.78),.22*smoothstep(.985,.9999,q));c=mix(c,vec3(1.,.985,.88),smoothstep(.9981,.9984,q));}
  { // voile haut, puis cumulus étirés aux bords effilochés, base dans l'ombre
-  float vo=fb(vec2(q.x*.55+q.y*.2,q.y*1.9)+3.);c=mix(c,vec3(.93,.90,.86),smoothstep(.5,.8,vo)*.22*smoothstep(.06,.4,y));
-  vec2 wa=vec2(fb(q*2.6+1.7),sh)-.5;float ef=fb(q*6.5)-.5;
+  if(y>.06){float vo=fb(vec2(q.x*.55+q.y*.2,q.y*1.9)+3.);c=mix(c,vec3(.93,.90,.86),smoothstep(.5,.8,vo)*.22*smoothstep(.06,.4,y));}
+  // l'effilochage coûte cher : on ne le calcule qu'à portée d'un nuage
+  vec2 wa=vec2(9.);float ef=0.;
   float A=atan(n.z,n.x)/6.28319+.5+t*.00035,e=n.y/max(length(n.xz),.05),as=atan(s.z,s.x);for(int L=0;L<2;L++){float N=L==0?8.:6.,x=A*N+(L==0?0.:.37),i=floor(x),fx=x-i;for(int k=-1;k<2;k++){float id=mod(i+float(k),N),h=h2(vec2(id,float(L)*7.+1.3)),h1=h2(vec2(id,float(L)*3.+5.1));if(h<(L==0?.2:.4))continue;
-   float S=L==0?.17+.13*h1:.13+.09*h1,b=L==0?.10+.12*h:.46+.34*h,dx=(fx-float(k)-.5-(h1-.5)*.4)*6.28319/N;vec2 p=vec2(dx*.82,(e-b)/(1.+e*e*.5)*1.55)/S+wa*vec2(.42,.3);if(abs(p.x)>2.4||p.y<-.7||p.y>1.8)continue;
+   float S=L==0?.17+.13*h1:.13+.09*h1,b=L==0?.10+.12*h:.46+.34*h,dx=(fx-float(k)-.5-(h1-.5)*.4)*6.28319/N;vec2 p=vec2(dx*.82,(e-b)/(1.+e*e*.5)*1.55)/S;if(abs(p.x)>2.62||p.y<-.86||p.y>1.96)continue;
+   if(wa.x>8.){wa=vec2(fb(q*2.6+1.7),fb(q+s.xz*.18))-.5;ef=fb(q*6.5)-.5;}
+   p+=wa*vec2(.42,.3);if(abs(p.x)>2.4||p.y<-.7||p.y>1.8)continue;
    float d=9.,l1=9.,l2=9.,sx=clamp(sin(as-(A*6.28319-3.14159))*2.,-1.,1.);for(int m=0;m<7;m++){float u=float(m)/6.*2.-1.,g=h2(vec2(id+float(m)*1.7,float(L)+2.)),r=(.26+.32*(1.-u*u))*(.75+.45*g);vec2 ce=vec2(u*(1.35+.35*h1),(1.-u*u)*(.28+.2*g)+.05);float w=length((p-ce)*vec2(.88,1.))-r;d=min(d,w);l1=min(l1,length((p-ce-vec2(sx*.14,.15))*vec2(.88,1.))-r*.9);l2=min(l2,length((p-ce-vec2(sx*.28,.3))*vec2(.88,1.))-r*.66);}
    float be=-(p.y+ef*.16);d=max(d+ef*.3,be);float a=.011/S,m=1.-smoothstep(-a,a,d);vec3 co=mix(vec3(.60,.63,.70),vec3(.79,.785,.79),1.-smoothstep(-.12,.10,l1+ef*.25));co=mix(co,vec3(.965,.925,.86),1.-smoothstep(-.12,.10,l2+ef*.25));co=mix(co,co*vec3(1.06,.96,.82)+vec3(.05,.02,0.),.6*pow(su,3.));c=mix(c,co,m*(.94-.25*smoothstep(-.1,0.,d)));}}
   c=mix(c,mix(f,vec3(1.,.86,.66),pow(su,4.)*.7),(1.-smoothstep(0.,.2,y))*.55);}
@@ -125,6 +150,8 @@ const grain = tex(256, (g, n) => {
     }
   g.putImageData(im, 0, 0);
 });
+// du bruit doux : le filtrer finement en biais coûterait la moitié du calcul des matières sans que rien ne se voie
+grain.anisotropy = 1;
 const L3 = c => {
   const k = C(c);
   return `vec3(${k.r.toFixed(4)},${k.g.toFixed(4)},${k.b.toFixed(4)})`;
