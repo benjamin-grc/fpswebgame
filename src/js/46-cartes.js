@@ -55,11 +55,6 @@ let cur = MA,
   FEUX = MA.feux;
 // là où l'on pose les gens et les objets : la rue, même au-dessus d'un sous-sol ; le tablier d'un pont
 const surface = (x, z) => (cur.marche ? cur.marche(x, z) : H(x, z));
-// sous les pieds de quelqu'un : la rue, ou le sous-sol s'il y est descendu
-const solDe = p => {
-  const s = surface(p.x, p.z);
-  return p.y > s - 1 ? s : H(p.x, p.z);
-};
 function useMap(m) {
   cur = m;
   for (const c of [MA, MC, MV]) c.g.visible = c === m;
