@@ -247,6 +247,7 @@ assert.deepEqual(
 // la graine du butin est tirée au hasard
 const sansGraine = m => {
   const [g] = m[6].splice(4, 1);
+  assert.equal(m[6].pop(), 0, 'sans l’avoir demandé, on est au village');
   assert.equal(m[6].pop(), 0, 'sans l’avoir demandé, il fait jour');
   assert.ok(Number.isInteger(g) && g > 0 && g < 2 ** 31, 'graine : ' + g);
   return m;
@@ -844,6 +845,36 @@ await P.ev("__g.hurt(__g.me,500,__g.me,__g.me.p,false,'',null,0)");
 await P.attend('__g.me.dead', 'il ne meurt pas');
 await P.attend('!__g.me.dead', 'il ne revient pas');
 assert.equal(await P.ev('__g.me.fric'), 520, 'l’argent se perd en tombant');
+
+// la ville : celui qui crée la partie choisit la carte, pour tout le monde ; mêmes murs, même butin, mêmes portes
+for (const p of [P, A]) await p.ev("document.getElementById('aQuitter').click();document.getElementById('amis').open=true");
+await P.click('label:has(#aVille)');
+await P.click('#aCreer');
+await P.attend("__g.net.etat==='salle'", 'la partie en ville ne s’ouvre pas');
+await A.ev(`document.getElementById('aCode').value='${await P.ev('__g.net.code')}'`);
+await A.click('#aJoindre');
+await A.attend("__g.net.etat==='salle'", 'on n’entre pas dans la partie en ville');
+assert.match(await A.ev("document.getElementById('aQuoi').textContent"), /en ville/);
+await P.entrer();
+await A.entrer();
+const ville_ = p =>
+    p.ev(
+      '[__g.cur===__g.MV,__g.cfg.ville,__g.MV.portes.length,__g.MV.bx.length,__g.MV.bx.reduce((h,b)=>(h*33+Math.round(b.x*100)*7+Math.round(b.y*100)*13+Math.round(b.z*100)*3+(b.br?1:0))%1e9,7),__g.MV.vendeurs.length]'
+    ),
+  [vP, vA] = [await ville_(P), await ville_(A)];
+assert.deepEqual([vP[0], vP[1], vA[0], vA[1], vP[5], vA[5]], [true, 1, true, 0, 5, 5], 'la carte choisie ne vaut pas pour tout le monde');
+assert.deepEqual(vP.slice(2), vA.slice(2), 'la ville n’est pas la même chez les deux');
+await pareil([A, P], 'en ville');
+{
+  const but = await A.ev('(__g.actionner(__g.portes[12]),__g.portes[12].but)');
+  await P.attend(`__g.portes[12].but===${but}`, 'porte de ville différente');
+  // un plancher sur lequel rien n'est posé
+  const i = await A.ev(
+    `(()=>{const g=__g,bas=new THREE.Vector3(0,-1,0),haut=b=>new THREE.Vector3(b.x,b.y+b.hy+.6,b.z),i=g.bx.findIndex(b=>b.on&&b.br&&b.m==='wood'&&!b.porte&&!b.avec&&!b.ghost&&!b.wall&&g.castWorld(haut(b),bas,1)&&g.hitR.b===b),o=haut(g.bx[i]);for(let k=0;k<9;k++)g.bullet(g.me,o.clone(),bas.clone(),300,1,o,g.W[0]);return i})()`
+  );
+  await A.attend(`!__g.bx[${i}].on`, 'le bois de la ville résiste');
+  await P.attend(`!__g.bx[${i}].on`, 'cassé en ville chez l’un, entier chez l’autre');
+}
 
 // hors du site, on dit où aller
 const D = await page('D');
