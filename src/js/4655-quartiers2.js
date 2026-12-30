@@ -16,6 +16,7 @@ function laGare(V_) {
     attic: false,
     nochim: 1,
     sl: 0.5,
+    faite: 'z',
     couv: 'zinc',
     roof: '#7d8b96',
     tile: '#c9bb9b',

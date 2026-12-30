@@ -245,7 +245,7 @@ function chantier(M) {
       TC = ['#8a5632', '#7a4a2c', '#9c5a3a', '#6e4630'][floor(hz(x, z) * 4)],
       FR = '#fff3dc',
       // le faîtage court le long de la rue
-      ax = plan ? !(fr % 2) : nx >= nz,
+      ax = o.faite ? o.faite === 'x' : plan ? !(fr % 2) : nx >= nz,
       S = ax ? nz : nx,
       Lr = ax ? nx : nz,
       yT = F * 3;
