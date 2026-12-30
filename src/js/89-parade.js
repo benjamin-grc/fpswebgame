@@ -199,11 +199,9 @@ const POSE = [
 ];
 function parade(dt) {
   preparerOmbres(dt);
-  const X = 3,
-    Z = 17,
+  const {x: X, z: Z, a: Y0} = cur.menu,
     y0 = H(X, Z),
     larg = innerWidth / innerHeight,
-    Y0 = 0.35,
     dec = larg > 1.25 ? 0.3 : -0.12;
   if (par_ !== 1) {
     par_ = 1;

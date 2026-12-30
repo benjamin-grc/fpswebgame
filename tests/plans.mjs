@@ -107,7 +107,7 @@ export const plans = () => {
             [x, z] = b.monde(E.u, v);
           for (const u of [-0.55, 0, 0.55]) {
             const [X, Z] = b.monde(E.u + u, v);
-            for (const d of g.MC.vis) {
+            for (const d of g.cur.vis) {
               const c = Math.cos(d[7]),
                 q = Math.sin(d[7]),
                 x = X - d[0],
@@ -314,7 +314,7 @@ export const plans = () => {
         const x = p.x - p.nx * d + p.tx * t,
           z = p.z - p.nz * d + p.tz * t,
           h = g.H(x, z);
-        for (const e of g.MC.bx)
+        for (const e of g.cur.bx)
           if (e.on && !e.porte && e.y + e.hy > h + 0.55 && e.y - e.hy < h + 1.7 && dans(e, x, z)) vus.add(e.nom || e.m);
       }
     if (vus.size) pb.push([p.b.nom, p.b.x, p.b.z, 'étage 0 seuil encombré', p.x.toFixed(1), p.z.toFixed(1), ...vus].join(' '));

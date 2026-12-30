@@ -1,8 +1,8 @@
-/* ---------- portes du village : le joueur et les bots les ouvrent et les ferment ---------- */
+/* ---------- portes des maisons : le joueur et les bots les ouvrent et les ferment ---------- */
 // Chaque battant est une boîte de collision qui tourne autour de son gond. Fermé, il arrête tout le monde ; ouvert, il n'arrête plus
 // que les balles. Tous les battants de la carte ne font qu'un seul objet à dessiner.
-const portes = [], // {b : maison, x, y, z : seuil, tx, tz : le long du mur, nx, nz : côté où elle s'ouvre, l : largeur, v : battants, o : ouverture, but, o0}
-  // angles ouverts possibles, en radians, du plus commode au moins bon : à plat contre le mur, elle ne gêne personne
+// les portes d'une carte : {b : maison, x, y, z : seuil, tx, tz : le long du mur, nx, nz : côté où elle s'ouvre, l : largeur, v : battants, o : ouverture, but, o0}
+const // angles ouverts possibles, en radians, du plus commode au moins bon : à plat contre le mur, elle ne gêne personne
   ANGLES = [2.95, 2.6, 2.2, 1.9, 1.6];
 // battants : 1, gond du côté cote (-1 ou 1) ; 2, un gond de chaque côté. gene(côté) : une fenêtre juste à côté, qu'elle ne doit pas couvrir
 function porte(b, x, y, z, [tx, tz], [nx, nz], l, h, battants, cote, col, gene) {
@@ -134,7 +134,7 @@ function actionner(p, ouvrir = !p.but) {
 let porte_ = null;
 function viserPorte() {
   porte_ = null;
-  if (cur !== MC || me.dead) return;
+  if (me.dead) return;
   let m = 2.6;
   const fx = -sin(me.yaw),
     fz = -cos(me.yaw);
@@ -155,7 +155,6 @@ function viserPorte() {
   }
 }
 function majPortes(dt) {
-  if (cur !== MC) return;
   for (const p of portes) {
     if (p.o !== p.but) {
       p.o = p.but ? min(1, p.o + dt / 0.42) : max(0, p.o - dt / 0.36);

@@ -91,7 +91,7 @@ export class Reserve extends DurableObject {
 //   ["s", 1] : j'ai mis une plaque de blindage
 // vers le jeu :
 //   ["bienvenue", id, joueurs, portes, casse, moi, partie, sol], chaque joueur : [id, nom, état, kills, morts, à terre, niveau] ; moi : [kills, morts, vie, à terre, armure]
-//     partie : [kills à atteindre, tour, fin, sorte, graine du butin, nuit], sorte : 0 toutes les armes, 1 avec butin
+//     partie : [kills à atteindre, tour, fin, sorte, graine du butin, nuit, ville], sorte : 0 toutes les armes, 1 avec butin
 //     fin : 0, ou [id du gagnant, son nom, temps avant la suivante]
 //     sol : [numéros déjà pris, objets posés], chaque objet posé : [numéro, ...comme dans "o"]
 //   ["q", numéro, id] : ce joueur a l'objet (-1 : personne, il a disparu) ; ["o", numéro, id, ...] : il a posé celui-ci ; ["s", vie, armure] : où j'en suis après un soin
@@ -109,6 +109,7 @@ export class Salle extends DurableObject {
     this.fin = null; // entre deux parties : {id, nom, a : heure de la suivante}
     this.butin = 0; // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer
     this.nuit = 0; // 1 : la partie se joue au clair de lune
+    this.ville = 0; // 1 : elle se joue en ville, et non au village
     this.graine = hasard(); // d'où chaque jeu tire le butin du village, le même pour tous
     this.pris = new Set(); // objets du départ déjà ramassés
     this.poses = new Map(); // objets posés par les joueurs, du plus ancien au plus récent
@@ -130,7 +131,7 @@ export class Salle extends DurableObject {
       mode = q.get('mode'),
       [client, ws] = Object.values(new WebSocketPair());
     // lu avant de compter les joueurs : rien ne doit attendre entre ce compte et l'entrée dans la salle
-    const garde = await this.ctx.storage.get(['vue', 'butin', 'nuit']),
+    const garde = await this.ctx.storage.get(['vue', 'butin', 'nuit', 'ville']),
       vue = garde.get('vue') || 0;
     const la = [...this.fiches],
       ancien = la.find(([, f]) => cle && f.cle === cle),
@@ -159,6 +160,7 @@ export class Salle extends DurableObject {
       this.fin = null;
       this.butin = mode === 'creer' ? +(q.get('butin') === '1') : +!!garde.get('butin');
       this.nuit = +(mode === 'creer' ? q.get('nuit') === '1' : !!garde.get('nuit'));
+      this.ville = +(mode === 'creer' ? q.get('ville') === '1' : !!garde.get('ville'));
       this.ramener();
     }
     let id = 0,
@@ -210,7 +212,8 @@ export class Salle extends DurableObject {
           this.fin ? [this.fin.id, this.fin.nom, Math.max(0, this.fin.a - Date.now())] : 0,
           this.butin,
           this.graine,
-          this.nuit
+          this.nuit,
+          this.ville
         ],
         [[...this.pris], [...this.poses].map(([n, o]) => [n, ...o])]
       ])
@@ -218,7 +221,7 @@ export class Salle extends DurableObject {
     // le nom demandé est à quelqu'un d'autre : on dit sous lequel on joue
     if (q.get('change') === '1') ws.send(JSON.stringify(['nom', nom]));
     if (!ancien) this.dire(['entre', id, nom], id);
-    this.ctx.waitUntil(this.ctx.storage.put({vue: Date.now(), butin: this.butin, nuit: this.nuit}));
+    this.ctx.waitUntil(this.ctx.storage.put({vue: Date.now(), butin: this.butin, nuit: this.nuit, ville: this.ville}));
     return new Response(null, {status: 101, webSocket: client});
   }
   // à tout le monde, sauf à celui qui parle

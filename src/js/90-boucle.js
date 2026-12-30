@@ -14,9 +14,11 @@ addEventListener('resize', size);
 // densité du blé, de l'herbe (touffes au m²) et des fleurs selon la qualité
 function herbe() {
   const q = cfg.q;
-  MC.pb.densite = [3.5, 8, 8][q];
-  MC.pg.densite = [1.5, 3.5, 5.6][q];
-  for (const f of MC.fl) f.count = [54, 126, 189][q];
+  for (const M of [MC, MV]) {
+    if (M.pb) M.pb.densite = [3.5, 8, 8][q];
+    if (M.pg) M.pg.densite = [1.5, 3.5, 5.6][q];
+    for (const f of M.fl || []) f.count = [54, 126, 189][q];
+  }
 }
 function quality() {
   const q = cfg.q;
@@ -41,7 +43,7 @@ function step(dt) {
   rappels();
   sky.material.uniforms.t.value = tm;
   const fini = state === 'menu' || state === 'end',
-    pr_ = fini && cur === MC;
+    pr_ = fini && !!cur.habitee;
   if (pr_) parade(dt);
   else if (fini) {
     // fin de partie au stand : la caméra tourne autour du centre
@@ -71,7 +73,7 @@ function step(dt) {
   if ((smT -= dt) < 0) {
     smT = 0.16;
     for (const s of smokes)
-      if (cur === MC)
+      if (cur.habitee)
         smoke.add(s, 0.35 + sr() * 0.2, rnd(0.9, 1.4), sr() * 0.25, rnd(4, 6), 0.35, rnd(1.5, 2.4), [0.95, 0.93, 0.92], 0.5, -0.05, 0.05);
       else {
         smoke.add(s, 1 + sr() * 0.4, rnd(1.6, 2.6), sr() * 0.4, rnd(5, 7.5), 0.8, rnd(4, 6.5), [0.17, 0.16, 0.155], 0.5, -0.12, 0.05);
@@ -83,7 +85,7 @@ function step(dt) {
   rubble.up(dt);
   casings.up(dt);
   A.frame(dt);
-  villageTick(dt);
+  if (cur.tick) cur.tick(dt);
   majPortes(dt);
   upProps(dt);
   upPlates(dt);
@@ -298,9 +300,16 @@ $('res').onclick = () => {
 window.__g = {
   toutPreparer,
   nuit_,
-  FEUX,
+  get FEUX() {
+    return FEUX;
+  },
   clarte,
   choisirHeure,
+  get cur() {
+    return cur;
+  },
+  batirVille,
+  choisirCarte,
   fusees,
   viderFusees,
   cad,
@@ -340,7 +349,9 @@ window.__g = {
   lasP,
   vigPiece,
   change,
-  vendeurs,
+  get vendeurs() {
+    return cur.vendeurs;
+  },
   PRIX,
   gagner,
   acheter,
@@ -370,12 +381,14 @@ window.__g = {
     return bx;
   },
   ren,
+  sun,
   scene,
   pan51,
   zoomR,
   TIR,
   hurt,
   MC,
+  MV,
   quality,
   get SV() {
     return SV;
@@ -391,6 +404,7 @@ window.__g = {
   },
   H,
   blk,
+  acces,
   swap,
   plates,
   props,
@@ -419,7 +433,9 @@ window.__g = {
   voile,
   throwN,
   stock,
-  portes,
+  get portes() {
+    return portes;
+  },
   actionner,
   viserPorte,
   get porte_() {
@@ -462,6 +478,7 @@ useMap(MC);
 nav();
 quality();
 loadSurv();
+choisirCarte(cfg.ville);
 choix('out', () => A.init());
 $('essai').onclick = () => {
   A.init();

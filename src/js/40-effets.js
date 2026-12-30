@@ -316,7 +316,7 @@ function kill1(b, p) {
 }
 // une maison qui a perdu plus de la moitié de ses murs s'écroule. vite : c'était avant qu'on arrive, on n'en voit que les ruines
 function ecroulements(vite) {
-  for (const b of blds) if (!b.down && b.n < b.w.length * 0.45) collapse(b, vite);
+  for (const b of blds) if (!b.down && !b.solide && b.n < b.w.length * 0.45) collapse(b, vite);
 }
 function collapse(b, vite) {
   if (b.down) return;

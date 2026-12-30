@@ -12,7 +12,7 @@ function nav() {
   for (const b of bx) {
     // les portes ne comptent pas : les bots les ouvrent
     if (!b.on || b.porte) continue;
-    const g = H(b.x, b.z);
+    const g = surface(b.x, b.z);
     if (b.y + b.hy < g + 0.55 || b.y - b.hy > g + 1.7) continue;
     const e = hypot(b.hx, b.hz) + 0.6;
     for (let j = max(0, floor(b.z - e - N0)); j <= min(NN - 1, b.z + e - N0); j++)
@@ -22,8 +22,7 @@ function nav() {
         if (abs(dx * b.c - dz * b.s) < b.hx + 0.42 && abs(dx * b.s + dz * b.c) < b.hz + 0.42) blk[j * NN + i] = 1;
       }
   }
-  if (cur === MC)
-    for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) if (MC.lac(i + N0 + 0.5, j + N0 + 0.5) < 0.93) blk[j * NN + i] = 1;
+  if (cur.habitee) for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) if (cur.noye(i + N0 + 0.5, j + N0 + 0.5)) blk[j * NN + i] = 1;
   const depart = [];
   for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) depart.push(floor(CENTRE.z - N0 + j) * NN + floor(CENTRE.x - N0 + i));
   inonde(acces, depart);

@@ -250,7 +250,7 @@ Bot.prototype.fallStep = function (dt) {
   this.v.x *= m;
   this.v.z *= m;
   move(this, 0.3, 0.6);
-  this.p.y = damp(this.p.y, H(this.p.x, this.p.z), 14, dt);
+  this.p.y = damp(this.p.y, solDe(this.p), 14, dt);
 };
 /* côté joueur : rien à l'écran ni dans la manette ne dit qu'une balle a touché, il faut le voir et l'entendre ; seul un kill se remarque */
 function onHit(e, k, h) {

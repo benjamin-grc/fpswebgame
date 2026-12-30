@@ -15,12 +15,13 @@ const CADENCE = 50, // ms entre deux envois
     portes: new Map(), // portes touchées depuis le début de la partie
     butin: 0, // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer
     nuit: 0, // 1 : la partie se joue la nuit
+    ville: 0, // 1 : elle se joue en ville
     semes: new Map(), // le butin du village tel qu'il a été semé : numéro → objet
     graine: 1, // d'où vient le butin du village, le même pour tous
     pris: new Set(), // objets du départ déjà ramassés
     poses: new Map(), // objets posés par les joueurs : numéro → liste
     aDire: [], // objets posés pendant une coupure
-    casse: new Set(), // objets détruits, par leur numéro dans MC.bx
+    casse: new Set(), // objets détruits, par leur numéro dans la carte
     briser: [], // ce que j'ai cassé pendant cette image
     souffles: new Map(), // où a éclaté la dernière grenade de chacun : c'est de là que vient le coup
     coups: new Map(), // ce que j'ai touché pendant cette image : id → [dégâts, tête, arme, distance]
@@ -51,7 +52,7 @@ function depart() {
     const x = MILIEU[0] + rnd(-60, 60),
       z = MILIEU[1] + rnd(-60, 60);
     if (!free(x, z)) continue;
-    const o = V(x, H(x, z) + 1.5, z),
+    const o = V(x, surface(x, z) + 1.5, z),
       d = l.reduce((m, e) => min(m, hypot(e[1] - x, e[3] - z)), 1e9),
       n = abs(d - 42) + (l.some(e => los(o, V(e[1], e[2] + 1.4, e[3]))) ? 60 : 0);
     if (n < note) {
@@ -70,7 +71,7 @@ function appeler(mode, code) {
   net.etat = mode === 'retour' ? 'coupe' : 'appel';
   if (mode !== 'retour') net.nom = '';
   net.code = code;
-  const q = new URLSearchParams({mode, nom: $('aNom').value, cle: net.cle, v: VERSION, butin: sorte(), nuit: cfg.nuit});
+  const q = new URLSearchParams({mode, nom: $('aNom').value, cle: net.cle, v: VERSION, butin: sorte(), nuit: cfg.nuit, ville: cfg.ville});
   const ws = (net.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/salle/${code}?${q}`));
   ws.onmessage = e => {
     if (ws !== net.ws) return;
@@ -155,7 +156,7 @@ const RECU = {
     direA(`« ${$('aNom').value.trim()} » est le nom d’un compte : vous jouez sous le nom « ${n} ».`);
     majAmis();
   },
-  bienvenue(id, l, portes, casse, [k, d, vie, mort, ar], [but, tour, fin, butin, graine, nuit], [pris, poses]) {
+  bienvenue(id, l, portes, casse, [k, d, vie, mort, ar], [but, tour, fin, butin, graine, nuit, ville], [pris, poses]) {
     clearTimeout(net.garde);
     const retour = net.etat === 'coupe',
       avant = net.gens;
@@ -164,13 +165,21 @@ const RECU = {
     // une autre partie a commencé pendant la coupure
     net.butin = butin;
     net.nuit = nuit;
+    net.ville = ville;
+    // une autre carte : on y va, et l'on y repart de zéro
+    if (dansLeJeu() && laCarte(ville) !== cur) {
+      useMap(laCarte(ville));
+      resetWorld();
+      spawnMe();
+    }
     // de jour comme de nuit, tout le monde voit le même ciel
     if (dansLeJeu() && nuit_.on !== !!nuit) {
       nuit_.on = !!nuit;
-      eclairer(MC, nuit_.on);
+      eclairer(cur, nuit_.on);
     }
     if (dansLeJeu() && (net.tour !== tour || net.graine !== graine)) RECU.n(tour, graine);
     net.graine = graine;
+    preparerCarte();
     net.pris = new Set(pris);
     net.poses = new Map(poses.map(([n, ...o]) => [n, o]));
     net.essais = 0;
@@ -417,7 +426,7 @@ const dansLeJeu = () => !!jeu && !!jeu.multi && state !== 'menu',
 const vientDe = (par, arme, t) => (arme === GRENADE && net.souffles.get(par)) || (t && t.p);
 function briserTout(l, vite) {
   for (const i of l) {
-    const b = MC.bx[i];
+    const b = bx[i];
     if (b) kill1(b, V(b.x, b.y + 1, b.z));
   }
   ecroulements(vite);
@@ -443,7 +452,7 @@ function direTir(w, o, d) {
   envoyer(['t', me.wi, w.sil ? 1 : 0, ...[o.x, o.y, o.z].map(v => arrondi(v, 100)), ...[d.x, d.y, d.z].map(v => arrondi(v, 1e4))]);
 }
 function direCasse(b) {
-  const i = MC.bx.indexOf(b);
+  const i = bx.indexOf(b);
   if (i < 0) return;
   net.casse.add(i);
   net.briser.push(i);
@@ -728,7 +737,7 @@ function majAmis() {
   $('aSalle').hidden = !dedans;
   $('aCreer').disabled = $('aJoindre').disabled = net.etat === 'appel';
   $('aLeCode').textContent = net.code;
-  $('aQuoi').textContent = QUOI[net.butin] + (net.nuit ? ' Elle se joue de nuit.' : '');
+  $('aQuoi').textContent = QUOI[net.butin] + ` Elle se joue ${net.ville ? 'en ville' : 'au village'}${net.nuit ? ', de nuit' : ''}.`;
   $('aEntrer').hidden = joue;
   $('aEntrer').textContent = 'Entrer dans la partie';
   $('alv').textContent = `${n} joueur${n > 1 ? 's' : ''}`;

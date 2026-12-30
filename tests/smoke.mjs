@@ -7,6 +7,7 @@ import {plans} from './plans.mjs';
 import {grenades} from './grenades.mjs';
 import {touches} from './touches.mjs';
 import {marchand} from './marchand.mjs';
+import {ville} from './ville.mjs';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
 const html = rd('dist/index.html');
@@ -715,6 +716,7 @@ assert.ok(casse.apres === 0 && casse.debout, 'maison mal remise en place');
 await grenades({pg, ev, run, go, snap});
 await touches({pg, ev, run, go, snap});
 await marchand({pg, ev, run, go, snap});
+await ville({pg, ev, go, snap});
 await go('loot');
 // compteur de kills
 // et le journal : les deux noms, l'arme entre les deux

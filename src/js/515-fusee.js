@@ -11,7 +11,7 @@ const PORTEE = 20, // rayon éclairé, en mètres
 const sousFusee = (f, e) =>
   hypot(e.p.x - f.p.x, e.p.z - f.p.z) < PORTEE &&
   e.p.y > H(e.p.x, e.p.z) - 1.2 &&
-  !(cur === MC && e.p.y < -1.2 && MC.dep(e.p.x, e.p.z)) &&
+  !(e.p.y < -1.2 && cur.dep(e.p.x, e.p.z)) &&
   !nuees.some(c => c.d > 0.4 && hypot(c.p.x - e.p.x, c.p.y - e.p.y - 1, c.p.z - e.p.z) < 3.4);
 const halo_ = new T.SpriteMaterial({map: glowTex(), color: FEU, transparent: true, depthWrite: false, toneMapped: false, fog: false}),
   anneau_ = new T.MeshBasicMaterial({color: C('#e8825e'), transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false}),
@@ -71,7 +71,7 @@ function cercle(x, z) {
       const a = (i / n) * 2 * PI,
         u = x + cos(a) * r,
         v = z + sin(a) * r;
-      P.push(u, max(H(u, v), cur === MC ? WATER : -99) + 0.12, v);
+      P.push(u, max(H(u, v), cur.eau) + 0.12, v);
     }
   for (let i = 0; i < n; i++) I.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
   const g = new T.BufferGeometry();

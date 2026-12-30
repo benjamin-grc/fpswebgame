@@ -9,7 +9,12 @@ const BM = {
   mur: mat({}, 'mur'),
   pierre: mat({}, 'pierre'),
   tuile: mat({roughness: 0.85}, 'tuile'),
-  paille: mat({}, 'paille')
+  paille: mat({}, 'paille'),
+  // en ville
+  enduit: mat({}, 'enduit'),
+  brique: mat({}, 'brique'),
+  zinc: mat({roughness: 0.55, metalness: 0.3}, 'zinc'),
+  verre: mat({roughness: 0.16, metalness: 0.25, envMapIntensity: 1.3}, 'verre')
 };
 const SND = {
   wall: 'stone',
@@ -21,7 +26,11 @@ const SND = {
   mur: 'stone',
   pierre: 'stone',
   tuile: 'stone',
-  paille: 'dirt'
+  paille: 'dirt',
+  enduit: 'stone',
+  brique: 'stone',
+  zinc: 'metal',
+  verre: 'metal'
 };
 const CS = 4,
   CN = 64;

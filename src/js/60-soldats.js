@@ -142,7 +142,7 @@ class Bot {
   }
   spawn(x, z) {
     this.p.set(x, 0, z);
-    this.p.y = H(x, z);
+    this.p.y = surface(x, z);
     this.hp = 100;
     this.dead = false;
     this.tg = null;

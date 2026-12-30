@@ -1,5 +1,6 @@
-/* ---------- arbres et haies du village ---------- */
-{
+/* ---------- arbres et haies ---------- */
+// le feuillage des arbres et des haies d'une carte ; leur place et leurs troncs sont posés avec le décor
+function planter(M) {
   const h1_ = (x, z, k) => {
     const v = sin(x * 12.9898 + z * 78.233 + k * 37.7) * 43758.5453;
     return v - floor(v);
@@ -155,12 +156,12 @@
       [rond3, 2.6, 6.3],
       [peup, 1.2, 9]
     ].map(([lobes, bas, haut]) => ({pres: houppier(lobes, 2, bas, haut), loin: houppier(lobes, 1, bas, haut), l: []}));
-  MC.tr.forEach((l, k) =>
+  M.tr.forEach((l, k) =>
     l.forEach(([x, z, s]) => {
       const e = s * (0.92 + h1_(x, z, 9) * 0.16);
       essences[k ? 2 : h1_(x, z, 10) < 0.5 ? 0 : 1].l.push([
         x,
-        H(x, z) - 0.1,
+        surface(x, z) - 0.1,
         z,
         e,
         s * 1.84 - e,
@@ -173,7 +174,7 @@
   // au-delà de 85 m, un arbre sort de la zone des ombres
   for (const {pres, loin, l} of essences)
     new Lot(
-      MC,
+      M,
       fC,
       [
         {geo: pres, max: 42},
@@ -184,16 +185,16 @@
     );
   const haie = houppier(hai, 1, 0, 1.1);
   new Lot(
-    MC,
+    M,
     fC,
     [
       {geo: houppier(hai, 2, 0, 1.1), max: 26},
       {geo: haie, max: 70},
       {geo: haie, ombre: false}
     ],
-    MC.haies.map(([x, z, h]) => [
+    M.haies.map(([x, z, h]) => [
       x,
-      H(x, z) - 0.1,
+      surface(x, z) - 0.1,
       z,
       1.02,
       h / 1.08,
@@ -203,3 +204,4 @@
     ])
   );
 }
+planter(MC);

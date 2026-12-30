@@ -158,8 +158,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:.95em;heig
 #ecranDit{position:absolute;right:calc(60*var(--p));top:calc(60*var(--p));max-width:26em;padding:.7em 1em;background:var(--cre)}
 #menu summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
 /* la nuit : la même affiche au clair de lune, et les textes en clair */
-#heure{position:relative;padding-left:1.65em}#heure::before{content:"";position:absolute;left:0;top:.14em;width:1.15em;height:1.15em;background:currentColor;clip-path:polygon(87% 73%,76% 86%,62% 93%,47% 96%,31% 93%,17% 85%,7% 73%,2% 58%,2% 42%,7% 27%,17% 15%,31% 7%,47% 4%,37% 13%,30% 25%,28% 38%,30% 52%,37% 63%,47% 72%,60% 77%,74% 78%)}
-.nuit #heure::before{clip-path:polygon(50% 0,60% 17%,79% 8%,79% 29%,99% 35%,86% 50%,99% 65%,79% 71%,79% 92%,60% 83%,50% 100%,40% 83%,21% 92%,21% 71%,1% 65%,14% 50%,1% 35%,21% 29%,21% 8%,40% 17%)}.liens #heure:hover{text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:2px}.pause #heure{display:none}
+/* la carte : un immeuble pour y aller, une maison pour en revenir */
+:is(#heure,#ville){position:relative;padding-left:1.65em}:is(#heure,#ville)::before{content:"";position:absolute;left:0;top:.14em;width:1.15em;height:1.15em;background:currentColor}
+#ville::before{clip-path:polygon(8% 98%,8% 34%,40% 28%,40% 6%,92% 2%,92% 98%,74% 98%,74% 74%,58% 74%,58% 98%)}#ville[aria-pressed=true]::before{clip-path:polygon(12% 98%,12% 52%,1% 52%,50% 6%,70% 25%,70% 9%,84% 9%,84% 38%,99% 52%,88% 52%,88% 98%,62% 98%,62% 66%,40% 66%,40% 98%)}
+#heure::before{clip-path:polygon(87% 73%,76% 86%,62% 93%,47% 96%,31% 93%,17% 85%,7% 73%,2% 58%,2% 42%,7% 27%,17% 15%,31% 7%,47% 4%,37% 13%,30% 25%,28% 38%,30% 52%,37% 63%,47% 72%,60% 77%,74% 78%)}
+.nuit #heure::before{clip-path:polygon(50% 0,60% 17%,79% 8%,79% 29%,99% 35%,86% 50%,99% 65%,79% 71%,79% 92%,60% 83%,50% 100%,40% 83%,21% 92%,21% 71%,1% 65%,14% 50%,1% 35%,21% 29%,21% 8%,40% 17%)}.liens :is(#heure,#ville):hover{text-decoration:underline;text-underline-offset:.3em;text-decoration-thickness:2px}.pause :is(#heure,#ville){display:none}
 #menu.nuit{background:#2a3858}.nuit .vil{background-color:#182248;background-image:url(IMAGE(village-nuit.webp))}.nuit .sld{background-image:url(IMAGE(soldat-nuit.webp))}.nuit .grain{opacity:.16}
 .nuit .b1{background-image:url(IMAGE(ble1-nuit.webp))}.nuit .b2{background-image:url(IMAGE(ble2-nuit.webp))}.nuit .b3{background-image:url(IMAGE(ble3-nuit.webp))}
 .nuit .f1{background:#354468}.nuit .f2{background:#2e3c5e}.nuit .f3{background:#2a3858}.nuit .f4{background:#2a3858}

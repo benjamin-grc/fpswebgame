@@ -1,4 +1,4 @@
-/* ---------- le village la nuit : pleine lune, étoiles, lampes, guirlandes, lucioles ---------- */
+/* ---------- la nuit : pleine lune, étoiles, lampes, guirlandes, lucioles ---------- */
 // Même carte, même partie : seule la lumière change. Tout ce qui est propre à la nuit est préparé la première fois qu'elle tombe.
 const // d'où vient la lumière de la lune : assez haute pour éclairer les rues, assez basse pour qu'on la voie en marchant
   LUNE = [-0.74, 0.46, -0.47];
@@ -55,16 +55,8 @@ const SORTES_FEU = {
   fanion: [0.42, 2.2, 9, '#ffd9a0', 0.085, 0.42],
   lanterne: [2.1, 2.7, 9.5, '#ffd59a', 0.12, 1.05]
 };
-// guirlandes de la place : [de, à, creux] ; elles passent au-dessus des étals et du puits
-const GUIRLANDES = [
-  [[-5.75, 4.5, -13.2], [12.75, 4.7, -11.2], 1],
-  [[-5.75, 4.5, -13.2], [12.75, 4.9, -19.6], 1.05],
-  [[-5.75, 4.5, -21.6], [12.75, 4.9, -19.6], 1],
-  [[-5.75, 4.5, -21.6], [2.9, 4.4, -27.4], 0.7],
-  [[4.1, 4.4, 10.4], [-4.9, 4.6, 13.4], 0.6]
-];
-const ampoules_ = [];
-{
+// guirlandes d'ampoules : [de, à, creux]. À la fin du chantier, avant la première nuit
+function guirlandes(M, liste) {
   const P = [],
     I = [],
     fil = (a, b) => {
@@ -73,7 +65,7 @@ const ampoules_ = [];
       P.push(a[0], a[1] - e, a[2], a[0], a[1] + e, a[2], b[0], b[1] - e, b[2], b[0], b[1] + e, b[2]);
       I.push(o, o + 2, o + 1, o + 1, o + 2, o + 3);
     };
-  for (const [a, b, creux] of GUIRLANDES) {
+  for (const [a, b, creux] of liste) {
     const l = hypot(b[0] - a[0], b[2] - a[2]),
       n = Math.round(l / 0.62),
       pt = t => [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - creux * 4 * t * (1 - t), lerp(a[2], b[2], t)];
@@ -81,8 +73,8 @@ const ampoules_ = [];
       const p = pt(i / n);
       fil(p, pt((i + 1) / n));
       if (!i) continue;
-      ampoules_.push([p[0], p[1] - 0.09, p[2]]);
-      if (i % 2) FEUX.push({x: p[0], y: p[1] - 0.09, z: p[2], sorte: 'fanion'});
+      M.ampoules.push([p[0], p[1] - 0.09, p[2]]);
+      if (i % 2) M.feux.push({x: p[0], y: p[1] - 0.09, z: p[2], sorte: 'fanion'});
     }
   }
   const g = new T.BufferGeometry();
@@ -90,10 +82,10 @@ const ampoules_ = [];
   g.setIndex(I);
   const m = new T.Mesh(g, new T.MeshBasicMaterial({color: C('#1d1f22'), side: T.DoubleSide}));
   m.matrixAutoUpdate = false;
-  MC.g.add(m);
+  M.g.add(m);
   // éteintes le jour, de petites boules de verre blanc
-  const v = new T.InstancedMesh(new T.SphereGeometry(0.05, 7, 5), mat({color: C('#efe8d6')}, 'uni'), ampoules_.length);
-  ampoules_.forEach(([x, y, z], i) => {
+  const v = new T.InstancedMesh(new T.SphereGeometry(0.05, 7, 5), mat({color: C('#efe8d6')}, 'uni'), M.ampoules.length);
+  M.ampoules.forEach(([x, y, z], i) => {
     _o.position.set(x, y, z);
     _o.rotation.set(0, 0, 0);
     _o.scale.set(1, 1.25, 1);
@@ -101,8 +93,16 @@ const ampoules_ = [];
     v.setMatrixAt(i, _o.matrix);
   });
   etendue(v);
-  MC.g.add(v);
+  M.g.add(v);
 }
+// au village, au-dessus des étals et du puits
+guirlandes(MC, [
+  [[-5.75, 4.5, -13.2], [12.75, 4.7, -11.2], 1],
+  [[-5.75, 4.5, -13.2], [12.75, 4.9, -19.6], 1.05],
+  [[-5.75, 4.5, -21.6], [12.75, 4.9, -19.6], 1],
+  [[-5.75, 4.5, -21.6], [2.9, 4.4, -27.4], 0.7],
+  [[4.1, 4.4, 10.4], [-4.9, 4.6, 13.4], 0.6]
+]);
 // maison habitée ou non : la moitié des pièces sont éclairées, celles qui fument le sont toujours
 const allumee = f =>
   f.sorte === 'chevet' || f.sorte === 'atre'
@@ -113,7 +113,7 @@ const allumee = f =>
         ? hz(f.x, f.z, 8) < 0.72
         : true;
 /* ---- l'image des lumières : 960 cases de côté, 25 cm chacune ---- */
-function peindreLumieres(feux) {
+function peindreLumieres(M, feux) {
   const N = 960,
     PAS = 4,
     cas = v => floor((v + 120) * PAS),
@@ -121,7 +121,7 @@ function peindreLumieres(feux) {
     dedans = new Uint8Array(N * N),
     E = [new Float32Array(N * N), new Float32Array(N * N), new Float32Array(N * N)];
   // ce qui arrête la lumière à hauteur d'yeux, à chaque niveau : les fenêtres la laissent sortir
-  for (const e of MC.bx) {
+  for (const e of M.bx) {
     if (!e.on || (e.porte && e.porte.o0) || (e.nom && !/armoire|etagere|cheminee|buffet/.test(e.nom))) continue;
     for (const k of [0, 1]) {
       const y = 1.7 + k * 3;
@@ -139,13 +139,13 @@ function peindreLumieres(feux) {
     for (let j = max(0, cas(z0)); j < min(N, cas(z1)); j++)
       for (let i = max(0, cas(x0)); i < min(N, cas(x1)); i++) if (f((i + 0.5) / PAS - 120, (j + 0.5) / PAS - 120)) dedans[j * N + i] = 1;
   };
-  for (const b of MC.blds) remplir(b.x - b.nx, b.z - b.nz, b.x + b.nx, b.z + b.nz);
-  for (const t of MC.tours) remplir(t.x - t.r, t.z - t.r, t.x + t.r, t.z + t.r, (x, z) => !t.rond || hypot(x - t.x, z - t.z) < t.r);
+  for (const b of M.blds) remplir(b.x - b.nx, b.z - b.nz, b.x + b.nx, b.z + b.nz);
+  for (const t of M.tours) remplir(t.x - t.r, t.z - t.r, t.x + t.r, t.z + t.r, (x, z) => !t.rond || hypot(x - t.x, z - t.z) < t.r);
   for (const f of feux) {
     const [force, r0, R] = SORTES_FEU[f.sorte],
       k = f.y > 3.1 && f.sorte !== 'rue' && f.sorte !== 'fanion' ? 1 : 0,
       // une lampe haute éclaire par-dessus les murs bas, pas à travers les maisons
-      M = mur[k],
+      murs = mur[k],
       ici = dedans[clamp(cas(f.z), 0, N - 1) * N + clamp(cas(f.x), 0, N - 1)],
       haut = max(0.6, ici ? 1.2 : min(3.4, f.y - 1));
     for (let j = max(0, cas(f.z - R)); j <= min(N - 1, cas(f.z + R)); j++)
@@ -158,7 +158,7 @@ function peindreLumieres(feux) {
         for (let q = 0.3, n = max(1, d / 0.22), h = 1 / n; q * h < 1 && libre; q++) {
           const c = cas(f.z + dz * q * h) * N + cas(f.x + dx * q * h);
           // les derniers centimètres sont le mur lui-même : sa face est éclairée
-          if (M[c] && !f.tour && d * (1 - q * h) > 0.45) libre = 0;
+          if (murs[c] && !f.tour && d * (1 - q * h) > 0.45) libre = 0;
         }
         if (!libre) continue;
         const o = j * N + i,
@@ -193,30 +193,30 @@ function peindreLumieres(feux) {
   t.needsUpdate = true;
   return t;
 }
-// un point du village est-il éclairé ? de 0, dans le noir, à 1 ; les soldats de l'ordinateur voient mal dans le noir
+// un point de la carte est-il éclairé ? de 0, dans le noir, à 1 ; les soldats de l'ordinateur voient mal dans le noir
 function clarte(p) {
-  if (!nuit_.on || cur !== MC || !nuit_.carte) return 1;
+  if (!nuit_.on || !cur.lumieres) return 1;
   for (const f of fusees) if (sousFusee(f, {p})) return 1;
-  const {data, width: N} = nuit_.carte.image,
+  const {data, width: N} = cur.lumieres.image,
     o = (clamp(floor((p.z + 120) * 4), 0, N - 1) * N + clamp(floor((p.x + 120) * 4), 0, N - 1)) * 4,
     v = max(data[o + (p.y > 3 ? 1 : 0)], data[o + 3]) / 255;
   return min(1, v * v * 9);
 }
 /* ---- ce qui brille : verres, halos, lucioles ---- */
-function allumerVillage() {
-  const g = (nuit_.g = new T.Group()),
-    feux = FEUX.filter(allumee);
+function allumerCarte(M) {
+  const g = (M.lueurs = new T.Group()),
+    feux = M.feux.filter(allumee);
   for (const f of feux) {
     // sans étage, la lumière d'en bas monte jusqu'à la charpente ; au clocher et au moulin, elle ne sort que par les fenêtres
     if (f.b && !(f.b.etages && f.b.etages.length)) f.tous = 1;
-    f.tour = MC.tours.some(t => hypot(f.x - t.x, f.z - t.z) < t.r);
+    f.tour = M.tours.some(t => hypot(f.x - t.x, f.z - t.z) < t.r);
   }
-  nuit_.carte = gNuit.lu.value = peindreLumieres(feux);
+  M.lumieres = peindreLumieres(M, feux);
   const verres = feux.filter(f => SORTES_FEU[f.sorte][4]),
     im = new T.InstancedMesh(
       new T.SphereGeometry(0.5, 9, 6),
       new T.MeshBasicMaterial({toneMapped: false}),
-      verres.length + ampoules_.length
+      verres.length + M.ampoules.length
     ),
     poser = (i, x, y, z, t, c) => {
       _o.position.set(x, y, z);
@@ -227,9 +227,25 @@ function allumerVillage() {
       im.setColorAt(i, C(c));
     };
   verres.forEach((f, i) => poser(i, f.x, f.y, f.z, SORTES_FEU[f.sorte][4], SORTES_FEU[f.sorte][3]));
-  ampoules_.forEach(([x, y, z], i) => poser(verres.length + i, x, y, z, 0.125, '#ffe2b0'));
+  M.ampoules.forEach(([x, y, z], i) => poser(verres.length + i, x, y, z, 0.125, '#ffe2b0'));
   etendue(im);
   g.add(im);
+  // les fenêtres allumées des immeubles, un peu moins de la moitié ; les vitrines et les baies le sont toutes
+  if (M.vitres) {
+    const l = M.vitres.filter(([x, y, z, , , , sur]) => sur || hz(x, z, y) < 0.42),
+      v = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({toneMapped: false}), l.length);
+    l.forEach(([x, y, z, a, h, ry, sur], i) => {
+      _o.position.set(x + sin(ry) * 0.032, y, z + cos(ry) * 0.032);
+      _o.rotation.set(0, ry, 0);
+      _o.scale.set(a, h, 1);
+      _o.updateMatrix();
+      v.setMatrixAt(i, _o.matrix);
+      const t = hz(x, y, z);
+      v.setColorAt(i, C(t < 0.6 ? '#e9b264' : t < 0.85 ? '#f0cd8a' : '#c99a62').multiplyScalar((sur ? 0.62 : 0.5) + hz(z, x, y) * 0.4));
+    });
+    etendue(v);
+    g.add(v);
+  }
   // halos : un point chacun, additionné à l'image ; il s'efface quand le regard le touche presque
   const P = [],
     K = [],
@@ -250,7 +266,7 @@ function allumerVillage() {
         SORTES_FEU[f.sorte][5],
         f.sorte === 'rue' ? 0.62 : 0.42
       );
-  for (const [x, y, z] of ampoules_) h(x, y, z, '#ff9a45', 0.5, 0.55);
+  for (const [x, y, z] of M.ampoules) h(x, y, z, '#ff9a45', 0.5, 0.55);
   const hg = new T.BufferGeometry();
   hg.setAttribute('position', new T.Float32BufferAttribute(P, 3));
   hg.setAttribute('k', new T.Float32BufferAttribute(K, 3));
@@ -276,7 +292,7 @@ function allumerVillage() {
     'attribute vec3 k;attribute float t;varying vec3 c;uniform float h;void main(){vec4 m=modelViewMatrix*vec4(position,1.);float d=max(-m.z,.05);c=k*smoothstep(.3,1.6,d)*(1.-.75*smoothstep(40.,190.,d));m.xyz*=1.-min(.22,d*.2)/d;gl_Position=projectionMatrix*m;gl_PointSize=min(t*h*1.7/d,h*1.1);}',
     'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.,a=max(0.,1.-d);gl_FragColor=vec4(c*(a*a*a*.9+a*.16*a),1.);}'
   );
-  // lucioles au bord du lac, dans les vergers et le long des haies ; phalènes autour des réverbères
+  // lucioles, là où la carte le dit ; phalènes autour des réverbères
   const L = [],
     A_ = [],
     lu = (x, y, z, r, s) => {
@@ -285,18 +301,10 @@ function allumerVillage() {
     };
   let essais = 0;
   while (L.length < 3 * 330 && essais++ < 9000) {
-    const u = hz(essais, 3.7),
-      v = hz(essais, 9.1),
-      [x, z] =
-        hz(essais, 5) < 0.5 ? [-72 + cos(u * 6.28) * (34 + v * 12), 66 + sin(u * 6.28) * (26 + v * 11)] : [u * 170 - 85, v * 150 - 80];
-    if (
-      max(abs(x), abs(z)) > 104 ||
-      vroad(x, z) < 1.2 ||
-      MC.lac(x, z) < 1.02 ||
-      MC.dep(x, z) ||
-      MC.blds.some(b => abs(x - b.x) < b.nx + 1 && abs(z - b.z) < b.nz + 1)
-    )
-      continue;
+    const ou = M.luciole(hz(essais, 3.7), hz(essais, 9.1), hz(essais, 5));
+    if (!ou) continue;
+    const [x, z] = ou;
+    if (max(abs(x), abs(z)) > 104 || M.dep(x, z) || M.blds.some(b => abs(x - b.x) < b.nx + 1 && abs(z - b.z) < b.nz + 1)) continue;
     lu(x, H(x, z) + 0.45 + hz(x, z) * 1.3, z, 1, 0);
   }
   for (const f of feux) if (f.sorte === 'rue') for (let i = 0; i < 6; i++) lu(f.x + i * 0.001, f.y - 0.1, f.z, 0.5, 1);
@@ -313,7 +321,7 @@ function allumerVillage() {
     'varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.,a=max(0.,1.-d);gl_FragColor=vec4(c*(smoothstep(.55,.85,a)+a*a*.45),1.);}'
   );
   g.visible = false;
-  MC.g.add(g);
+  M.g.add(g);
 }
 /* ---- passer du jour à la nuit ---- */
 const jour_ = {
@@ -325,10 +333,9 @@ const jour_ = {
 };
 const vhemi = vs.children.find(o => o.isHemisphereLight),
   vhemi0 = vhemi.intensity;
-function preparerNuit() {
-  if (nuit_.pret) return;
-  nuit_.pret = true;
-  allumerVillage();
+function preparerNuit(M) {
+  if (!M.lumieres) allumerCarte(M);
+  if (nuit_.reflets) return;
   // les reflets : ce même ciel, sans le disque de la lune, trop fort pour eux
   const pm = new T.PMREMGenerator(ren),
     es = new T.Scene(),
@@ -349,7 +356,10 @@ function preparerNuit() {
   nuit_.reflets = pm.fromScene(es, 0.02, 0.1, 100).texture;
 }
 function eclairer(m, n) {
-  if (n) preparerNuit();
+  if (n) {
+    preparerNuit(m);
+    gNuit.lu.value = m.lumieres;
+  }
   const J = jour_;
   gNuit.nt.value = n ? 1 : 0;
   SUN.set(...(n ? LUNE : m.sun)).normalize();
@@ -367,7 +377,7 @@ function eclairer(m, n) {
   vsun.intensity = n ? 1.1 : J.main[1];
   vhemi.intensity = n ? 0.3 : vhemi0;
   post.m.uniforms.nt.value = gNuit.nt.value;
-  if (nuit_.g) nuit_.g.visible = !!n;
+  if (m.lueurs) m.lueurs.visible = !!n;
 }
 nuit_.ici = true;
 // les fusées en l'air éclairent tout le quartier
@@ -385,8 +395,38 @@ function choisirHeure(n) {
   $('heure').textContent = n ? 'Jouer de jour' : 'Jouer de nuit';
   $('heure').setAttribute('aria-pressed', !!n);
   $(n ? 'aNuit' : 'aJour').checked = true;
-  // allumer le village prend un instant : autant le faire pendant qu'on est au menu
-  if (n) setTimeout(preparerNuit, 400);
+  // allumer la carte prend un instant : autant le faire pendant qu'on est au menu
+  if (n) setTimeout(() => cur.habitee && preparerNuit(cur), 400);
 }
+/* ---- la carte : le village ou la ville, choisie au même endroit et de la même façon ---- */
+// la ville se bâtit en une ou deux secondes : on le fait au menu, une fois l'affiche à l'écran, plutôt qu'au départ de la partie
+let chantierT = 0;
+function preparerCarte() {
+  clearTimeout(chantierT);
+  chantierT = setTimeout(() => {
+    if (state === 'play' || state === 'pause') return;
+    // entre amis, c'est la carte de la partie
+    const m = laCarte(net.etat === 'salle' ? net.ville : cfg.ville);
+    if (m === cur) return;
+    useMap(m);
+    nav();
+    par_ = 0;
+    // la carte graphique découvre ses matières maintenant, et non à la première image de la partie
+    prepare = false;
+    chauffe = 0;
+    if (cfg.nuit) preparerNuit(m);
+  }, 350);
+}
+function choisirCarte(v) {
+  if (cfg.ville !== +!!v) regler('ville', +!!v);
+  $('ville').textContent = v ? 'Jouer au village' : 'Jouer en ville';
+  $('ville').setAttribute('aria-pressed', !!v);
+  $(v ? 'aVille' : 'aVillage').checked = true;
+  $('ouJoue').textContent = `${v ? 'En ville' : 'Au village'}. La zone se referme : survivez aux quatorze autres.`;
+  preparerCarte();
+}
+$('ville').onclick = () => choisirCarte(!cfg.ville);
+$('aVillage').onchange = () => choisirCarte(0);
+$('aVille').onchange = () => choisirCarte(1);
 $('heure').onclick = () => choisirHeure(!cfg.nuit);
 choisirHeure(cfg.nuit);

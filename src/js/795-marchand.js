@@ -1,13 +1,13 @@
 /* ---------- le marchand ---------- */
-// Quelques étals au village, les mêmes pour tout le monde. Chaque kill rapporte de l'argent, qu'on dépense ici ; à la partie suivante, on repart
+// Quelques étals sur chaque carte, les mêmes pour tout le monde. Chaque kill rapporte de l'argent, qu'on dépense ici ; à la partie suivante, on repart
 // de zéro. On y achète sans pause : pendant ce temps, on est debout devant l'étal, et les autres jouent.
-// Les gains et les prix sont dans 715-valeurs.js ; les étals sont posés dans 465-village.js, qui remplit MC.etals.
+// Les gains et les prix sont dans 715-valeurs.js ; les étals sont posés avec le décor (465-village.js, 468-ville.js).
 const A_PORTEE = 2.5; // à cette distance du comptoir, on peut parler au marchand
 let etal_ = null, // l'étal à portée
   chez = null, // celui où l'on achète
   choisi = '', // l'article choisi
   payeT = -99; // la dernière fois qu'on a gagné de l'argent
-const yaMarchand = () => cur === MC && jeu && !jeu.stand,
+const yaMarchand = () => cur.etals.length && jeu && !jeu.stand,
   francs = n => `${n} F`;
 function gagner(tete) {
   const n = GAIN.kill + (tete ? GAIN.tete : 0);
@@ -19,7 +19,6 @@ function gagner(tete) {
   if (chez) dessiner();
 }
 /* les marchands eux-mêmes : le même modèle que les soldats, sans arme, un chapeau de paille et un tablier */
-const vendeurs = [];
 const VENDEUR = (() => {
   const paille = C('#d8b566'),
     ruban = C('#7d3024'),
@@ -48,11 +47,11 @@ const VENDEUR = (() => {
   };
 })();
 // appelé une fois le modèle des soldats chargé (63-survivant.js)
-function installerVendeurs() {
-  MC.etals.forEach((e, n) => {
+function installerVendeurs(M) {
+  M.etals.forEach((e, n) => {
     const b = new Bot('Le marchand');
     scene.remove(b.g);
-    MC.g.add(b.g);
+    M.g.add(b.g);
     b.w = 0;
     b.vendeur = VENDEUR;
     b.dress([4, 1, 3, 0, 2][n % 5]);
@@ -61,7 +60,7 @@ function installerVendeurs() {
     b.g.position.copy(b.p);
     b.g.rotation.y = b.yaw = e.yaw;
     b.g.visible = false;
-    vendeurs.push({b, e, t: rnd(9), regard: 0});
+    M.vendeurs.push({b, e, t: rnd(9), regard: 0});
   });
 }
 const _vm = V(),
@@ -92,9 +91,8 @@ function animer(v, dt) {
 }
 function marchandTick(dt) {
   etal_ = null;
-  if (cur !== MC) return;
   const joue = state === 'play' && yaMarchand() && !me.dead;
-  for (const v of vendeurs) {
+  for (const v of cur.vendeurs) {
     const {b, e} = v,
       l = b.p.distanceTo(cam.position);
     b.g.visible = l < 60;
@@ -115,11 +113,11 @@ function carteEtals(g) {
   if (!yaMarchand()) return;
   let pres_ = null,
     m = 1e9;
-  for (const e of MC.etals) {
+  for (const e of cur.etals) {
     const d = hypot(e.x - me.p.x, e.z - me.p.z);
     if (d < m) [pres_, m] = [e, d];
   }
-  for (const e of MC.etals) {
+  for (const e of cur.etals) {
     const x = e.x - me.p.x,
       z = e.z - me.p.z,
       d = hypot(x, z);

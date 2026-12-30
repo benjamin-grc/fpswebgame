@@ -12,7 +12,8 @@ const BORNES = {
   q: [1, 0, 2],
   fps: [0, 0, 1],
   out: [0, 0, 3],
-  nuit: [0, 0, 1]
+  nuit: [0, 0, 1],
+  ville: [0, 0, 1] // la carte : 0 le village, 1 la ville
 };
 const cfg = {};
 {

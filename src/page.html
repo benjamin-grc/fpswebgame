@@ -53,7 +53,7 @@
   <div class="tt"><h1 id="ttl">Tetrazz</h1><p id="sub"></p></div>
   <div class="modes">
     <div><button type="button" class="go" id="res" hidden>Reprendre</button></div>
-    <div><button type="button" class="go" id="play" disabled>Chargement…</button><p>La zone se referme. Survivez aux quatorze autres.</p></div>
+    <div><button type="button" class="go" id="play" disabled>Chargement…</button><p id="ouJoue">Au village. La zone se referme : survivez aux quatorze autres.</p></div>
     <details id="amis"><summary><b>Entre amis</b><span>Jusqu’à six joueurs, avec un simple lien.</span></summary>
       <div class="volet"><div class="vt"><h2>Entre amis</h2><button type="button" data-ferme>Retour</button></div>
         <div id="aIci">
@@ -62,6 +62,7 @@
             <label class="ch">Votre nom<input type="text" id="aNom" maxlength="14" placeholder="Joueur" autocomplete="nickname" spellcheck="false"></label>
             <div class="ck seg" id="aMode"><label><input type="radio" name="mode" id="aButin" checked><b>Avec butin</b></label><label><input type="radio" name="mode" id="aTout"><b>Toutes les armes</b></label></div>
             <p id="aModeDit"></p>
+            <div class="ck seg" id="aCarte"><label><input type="radio" name="carte" id="aVillage" checked><b>Au village</b></label><label><input type="radio" name="carte" id="aVille"><b>En ville</b></label></div>
             <div class="ck seg" id="aHeure"><label><input type="radio" name="heure" id="aJour" checked><b>De jour</b></label><label><input type="radio" name="heure" id="aNuit"><b>De nuit</b></label></div>
             <div class="bt" id="aNeuf"><button type="button" class="go" id="aCreer">Créer une partie</button></div>
             <label class="ch" id="aSaisie">Code d'un ami<input type="text" id="aCode" maxlength="5" placeholder="ABCDE" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
@@ -111,6 +112,7 @@
         <div class="bt"><button type="button" id="sEffacer">Effacer mon niveau</button></div>
         <p><a href="vie-privee.html" target="_blank" rel="noopener">Ce que Tetrazz garde sur vous</a></p>
       </div></details>
+      <button id="ville" type="button" aria-pressed="false">Jouer en ville</button>
       <button id="heure" type="button" aria-pressed="false">Jouer de nuit</button>
       <details id="regl"><summary>Réglages</summary>
       <div class="volet"><div class="vt"><h2>Réglages</h2><button type="button" data-ferme>Retour</button></div>

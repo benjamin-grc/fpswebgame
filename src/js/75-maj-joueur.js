@@ -55,7 +55,7 @@ function upMe(dt) {
   const mv =
     (me.sl > 0 ? 8 * max(0.3, me.sl / 0.7) : me.co ? (inp.ads ? 0.6 : 1.25) : me.cr ? 2.3 : sprint ? 7 : inp.ads ? 2.9 : 4.8) *
     (1.13 - 0.13 * heft()) *
-    (cur === MC ? (me.p.y < WATER - 0.35 && MC.lac(me.p.x, me.p.z) < 1 ? 0.5 : MC.ble(me.p.x, me.p.z) > 0.5 && me.p.y < 9 ? 0.86 : 1) : 1);
+    (me.p.y < cur.eau - 0.35 && cur.lac(me.p.x, me.p.z) < 1 ? 0.5 : cur.ble(me.p.x, me.p.z) > 0.5 && me.p.y < 9 ? 0.86 : 1);
   const cy_ = cos(me.yaw),
     sy = sin(me.yaw),
     tx = (cy_ * fx - sy * fz) * mv,

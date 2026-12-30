@@ -686,14 +686,11 @@ const A = {
     hitR.m = h[2];
     hitR.n.set(h[3], h[4], h[5]);
     if (k) return k === 'wood' ? 'bois' : k === 'metal' ? 'metal' : k === 'dirt' ? 'terre' : 'pierre';
-    if (cur === MC && MC.dep(x, z) > 0.4 && y < -0.3) return 'pierre';
+    if (cur.dep(x, z) > 0.4 && y < -0.3) return 'pierre';
     for (const b of blds) if (abs(x - b.x) < b.nx && abs(z - b.z) < b.nz) return b.sol || (b.vil ? 'bois' : 'pierre');
-    if (cur === MC) {
-      if (MC.lac(x, z) < 0.97 && y < WATER + 0.12) return 'eau';
-      if (MC.ble(x, z) > 0.5) return 'ble';
-      return vroad(x, z) < 0.2 ? 'terre' : 'herbe';
-    }
-    return roadD(x, z) < 3 ? 'terre' : 'herbe';
+    if (cur.lac(x, z) < 0.97 && y < cur.eau + 0.12) return 'eau';
+    if (cur.ble(x, z) > 0.5) return 'ble';
+    return cur.pas(x, z);
   },
   foot(v, p, e) {
     if (!this.c || (p && this.nv > 120)) return;
@@ -786,7 +783,7 @@ const A = {
     hitR.m = h[2];
     hitR.n.set(h[3], h[4], h[5]);
     const mo = s / 10,
-      tu = cur === MC && o.y < 0.4 && MC.dep(o.x, o.z) > 1.2 ? 1 : 0;
+      tu = o.y < 0.4 && cur.dep(o.x, o.z) > 1.2 ? 1 : 0;
     me.inT = pl ? 1 : 0;
     E.vt = tu;
     E.vp = pl && !tu ? clamp(1.25 - mo / 26, 0.35, 1) : 0;
@@ -910,11 +907,11 @@ const A = {
     this.nx = {o: 2, f: 9, c: 40, g: 4, m: 1, n: 1, h: 9, r: 4};
     this.tir = 0;
   },
-  // cloche de l'église : partiels inharmoniques, entendue de partout
+  // cloche de l'église ou de la gare : partiels inharmoniques, entendue de partout
   cloche(n = 3) {
-    if (!this.c || cur !== MC) return;
+    if (!this.c || !cur.cloche) return;
     for (let i = 0; i < n; i++) {
-      const {o, t} = this.at(V(-10, 15.5, -32), {k: 0.012, air: 170, oc: 0, rev: 1.2, life: 16000, g: 0.34}),
+      const {o, t} = this.at(V(...cur.cloche), {k: 0.012, air: 170, oc: 0, rev: 1.2, life: 16000, g: 0.34}),
         T0 = t + i * 2.3;
       for (const [f, g, d] of [
         [0.5, 0.5, 7],
@@ -934,7 +931,7 @@ const A = {
   vie(dt) {
     const c = this.c,
       t = c.currentTime,
-      vl = cur === MC,
+      vl = !!cur.habitee,
       q = cam.position,
       In = me.indoor,
       gu = 0.5 + 0.5 * sin(tm * 0.31) * sin(tm * 0.13 + 1.7) + 0.25 * sin(tm * 0.77),
@@ -945,8 +942,8 @@ const A = {
       a.b.frequency.value = 260 + 240 * g;
     });
     let bd = 0;
-    if (vl && q.y < 9) for (let i = 0; i < 6; i++) if (MC.ble(q.x + cos(i * 1.05) * 7, q.z + sin(i * 1.05) * 7) > 0.5) bd += 1 / 6;
-    if (vl && MC.ble(q.x, q.z) > 0.5) bd = 1;
+    if (vl && q.y < 9) for (let i = 0; i < 6; i++) if (cur.ble(q.x + cos(i * 1.05) * 7, q.z + sin(i * 1.05) * 7) > 0.5) bd += 1 / 6;
+    if (vl && cur.ble(q.x, q.z) > 0.5) bd = 1;
     this.bl.forEach((a, i) => {
       a.g.gain.value += (bd * max(0.1, gu + 0.3 * sin(tm * 0.9 + i * 2.1)) * 0.03 * ex - a.g.gain.value) * min(1, dt * 2);
     });
@@ -963,7 +960,7 @@ const A = {
           b = s;
         }
       }
-      if (b && cur !== MC && random() < 0.8) {
+      if (b && !vl && random() < 0.8) {
         const {o} = this.at(b, {k: 0.14, now: 1, rev: 0.2, life: 600});
         this.noise(t, rnd(0.008, 0.05), rnd(0.05, 0.35), 'bandpass', rnd(700, 3800), 0, 2.2, o);
         if (random() < 0.25) this.noise(t, 0.35, 0.09, 'lowpass', 420, 160, 0.7, o);
@@ -981,7 +978,7 @@ const A = {
     if (!nuit_.on && (N.o -= dt) < 0) {
       N.o = rnd(2.2, 7);
       if (this.tir <= 0) {
-        const l = MC.tr[random() < 0.8 ? 0 : 1],
+        const l = cur.tr[random() < 0.8 ? 0 : 1],
           k = l.filter(a => hypot(a[0] - q.x, a[1] - q.z) < 70),
           a = k[floor(random() * k.length)];
         if (a) {
@@ -990,10 +987,9 @@ const A = {
         }
       }
     }
-    if (!nuit_.on && (N.c -= dt) < 0) {
+    if (!nuit_.on && cur.bete && (N.c -= dt) < 0) {
       N.c = rnd(7, 20);
-      const r = random(),
-        [n, x, z] = r < 0.5 ? ['poule', rnd(48, 68), rnd(-66, -56)] : r < 0.82 ? ['canard', rnd(-86, -58), rnd(56, 74)] : ['coq', 55, -60],
+      const [n, x, z] = cur.bete(random()),
         d = hypot(x - q.x, z - q.z);
       if (this.tir <= 0 && d < (n === 'coq' ? 170 : 75)) {
         const {o, t: u} = this.at(V(x, 1, z), {k: n === 'coq' ? 0.025 : 0.06, air: 120, rev: 1.1, life: 7000});
@@ -1003,16 +999,16 @@ const A = {
     if ((N.m -= dt) < 0) {
       N.m = rnd(1.4, 2.2);
       const dm = hypot(q.x + 70, q.z + 65),
-        dl = MC.lac(q.x, q.z);
-      if (dm < 42) {
+        dl = cur.lac(q.x, q.z);
+      if (dm < 42 && cur === MC) {
         const {o, t: u} = this.at(V(-70, 14.5, -61), {k: 0.05, oc: 0, life: 3000}),
           f = rnd(170, 240);
         this.tone(u, rnd(0.25, 0.5), 0.06, f, f * rnd(0.8, 1.25), 'sawtooth', o);
         this.noise(u + 0.1, 0.5, 0.12, 'bandpass', 420, 260, 3, o);
       }
       if (dl < 1.6) {
-        const a = atan2(q.z - 66, q.x + 72),
-          {o} = this.at(V(-72 + cos(a) * 30, WATER, 66 + sin(a) * 22), {k: 0.08, now: 1, rev: 0.3, oc: 0, life: 3000});
+        const [x, z] = cur.rive(q.x, q.z),
+          {o} = this.at(V(x, cur.eau, z), {k: 0.08, now: 1, rev: 0.3, oc: 0, life: 3000});
         this.noise(t, rnd(0.5, 0.9), 0.16, 'bandpass', rnd(500, 900), rnd(280, 420), 0.9, o);
         this.noise(t + 0.2, 0.4, 0.05, 'highpass', 2600, 0, 0.6, o);
       }
@@ -1046,7 +1042,7 @@ const A = {
         d = rnd(5, 26),
         x = q.x + cos(a) * d,
         z = q.z + sin(a) * d;
-      if (max(abs(x), abs(z)) < 110 && vroad(x, z) > 0.8 && MC.lac(x, z) > 1) {
+      if (max(abs(x), abs(z)) < 110 && cur.pas(x, z) === 'herbe' && cur.lac(x, z) > 1) {
         const {o, t} = this.at(V(x, H(x, z) + 0.2, z), {k: 0.075, air: 90, rev: 0.25, life: 5000});
         this.smp('grillon', o, t, 0.075 * ex, rnd(0.97, 1.03));
       }
@@ -1054,7 +1050,7 @@ const A = {
     // hou... hou, hou-hou
     if ((N.h -= dt) < 0) {
       N.h = rnd(16, 38);
-      const l = MC.tr[random() < 0.5 ? 0 : 1].filter(a => hypot(a[0] - q.x, a[1] - q.z) < 90),
+      const l = cur.tr[random() < 0.5 ? 0 : 1].filter(a => hypot(a[0] - q.x, a[1] - q.z) < 90),
         a = l[floor(random() * l.length)];
       if (a) {
         const {o, t} = this.at(V(a[0], H(a[0], a[1]) + 6 * a[2], a[1]), {k: 0.028, air: 130, rev: 1.6, oc: 0, life: 9000}),
@@ -1094,9 +1090,10 @@ const A = {
     }
     if ((N.r -= dt) < 0) {
       N.r = rnd(0.8, 3.2);
-      if (MC.lac(q.x, q.z) < 2.1) {
+      if (cur.lac(q.x, q.z) < 2.1) {
         const a = rnd(6.3),
-          {o, t} = this.at(V(-72 + cos(a) * 32, WATER + 0.1, 66 + sin(a) * 23.5), {k: 0.055, air: 80, rev: 0.7, oc: 0, life: 3000}),
+          [x, z] = cur.rive(q.x + cos(a) * 20, q.z + sin(a) * 20),
+          {o, t} = this.at(V(x, cur.eau + 0.1, z), {k: 0.055, air: 80, rev: 0.7, oc: 0, life: 3000}),
           f = rnd(420, 620);
         for (let k = 0, n = 5 + floor(random() * 5); k < n; k++)
           this.tone(t + k * 0.034, 0.026, 0.1, f * (1 + k * 0.012), f * 0.8, 'sawtooth', o);

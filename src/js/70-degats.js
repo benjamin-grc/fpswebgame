@@ -248,7 +248,7 @@ function drawMap() {
   const g = mc,
     z = 2.75;
   g.save();
-  g.fillStyle = cur === MC ? '#8fa870' : '#3d463a';
+  g.fillStyle = cur.fond;
   g.fillRect(0, 0, 336, 336);
   g.translate(168, 168);
   g.rotate(me.yaw);

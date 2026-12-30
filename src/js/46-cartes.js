@@ -1,7 +1,37 @@
 /* ---------- cartes ---------- */
 // une carte = son décor, ses collisions, ses bâtiments, son sol ; useMap change toutes les références d'un coup.
-// MA : le stand de tir ; MC : le village (465-village.js)
-const MA = {
+// MA : le stand de tir ; MC : le village (465-village.js) ; MV : la ville (468-ville.js)
+const nouvelleCarte = o => ({
+  g: new T.Group(),
+  bx: [],
+  cells: Array.from({length: CN * CN}, () => []),
+  blds: [],
+  barrels: [],
+  smokes: [],
+  hf: null,
+  map: null,
+  fond: '#3d463a', // couleur de la petite carte hors de l'image
+  poi: [],
+  tours: [],
+  portes: [],
+  feux: [], // les lampes, allumées la nuit
+  ampoules: [], // celles des guirlandes
+  etals: [],
+  vendeurs: [],
+  dehors: [],
+  tr: [[], []], // arbres ronds, peupliers
+  haies: [],
+  caches: [], // du bon butin sous terre : [x, y, z]
+  // ce qu'on trouve en (x, z) ; sans rien dire : ni eau, ni blé, ni souterrain
+  eau: -99, // hauteur de l'eau
+  lac: () => 9, // moins de 1 dans l'eau, puis de plus en plus grand en s'éloignant de la rive
+  dep: () => 0, // profondeur du souterrain
+  ble: () => 0, // 1 dans le blé
+  pas: () => 'herbe', // ce qu'on entend sous les pieds
+  brume: '#d8cfbe',
+  ...o
+});
+const MA = nouvelleCarte({
   g: WG,
   bx,
   cells,
@@ -11,32 +41,30 @@ const MA = {
   hf: null,
   map: null,
   poi: [...SITES, ...FARMS],
+  pas: (x, z) => (roadD(x, z) < 3 ? 'terre' : 'herbe'),
   sun: [-0.7, 0.38, -0.55],
-  fog: [76.5, 594],
-  brume: '#d8cfbe'
-};
-const MC = {
-  g: new T.Group(),
-  bx: [],
-  cells: Array.from({length: CN * CN}, () => []),
-  blds: [],
-  barrels: [],
-  smokes: [],
-  hf: null,
-  map: null,
-  poi: [],
-  tours: [],
-  sun: [-0.8, 0.4, -0.45],
-  fog: [136, 612],
-  brume: '#d8cfbe'
-};
-scene.add(MC.g);
+  fog: [76.5, 594]
+});
+// habitee : une carte où l'on joue vraiment, avec ses portes, ses marchands, sa nuit
+const MC = nouvelleCarte({habitee: 1, nom: 'village', fond: '#8fa870', sun: [-0.8, 0.4, -0.45], fog: [136, 612]});
+const MV = nouvelleCarte({habitee: 1, nom: 'ville', fond: '#a9a294', sun: [-0.72, 0.46, 0.5], fog: [110, 560], brume: '#dcd0bd'});
+scene.add(MC.g, MV.g);
 let cur = MA,
-  mapS = null;
+  mapS = null,
+  portes = MA.portes,
+  FEUX = MA.feux;
+// là où l'on pose les gens et les objets : la rue, même au-dessus d'un sous-sol ; le tablier d'un pont
+const surface = (x, z) => (cur.marche ? cur.marche(x, z) : H(x, z));
+// sous les pieds de quelqu'un : la rue, ou le sous-sol s'il y est descendu
+const solDe = p => {
+  const s = surface(p.x, p.z);
+  return p.y > s - 1 ? s : H(p.x, p.z);
+};
 function useMap(m) {
   cur = m;
-  MA.g.visible = m === MA;
-  MC.g.visible = m === MC;
+  for (const c of [MA, MC, MV]) c.g.visible = c === m;
+  portes = m.portes;
+  FEUX = m.feux;
   bx = m.bx;
   cells = m.cells;
   blds = m.blds;
@@ -44,8 +72,8 @@ function useMap(m) {
   smokes = m.smokes;
   HF = m.hf;
   if (m.map) mapS = m.map;
-  // fin d'après-midi partout, sauf au village si l'on a choisi la nuit (467-nuit.js)
-  if (nuit_.ici) eclairer(m, m === MC && nuit_.on);
+  // fin d'après-midi partout, sauf si l'on a choisi la nuit (467-nuit.js) ; le stand reste en plein jour
+  if (nuit_.ici) eclairer(m, !!m.habitee && nuit_.on);
 }
 // voiture garée, d'un seul maillage ; la carrosserie prend la couleur de chaque exemplaire
 const carGeo = (() => {

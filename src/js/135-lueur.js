@@ -8,8 +8,8 @@ const gNuit = {
   // fusées éclairantes en l'air : position et force
   fz: {value: Array.from({length: 3}, () => new T.Vector4(0, 0, 0, 0))}
 };
-// fait-il nuit ? on : la partie se joue la nuit ; pret : tout ce qui brille est en place ; carte : l'image des lumières (467-nuit.js)
-const nuit_ = {on: false, pret: false, carte: null, g: null, ici: false};
+// fait-il nuit ? on : la partie se joue la nuit ; l'image des lumières et ce qui brille appartiennent à chaque carte (467-nuit.js)
+const nuit_ = {on: false, reflets: null, ici: false};
 // où est l'œil, pour l'arme tenue en main
 const gOeil = {oeil: {value: new T.Vector3()}};
 const LUEUR = `uniform float nt;uniform sampler2D lu;uniform vec4 fz[3];

@@ -56,7 +56,7 @@ function rampe(dt, v, feu) {
   me.cT = max(0, me.cT - dt);
   me.pl = damp(me.pl, me.co ? 1 : 0, 7, dt);
   if (me.pl > 0.01) me.pitch = clamp(me.pitch, lerp(-1.5, -0.45, me.pl), lerp(1.5, 0.62, me.pl));
-  if (me.co && cur === MC && me.p.y < WATER - 0.12 && MC.lac(me.p.x, me.p.z) < 1) poser(1);
+  if (me.co && me.p.y < cur.eau - 0.12 && cur.lac(me.p.x, me.p.z) < 1) poser(1);
   // en rampant, l'arme se couche sur l'avant-bras ; elle se redresse avant de tirer
   me.cw = damp(me.cw, me.co && v > 0.35 && !feu && !inp.ads && !me.rel ? 1 : 0, feu || inp.ads ? 16 : 6, dt);
 }

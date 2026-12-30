@@ -3,7 +3,6 @@
 // est une boîte invisible, liée à sa part du maillage : quand la boîte est détruite, le meuble disparaît avec elle.
 // Repère d'une maison : u vers la droite vu de la rue, v vers la rue, origine au centre. q : quart de tour, 0 = dos au fond, face à la rue.
 // lampes, âtres, cierges : {x, y, z, sorte, b : maison}
-const FEUX = [];
 const CUBE = (() => {
     const g = new T.BoxGeometry(1, 1, 1);
     return {p: g.attributes.position.array, n: g.attributes.normal.array, i: g.index.array};
@@ -162,11 +161,11 @@ class Interieur {
     this.I.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   /* ---- ce qui arrête les balles ---- */
-  // même repère que les formes ; dur : résiste aux explosions
-  so(x, y, z, w, h, d, m = 'wood', dur = 0) {
+  // même repère que les formes ; dur : résiste aux explosions ; ry : tournée
+  so(x, y, z, w, h, d, m = 'wood', dur = 0, ry = 0) {
     const {u, v, y: y0, a, c, s} = this.o,
       [X, Z] = this.monde(u + x * c + z * s, v - x * s + z * c),
-      t = a + this.a,
+      t = a + this.a + ry,
       droit = abs(sin(2 * t)) < 1e-6,
       croise = droit && abs(cos(t)) < 0.5,
       e = box(m, X, y0 + y + h / 2, Z, croise ? d : w, h, croise ? w : d, '#8a6238', {ghost: 1, yaw: droit ? 0 : t, br: dur ? 0 : 1});

@@ -201,7 +201,7 @@ function trierDecor() {
   cam.updateMatrixWorld();
   champ_.setFromProjectionMatrix(mvp_.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   const p = cam.position;
-  MC.U.cm.value.copy(p);
+  if (cur.U) cur.U.cm.value.copy(p);
   for (const l of LOTS) if (l.carte === cur) l.trie(p.x, p.z);
   for (const t of TAPIS) if (t.carte === cur) t.etale(p.x, p.y, p.z);
   // un soldat hors champ n'est pas dessiné ; cinq mètres de marge pour son ombre

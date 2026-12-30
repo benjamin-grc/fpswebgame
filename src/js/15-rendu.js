@@ -179,6 +179,21 @@ const SOL = `{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float n1=G_(wQ.xz*.045)-.5
    diffuseColor.rgb*=1.-.17*(1.-smoothstep(-ap,ap,pl-.3))*step(rd,1e3);diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-smoothstep(-ap,ap,pl));}
   // berge
   {vec3 s_=mix(${L3('#f3dca6')},${L3('#dcb877')},1.-smoothstep(-al,al,lc-1.012));diffuseColor.rgb*=1.-.15*(1.-smoothstep(-al,al,lc-1.09));diffuseColor.rgb=mix(diffuseColor.rgb,s_,1.-smoothstep(-al,al,lc-1.072));}}`;
+// les matières de la ville : uv_ est la position sur la face, a_ dit de quel côté elle regarde, g1 à g3 du bruit doux.
+// de loin, les joints s'effacent (pv_) : trop fins, ils scintilleraient
+const JOINT = `float pv_=1.-smoothstep(12.,46.,length(vViewPosition));`;
+const SOLV = {
+  asphalte: `diffuseColor.rgb*=.84+.3*g2*g1+.12*G_(uv_*2.3);{float r_=abs(G_(uv_*.055+3.)-.5),p_=smoothstep(.60,.612,G_(uv_*.033+7.));diffuseColor.rgb*=1.-.12*p_;diffuseColor.rgb*=1.-.3*(1.-smoothstep(.0,.006,r_))*(1.-smoothstep(20.,50.,length(vViewPosition)));}`,
+  dalle: `${JOINT}{vec2 z=vec2(1.2,.8),q=uv_/z;q.x+=.5*mod(floor(q.y),2.);vec2 f=(fract(q)-.5)*z,e=abs(f)-z*.5;float d=max(e.x,e.y),w=max(fwidth(uv_.x)+fwidth(uv_.y),.012),h=hp_(vec3(floor(q),4.));diffuseColor.rgb*=.9+.13*h*pv_+.1*g2;diffuseColor.rgb*=1.-.34*pv_*smoothstep(-.02-w,-.012,d);}`,
+  pave: `${JOINT}{float a1=.0;vec2 z=vec2(.62,.42),q=uv_/z;q.x+=.5*mod(floor(q.y),2.)+.1*sin(floor(q.y)*2.3);vec2 id=floor(q),f=(fract(q)-.5)*z,e=abs(f)-z*.5+vec2(.11);float d=length(max(e,0.))-.085,w=max(fwidth(uv_.x)+fwidth(uv_.y),.01),h=hp_(vec3(id,2.));vec3 k=diffuseColor.rgb*(.84+.3*h);k=mix(k,k*vec3(1.08,.95,.86),step(.8,h));diffuseColor.rgb=mix(diffuseColor.rgb*.94,mix(k,diffuseColor.rgb*.6,smoothstep(-w,w,d)),pv_);diffuseColor.rgb*=.92+.16*g1;}`,
+  gazon: `{float t_=G_(uv_*.09),u_=G_(uv_*.6),v_=G_(uv_*2.6);diffuseColor.rgb*=.78+.26*t_+.2*u_*v_;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.30,.12),.5*smoothstep(.56,.74,G_(uv_*.05+4.)));}`,
+  gravier: `diffuseColor.rgb*=.80+.18*G_(uv_*3.1)+.2*G_(uv_*.21)+.08*g3;`,
+  enduit: `diffuseColor.rgb*=.80+.2*g1+.1*g2+.08*G_(uv_*2.1);if(a_.y<.6){float co=G_(vec2(uv_.x*.62,uv_.y*.035));diffuseColor.rgb*=1.-.13*smoothstep(.55,.85,co);diffuseColor.rgb*=.86+.14*smoothstep(0.,1.1,wQ.y);}diffuseColor.rgb*=1.-.1*smoothstep(.5,.72,G_(uv_*.05+2.));`,
+  brique: `${JOINT}{vec2 b=uv_/vec2(.44,.145);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float w=max(fwidth(b.x)+fwidth(b.y),.02),j=smoothstep(.0,.05+w*.4,f.x)*smoothstep(.0,.13+w*.4,f.y),h=hp_(vec3(floor(b),5.));diffuseColor.rgb*=mix(.93,mix(1.,.72+.5*h,j),pv_*.8);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.30),(1.-j)*pv_*.55);diffuseColor.rgb*=.86+.2*g1;}`,
+  zinc: `${JOINT}if(a_.y<.98){float h=a_.x>a_.z?wQ.z:wQ.x,f=abs(fract(h/.62)-.5)*.62,w=max(fwidth(h),.01);diffuseColor.rgb*=1.+.22*pv_*(smoothstep(.27-w,.285,f)-1.6*smoothstep(.293-w,.302,f));}diffuseColor.rgb*=.82+.3*G_(uv_*vec2(.3,.12))+.06*g2;`,
+  ardoise: `${JOINT}{float hx=a_.x>a_.z?wQ.z:wQ.x,rw=floor(wQ.y/.2),f=fract(wQ.y/.2),cx=hx/.3+mod(rw,2.)*.5,h=hp_(vec3(floor(cx),rw,1.)),u=fract(cx);diffuseColor.rgb*=mix(.95,(.78+.36*h)*(1.-.34*smoothstep(.8,1.,1.-f)*1.)*(1.-.25*(1.-smoothstep(.0,.07,u))),pv_);diffuseColor.rgb*=.86+.24*g1;}`,
+  verre: `diffuseColor.rgb*=.72+.5*G_(vec2(uv_.x*.13+uv_.y*.09,uv_.y*.05));`
+};
 // abri : sous terre, où le soleil n'entre pas ; sans cela, il passerait par les coutures des ombres
 function mat(o, kind) {
   const {sol, abri, ...q0} = o,
@@ -243,29 +258,31 @@ function mat(o, kind) {
   vec2 uv_=a_.y>.6?wQ.xz:(a_.x>a_.z?wQ.zy:wQ.xy);
   float g1=G_(uv_*.11),g2=G_(uv_*.73),g3=G_(uv_*.021);g1=mix(.5,g1,.2);g2=mix(.5,g2,.12);g3=mix(.5,g3,.5);
   ${
-    kind === 'uni'
-      ? 'diffuseColor.rgb*=.8+.4*g1;'
-      : kind === 'feuille'
-        ? `
+    SOLV[kind]
+      ? SOLV[kind]
+      : kind === 'uni'
+        ? 'diffuseColor.rgb*=.8+.4*g1;'
+        : kind === 'feuille'
+          ? `
   {float ew=1.-smoothstep(16.,42.,length(vViewPosition));vec2 c=uv_/.46;c.x+=.5*mod(floor(c.y),2.);vec2 i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,1.)),an=h*6.28+.6;vec2 p=f-(vec2(hp_(vec3(i,4.)),hp_(vec3(i,6.)))-.5)*.34;p=vec2(cos(an)*p.x+sin(an)*p.y,cos(an)*p.y-sin(an)*p.x);float q=length(vec2(p.x,p.y*(2.1+1.6*p.x)))-.26,w=max(fwidth(c.x)+fwidth(c.y),.02)*.6;diffuseColor.rgb*=1.+(h>.42?.17:-.15)*(1.-smoothstep(-w,w,q))*step(.16,h)*ew;}
   `
-        : kind === 'rib'
-          ? 'if(a_.y<.6){float r_=sin((a_.x>a_.z?wQ.z:wQ.x)*15.);diffuseColor.rgb*=.8+.24*smoothstep(-.5,.5,r_);}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.07,.035),smoothstep(.62,.8,g1*.7+g2*.3)*.85);'
-          : kind === 'wood'
-            ? 'float pl_=floor(uv_.y*2.6);diffuseColor.rgb*=.9+.2*fract(sin(pl_*37.7)*91.3);diffuseColor.rgb*=.78+.22*smoothstep(.02,.07,abs(fract(uv_.y*2.6)-.02));'
-            : kind === 'bag'
-              ? 'diffuseColor.rgb*=.75+.45*g2;'
-              : kind === 'pierre'
-                ? `{vec2 q=uv_;if(a_.y>.6)q=uv_;float rw=floor(q.y/.42),jx=fract(sin(rw*91.7)*437.5);vec2 c=vec2(q.x/.8+jx*3.+.35*G_(vec2(rw*.13,q.x*.12)),q.y/.42);vec2 id=floor(c),f=fract(c);float h=fract(sin(dot(id,vec2(41.3,289.1)))*4758.5);float ed=min(min(f.x,1.-f.x)*.8,min(f.y,1.-f.y)*.42);float mo=smoothstep(.014,.05,ed+(g2-.5)*.03);vec3 st=diffuseColor.rgb*(.86+.2*h);st=mix(st,st*vec3(1.08,.93,.78),step(.7,fract(h*7.)));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.76,.72,.72),st,mix(.35,1.,mo));diffuseColor.rgb*=(.78+.36*g1);}`
-                : kind === 'tuile'
-                  ? `{float hx=a_.x>a_.z?wQ.z:wQ.x;float rw=floor(wQ.y/.3),f=fract(wQ.y/.3);float cx=hx/.42+mod(rw,2.)*.5;float id=floor(cx),u=fract(cx);float h=fract(sin(id*12.9+rw*78.2)*43758.5);float cu=sqrt(max(0.,1.-pow(u*2.-1.,2.)));diffuseColor.rgb*=(.88+.16*h)*(.8+.24*cu)*(.78+.26*smoothstep(0.,.3,1.-f));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.1),0.);}`
-                  : kind === 'paille'
-                    ? 'diffuseColor.rgb*=.55+.8*G_(uv_*vec2(.5,3.7));diffuseColor.rgb*=.8+.4*g2;' + PALE
-                    : kind === 'mur'
-                      ? 'diffuseColor.rgb*=.66+.46*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wQ.y*4.))),0.);diffuseColor.rgb*=(.88+.24*g2)*(.8+.2*smoothstep(0.,1.3,wQ.y));'
-                      : kind === 'wall'
-                        ? 'diffuseColor.rgb*=.62+.55*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wQ.y*4.))),0.);diffuseColor.rgb*=.86+.28*g2;'
-                        : 'diffuseColor.rgb*=.5+.42*g1+.34*g2+.2*g3;'
+          : kind === 'rib'
+            ? 'if(a_.y<.6){float r_=sin((a_.x>a_.z?wQ.z:wQ.x)*15.);diffuseColor.rgb*=.8+.24*smoothstep(-.5,.5,r_);}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.07,.035),smoothstep(.62,.8,g1*.7+g2*.3)*.85);'
+            : kind === 'wood'
+              ? 'float pl_=floor(uv_.y*2.6);diffuseColor.rgb*=.9+.2*fract(sin(pl_*37.7)*91.3);diffuseColor.rgb*=.78+.22*smoothstep(.02,.07,abs(fract(uv_.y*2.6)-.02));'
+              : kind === 'bag'
+                ? 'diffuseColor.rgb*=.75+.45*g2;'
+                : kind === 'pierre'
+                  ? `{vec2 q=uv_;if(a_.y>.6)q=uv_;float rw=floor(q.y/.42),jx=fract(sin(rw*91.7)*437.5);vec2 c=vec2(q.x/.8+jx*3.+.35*G_(vec2(rw*.13,q.x*.12)),q.y/.42);vec2 id=floor(c),f=fract(c);float h=fract(sin(dot(id,vec2(41.3,289.1)))*4758.5);float ed=min(min(f.x,1.-f.x)*.8,min(f.y,1.-f.y)*.42);float mo=smoothstep(.014,.05,ed+(g2-.5)*.03);vec3 st=diffuseColor.rgb*(.86+.2*h);st=mix(st,st*vec3(1.08,.93,.78),step(.7,fract(h*7.)));diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.76,.72,.72),st,mix(.35,1.,mo));diffuseColor.rgb*=(.78+.36*g1);}`
+                  : kind === 'tuile'
+                    ? `{float hx=a_.x>a_.z?wQ.z:wQ.x;float rw=floor(wQ.y/.3),f=fract(wQ.y/.3);float cx=hx/.42+mod(rw,2.)*.5;float id=floor(cx),u=fract(cx);float h=fract(sin(id*12.9+rw*78.2)*43758.5);float cu=sqrt(max(0.,1.-pow(u*2.-1.,2.)));diffuseColor.rgb*=(.88+.16*h)*(.8+.24*cu)*(.78+.26*smoothstep(0.,.3,1.-f));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.1),0.);}`
+                    : kind === 'paille'
+                      ? 'diffuseColor.rgb*=.55+.8*G_(uv_*vec2(.5,3.7));diffuseColor.rgb*=.8+.4*g2;' + PALE
+                      : kind === 'mur'
+                        ? 'diffuseColor.rgb*=.66+.46*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wQ.y*4.))),0.);diffuseColor.rgb*=(.88+.24*g2)*(.8+.2*smoothstep(0.,1.3,wQ.y));'
+                        : kind === 'wall'
+                          ? 'diffuseColor.rgb*=.62+.55*g1;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.13,.085)*(.75+.5*step(.12,fract(wQ.y*4.))),0.);diffuseColor.rgb*=.86+.28*g2;'
+                          : 'diffuseColor.rgb*=.5+.42*g1+.34*g2+.2*g3;'
   }
   // usure : grandes salissures, coulures, crépi tombé qui montre la brique, mousse, bois grisé
   {float u1=G_(uv_*.041+3.1),u2=G_(uv_*.19+.7),u3=G_(uv_*.83),lu=dot(diffuseColor.rgb,vec3(.33)),pr=1.-smoothstep(28.,70.,length(vViewPosition));
@@ -287,7 +304,7 @@ function mat(o, kind) {
               ? `diffuseColor.rgb*=.86+.2*u2+.08*u3;`
               : kind === 'rib' || kind === 'paille'
                 ? `diffuseColor.rgb*=.86+.24*u1;`
-                : kind === 'feuille' || kind === 'sol'
+                : kind === 'feuille' || kind === 'sol' || SOLV[kind]
                   ? ''
                   : `diffuseColor.rgb*=.84+.24*u1+.1*u3;`
   }

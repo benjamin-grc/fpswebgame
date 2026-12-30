@@ -161,7 +161,7 @@ function put(it) {
 }
 // le dessus de ce qu'il y a là : le sol, un plancher, une marche, un banc
 function solEn(x, z) {
-  const y = H(x, z);
+  const y = surface(x, z);
   return castWorld(V(x, y + 0.8, z), V(0, -1, 0), 0.8) ? max(y, y + 0.8 - hitR.t) : y;
 }
 const addW = (i, x, z, rar = 0, o = {}) => put({k: 'w', i, m: BASEW[i].mag, rar, x, z, y: o.y ?? solEn(x, z), ...o});
@@ -289,13 +289,7 @@ function scatter() {
       if (random() < 0.5) addI(random() < 0.5 ? 'p' : sorteG(), t.x + x + 0.8, t.z + z - 0.3, o);
     }
   }
-  if (cur === MC)
-    for (const [x, z] of [
-      [-23.2, 8],
-      [-22, 11],
-      [-29.5, 30]
-    ])
-      pair(x, z, random() < 0.4 ? 2 : 1, {y: -2.98, roof: {}});
+  for (const [x, y, z] of cur.caches) pair(x, z, random() < 0.4 ? 2 : 1, {y, roof: {}});
   for (let k = 0; k < 14; k++)
     if (near(rnd(-95, 95), rnd(-95, 95), 12, q)) {
       pair(q.x, q.z);
@@ -635,7 +629,7 @@ function startLoot() {
     P.push(best || {x: 0, z: 42});
   }
   const s = P[0];
-  me.p.set(s.x, H(s.x, s.z), s.z);
+  me.p.set(s.x, surface(s.x, s.z), s.z);
   me.yaw = atan2(s.x, s.z);
   me.wi = FIST;
   me.sac = [];
@@ -669,7 +663,7 @@ function upZone(dt) {
     zone.mv = true;
     zone.t = p[1];
     feed('La zone se referme');
-    cur === MC ? A.cloche(3) : A.click(500, 0.5, 0.3);
+    cur.cloche ? A.cloche(3) : A.click(500, 0.5, 0.3);
   }
   wallM.position.set(zone.x, 12, zone.z);
   wallM.scale.set(zone.r, 50, zone.r);
@@ -708,7 +702,7 @@ function upZone(dt) {
     }
   }
   if (drop) {
-    const h = H(drop.x, drop.z);
+    const h = surface(drop.x, drop.z);
     if (drop.y > h) {
       drop.y -= 8 * dt;
       if (drop.y <= h) {
@@ -790,7 +784,7 @@ function upLoot(dt) {
   const fx = -sin(me.yaw),
     fz = -cos(me.yaw);
   for (const it of [...items]) {
-    if (it.roof && it.roof.down && it.y > H(it.x, it.z) + 0.1) it.g.position.y = it.y = max(H(it.x, it.z), it.y - 9 * dt);
+    if (it.roof && it.roof.down && it.y > surface(it.x, it.z) + 0.1) it.g.position.y = it.y = max(surface(it.x, it.z), it.y - 9 * dt);
     const dx = it.x - me.p.x,
       dz = it.z - me.p.z,
       d = hypot(dx, dz);
