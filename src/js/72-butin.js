@@ -783,6 +783,8 @@ function upLoot(dt) {
   let bd = 2.5;
   const fx = -sin(me.yaw),
     fz = -cos(me.yaw);
+  // les halos se refont à chaque image : sans cela ils s'empilent au même endroit et y laissent un disque blanc
+  for (const [a, b] of halos) a.count = b.count = 0;
   for (const it of [...items]) {
     if (it.roof && it.roof.down && it.y > surface(it.x, it.z) + 0.1) it.g.position.y = it.y = max(surface(it.x, it.z), it.y - 9 * dt);
     const dx = it.x - me.p.x,
@@ -808,6 +810,7 @@ function upLoot(dt) {
     }
     if (d < 1.35 && !it.pose && utile(it) && !demander(it, () => ramasser(it))) ramasser(it);
   }
+  for (const l of halos) for (const m of l) if (m.count) m.instanceMatrix.needsUpdate = true;
   if (me.heal > 0) {
     if (inp.fire || me.spr > 0.5) me.heal = 0;
     else {
