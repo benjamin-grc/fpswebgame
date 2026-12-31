@@ -43,6 +43,11 @@ Réglages du projet Supabase, une fois pour toutes :
 
 `npm run test:compte` essaie tout le parcours avec un faux Supabase, sans envoyer de mail.
 
+## Compteur de visites
+Des totaux par jour, sans rien sur les personnes : `src/js/798-compteur.js` prévient `serveur/compteur.js`, qui ajoute un au total du jour dans la table `passages` de Supabase (créée par `outils/supabase.sql`). On compte `visite` (un navigateur par jour), `nouveau` (sa première visite), `joueur` (au moins une partie dans la journée) et chaque partie lancée (`solo`, `amis`, `stand`), avec la provenance et l'appareil. Une case des réglages permet de refuser.
+Pour lire les chiffres, dans le SQL Editor de Supabase :
+`select jour, quoi, origine, appareil, n from passages order by jour desc, n desc;`
+
 ## Parties entre amis
 `npm run serveur` lance le site et son serveur sur l'ordinateur ; on ouvre l'adresse affichée dans deux fenêtres côte à côte pour jouer à deux tout seul.
 Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name ligne-de-rupture-essai` crée un second site, à part.
@@ -64,6 +69,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | Fichier | Contenu |
 |---|---|
 | `src/page.html`, `src/style.css` | **interface**, une seule famille : encre et papier, formes découpées aux ciseaux, ocre pour ce qui est choisi ou ce qui nous concerne, brique pour l'action principale et le danger. En jeu, de petites bandes sombres (`--h1`, `--h2`) qui laissent voir l'image. Dans les menus, une affiche à l'échelle de 1440 sur 810 (`--p` ; `--v` pour le décor) aux grandes découpes (`--f1` à `--f4`). Les couleurs sont en tête de `style.css`. Chaque `details` du menu ouvre un volet |
+| `serveur/compteur.js`, `src/js/798-compteur.js` | **compteur** de visites et de parties, sans rien sur les personnes |
 | `serveur/compte.js`, `src/js/799-compte.js` | **comptes** : code par mail, nom réservé, niveau relié, suppression |
 | `src/site/` | **pages du site** à côté du jeu, sans le charger : À propos, Mentions légales, Vie privée, page d'erreur |
 | `assets/menu/` | **image d'accueil** en couches : village, soldat, trois bandes de blé qui se raccordent, chacune en deux versions, jour et nuit (`outils/affiche_nuit.py` peint la nuit d'après le jour). Le site les sert à part (`dist/img/`), la page partagée les contient |

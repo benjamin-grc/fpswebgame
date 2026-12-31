@@ -14,7 +14,8 @@ const PORT = 8798,
   dors = t => new Promise(r => setTimeout(r, t));
 // ---- le faux Supabase ----
 const codes = new Map(), // adresse → dernier code
-  inscrits = new Set();
+  inscrits = new Set(),
+  comptes = []; // ce que le compteur de visites a envoyé
 let envois = 0,
   panne = false;
 const faux = createServer(async (req, res) => {
@@ -39,6 +40,10 @@ const faux = createServer(async (req, res) => {
     const m = /^Bearer jeton:(.+)$/.exec(req.headers.authorization || '');
     if (!m) return rend(401, {});
     inscrits.delete(m[1]);
+    return res.writeHead(204).end();
+  }
+  if (req.url === '/rest/v1/rpc/compter') {
+    comptes.push(q);
     return res.writeHead(204).end();
   }
   rend(404, {});
@@ -122,6 +127,41 @@ const code = pg => pg.ev('__g.carnet.code'),
 assert.equal((await fetch(SITE + 'compte/moi', {method: 'POST', body: '{}'})).status, 403);
 
 const A = await ordinateur('A');
+// le compteur : une visite par jour et par navigateur, chaque partie lancée, et rien qui dise qui c'est
+{
+  const compte = async (n, quoi) => {
+      for (let i = 0; i < 50 && comptes.length < n; i++) await dors(100);
+      await dors(300);
+      assert.equal(comptes.length, n, quoi + ' : ' + JSON.stringify(comptes));
+      return comptes[n - 1];
+    },
+    dici = {origine: 'direct', appareil: 'ordinateur'};
+  assert.deepEqual(await compte(1, 'première visite'), {quoi: ['visite', 'nouveau'], ...dici});
+  await A.reload({waitUntil: 'domcontentloaded', timeout: 180000});
+  await A.waitForFunction('window.__g&&__g.carnet.lu', null, {timeout: 180000, polling: 200});
+  await compte(1, 'une visite rechargée ne compte pas');
+  await A.ev("__g.go('range')");
+  assert.deepEqual(await compte(2, 'première partie'), {quoi: ['joueur', 'stand'], ...dici});
+  await A.ev("__g.go('range')");
+  assert.deepEqual(await compte(3, 'deuxième partie'), {quoi: ['stand'], ...dici});
+  await A.ev("document.getElementById('sMesure').click();__g.go('range')");
+  await compte(3, 'refusé dans les réglages');
+  await A.ev("document.getElementById('sMesure').click();localStorage.setItem('ldr-vu','2026-1-1')");
+  const passe = (corps, ua, origin = SITE.slice(0, -1)) =>
+    fetch(SITE + 'compteur', {method: 'POST', body: corps, headers: {origin, 'user-agent': ua}}).then(r => r.status);
+  assert.equal(await passe('{"quoi":["visite"]}', 'Mozilla', 'https://ailleurs.fr'), 403);
+  assert.equal(await passe('{"quoi":["autre chose"]}', 'Mozilla'), 400);
+  assert.equal(await passe('{"quoi":["visite"]}', 'Mozilla (compatible; Googlebot/2.1)'), 204);
+  await compte(3, 'ni un autre site, ni un robot');
+  assert.equal(await passe('{"quoi":["visite","mail"],"tel":1,"mail":"a@b.fr"}', 'Mozilla (iPhone) musical_ly_33 BytedanceWebview'), 204);
+  assert.deepEqual(await compte(4, 'TikTok'), {quoi: ['visite'], origine: 'tiktok', appareil: 'telephone'});
+  assert.equal(await passe('{"quoi":["visite"],"de":"www.google.fr"}', 'Mozilla'), 204);
+  assert.deepEqual(await compte(5, 'recherche'), {quoi: ['visite'], origine: 'recherche', appareil: 'ordinateur'});
+  await A.reload({waitUntil: 'domcontentloaded', timeout: 180000});
+  await A.waitForFunction('window.__g&&__g.carnet.lu', null, {timeout: 180000, polling: 200});
+  assert.deepEqual((await compte(6, 'le lendemain')).quoi, ['visite']);
+  await A.attend("!document.getElementById('compte').hidden", 'le compte n’est pas proposé');
+}
 assert.ok(await A.ev("document.getElementById('cSuite').hidden"));
 // il faut une vraie adresse, et avoir quinze ans
 await A.ev("document.getElementById('compte').open=true");

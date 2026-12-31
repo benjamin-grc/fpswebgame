@@ -88,6 +88,7 @@ function start(m) {
   lean.x = lean.y = lean.tx = lean.ty = 0;
   clearLoot();
   jeu = MODES[m];
+  compterPartie(jeu);
   // entre amis, c'est celui qui a créé la partie qui a choisi l'heure
   nuit_.on = !!(jeu.multi ? net.nuit : cfg.nuit) && !jeu.stand;
   useMap(jeu.carte());

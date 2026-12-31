@@ -2,16 +2,24 @@
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
 
 const PORT = 8797,
   SITE = `http://localhost:${PORT}/`,
   dors = t => new Promise(r => setTimeout(r, t));
-const srv = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--inspector-port', '0', '--show-interactive-dev-session=false'], {
-  cwd: fileURLToPath(new URL('..', import.meta.url)),
-  detached: true,
-  env: {...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1'}
-});
+// le serveur repart de rien : une partie laissée ouverte par un essai interrompu fausserait le suivant
+const MEMOIRE = mkdtempSync(tmpdir() + '/salles-');
+const srv = spawn(
+  'npx',
+  ['wrangler', 'dev', '--port', PORT, '--inspector-port', '0', '--show-interactive-dev-session=false', '--persist-to', MEMOIRE],
+  {
+    cwd: fileURLToPath(new URL('..', import.meta.url)),
+    detached: true,
+    env: {...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1'}
+  }
+);
 let journal = '';
 for (const s of [srv.stdout, srv.stderr]) s.on('data', d => (journal += d));
 const arreter = () => {

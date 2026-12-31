@@ -487,4 +487,5 @@ $('essai').onclick = () => {
 document.addEventListener('visibilitychange', () => {
   if (A.c && A.c.state !== 'closed') document.hidden ? A.c.suspend() : A.c.resume();
 });
+compterVisite();
 requestAnimationFrame(loop);

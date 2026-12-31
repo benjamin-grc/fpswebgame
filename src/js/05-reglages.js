@@ -12,6 +12,7 @@ const BORNES = {
   q: [1, 0, 2],
   fps: [0, 0, 1],
   out: [0, 0, 3],
+  mesure: [1, 0, 1], // compter ses visites, sans nom (798-compteur.js)
   nuit: [0, 0, 1],
   ville: [0, 0, 1] // la carte : 0 le village, 1 la ville
 };
@@ -56,6 +57,7 @@ for (const [id, k, f] of [
 for (const [id, k] of [
   ['sLean', 'lean'],
   ['sFps', 'fps'],
+  ['sMesure', 'mesure'],
   ['sAide', 'aide'],
   ['sVib', 'vib']
 ]) {

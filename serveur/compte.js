@@ -165,7 +165,7 @@ export async function nomEnPartie(req, env, nom) {
 }
 
 // ce qu'on demande à Supabase ; sa réponse, ou un nombre si elle est mauvaise
-async function supabase(env, chemin, corps, jeton) {
+export async function supabase(env, chemin, corps, jeton) {
   try {
     const r = await fetch(env.SUPABASE_URL.replace(/\/+$/, '') + chemin, {
       method: 'POST',

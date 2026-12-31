@@ -1,8 +1,9 @@
 // Le serveur du jeu entre amis, chez Cloudflare. Le site lui-même reste servi en fichiers statiques ;
 // arrivent ici les adresses /salle/CODE, une salle par code de partie, /reserve/CODE, le niveau d'un joueur (deux « Durable Objects »),
-// et /compte/…, les comptes (compte.js).
+// /compte/…, les comptes (compte.js), et /compteur, le nombre de visites (compteur.js).
 import {DurableObject} from 'cloudflare:workers';
 import {compte, nomEnPartie, propre} from './compte.js';
+import {compteur} from './compteur.js';
 export {Compte, Nom} from './compte.js';
 
 const PLACES = 6, // joueurs par salle
@@ -19,12 +20,13 @@ const PLACES = 6, // joueurs par salle
   ABRI = 1500; // on ne peut pas être touché juste après être revenu
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url),
       m = /^\/salle\/([A-Z]{5})$/.exec(u.pathname),
       r = /^\/reserve\/([A-Z]{16})$/.exec(u.pathname),
-      c = /^\/compte\/([a-z]+)$/.exec(u.pathname);
-    if (!m && !r && !c) return env.SITE.fetch(req);
+      c = /^\/compte\/([a-z]+)$/.exec(u.pathname),
+      n = u.pathname === '/compteur';
+    if (!m && !r && !c && !n) return env.SITE.fetch(req);
     if (m && req.headers.get('Upgrade') !== 'websocket')
       return new Response('Cette adresse sert au jeu, pas au navigateur.', {status: 426});
     // seul le jeu ouvert sur ce site peut entrer, ou toucher au niveau de quelqu'un
@@ -33,6 +35,7 @@ export default {
       hote = new URL(req.headers.get('Origin')).host;
     } catch {}
     if (hote !== u.host) return new Response('Refusé', {status: 403});
+    if (n) return compteur(req, env, ctx);
     if (c) return compte(req, env, c[1]);
     if (r) return env.RESERVES.get(env.RESERVES.idFromName(r[1])).fetch(req);
     const [nom, change] = await nomEnPartie(req, env, u.searchParams.get('nom'));
