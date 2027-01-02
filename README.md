@@ -3,11 +3,11 @@
 FPS 3D jouable dans le navigateur, avec three.js. (Ancien nom : « Ligne de rupture ». Il reste dans l'adresse du site et dans `wrangler.jsonc` : le changer créerait un autre site, où tout le monde repartirait du premier niveau.) Presque tout est généré par le code ; les quelques modèles externes sont listés dans `assets/CREDITS.md`.
 
 ## Modes
-- **Dernier debout** (principal) : au village ou en ville, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des maisons étage par étage, zone qui se referme, 14 bots en chacun pour soi. Chaque kill rapporte de l'argent, à dépenser chez les marchands.
+- **Dernier debout** (principal) : au village, en ville ou à la station de ski, départ sans arme, armes nues à équiper avec les accessoires trouvés, fouille des maisons étage par étage, zone qui se referme, 14 bots en chacun pour soi. Chaque kill rapporte de l'argent, à dépenser chez les marchands.
 - **Entre amis** : six joueurs au plus, avec un lien. Le premier à quinze kills gagne. On fouille et on achète pour s'armer, ou l'on a toutes les armes en main.
 - **Stand de tir** : munitions illimitées, tous les accessoires à l'essai (touche Tab), cibles de 10 à 160 m.
 
-Deux cartes : **le village** et **la ville** (gare et ses quais, halles, passage couvert, cinéma, commissariat, chantier, canal, jardin, vieux quartier, piscine, brasserie). En ville, trois chemins partout : la rue, les toits par des planches, le parking souterrain. On joue **de jour ou de nuit**, sous la pleine lune. Ces deux choix sont en haut du menu, et dans la feuille « Entre amis », où ils valent pour toute la partie que l'on crée.
+Trois cartes : **le village**, **la ville** (gare et ses quais, halles, passage couvert, cinéma, commissariat, chantier, canal, jardin, vieux quartier, piscine, brasserie) et **la station de ski** (place, chalets, télécabine, patinoire, lac gelé, galerie pare-avalanche, pistes et forêt ; on y laisse des traces et on glisse sur la glace). En ville, trois chemins partout : la rue, les toits par des planches, le parking souterrain. On joue **de jour ou de nuit**, sous la pleine lune. Ces deux choix sont en haut du menu, et dans la feuille « Entre amis », où ils valent pour toute la partie que l'on crée.
 
 ## Commandes
     npm install && npx playwright install chromium   # une seule fois
@@ -31,12 +31,17 @@ L'image qui accompagne le lien quand on le partage est `assets/partage.jpg` ; `n
 Sur itch.io, le jeu est dans un cadre et sans serveur : on y joue seul, et « Entre amis » envoie sur tetrazz.com. À chaque version, `npm run itch`, puis remplacer le fichier sur la page.
 Les pages « À propos », « Mentions légales », « Vie privée » et la page d'erreur sont dans `src/site/` ; `build.mjs` leur met le même bandeau et le même pied. L'adresse de contact qu'elles affichent est `CONTACT`, dans `build.mjs` : elle doit vraiment recevoir le courrier. Si le jeu garde ou envoie une nouvelle donnée, le dire dans `vie-privee.html` ; s'il prend un élément à quelqu'un d'autre, le dire dans `mentions-legales.html` et `assets/CREDITS.md`. Le jour où le site rapporte de l'argent (vente, publicité), l'éditeur doit y afficher son nom, son adresse et son numéro d'entreprise.
 
-© 2026 Tetrazz. Tous droits réservés, sauf les éléments d'autres auteurs listés dans `assets/CREDITS.md`.
+© 2026-2027 Tetrazz. Tous droits réservés, sauf les éléments d'autres auteurs listés dans `assets/CREDITS.md`.
+
+## Langues
+Le jeu et le site existent en français (`/`) et en anglais (`/en/`) ; c'est le même jeu, assemblé deux fois. On écrit toujours le code en français : `build.mjs` remplace les textes à l'assemblage, d'après `src/langues/en.mjs`. Une clé est le texte français exact, où `${1}`, `${2}`… tiennent la place de ce qui change ; quand un même mot a deux sens, la clé montre la ligne : `mot @ morceau de la ligne`. `npm run verifie` s'arrête sur un texte sans traduction ou une traduction qui ne sert plus ; `npm run test:anglais` joue en anglais et cherche ce qui serait resté en français.
+À sa première visite, chacun reçoit la langue de son navigateur ; le lien en bas du menu en change, et ce choix est retenu (`localStorage`, `ldr-langue`). Un lien d'ami garde son code en passant d'une langue à l'autre, et l'on joue ensemble quelle que soit la langue.
+Les pages du site ont leur version dans `src/site/en/`. Une langue de plus : un dictionnaire, un dossier de pages, une ligne dans `LANGUES` (`build.mjs`).
 
 ## Comptes
 Facultatifs : on joue sans, et le compte relie une adresse mail à un niveau et à un nom. Supabase envoie un code et le vérifie ; le reste (nom, niveau, connexions) est dans `serveur/compte.js`, chez Cloudflare. Tant que `SUPABASE_URL` et `SUPABASE_KEY` sont vides dans `wrangler.jsonc`, le jeu ne propose pas de compte.
 Réglages du projet Supabase, une fois pour toutes :
-1. Authentication, Emails : coller `outils/mail-code.html` dans les modèles « Magic link or OTP » **et** « Confirm sign up », avec le sujet « Votre code Tetrazz ». Un modèle qui garde un lien n'enverrait pas de code.
+1. Authentication, Emails : coller `outils/mail-code.html` dans les modèles « Magic link or OTP » **et** « Confirm sign up », avec le sujet « Votre code Tetrazz / Your Tetrazz code ». Le mail est dans les deux langues. Un modèle qui garde un lien n'enverrait pas de code.
 2. Authentication, SMTP : Brevo, avec un expéditeur en `@tetrazz.com`.
 3. SQL Editor : exécuter `outils/supabase.sql`, sans quoi on ne peut pas supprimer son compte.
 4. Settings, API Keys : recopier l'adresse du projet et la clé « publishable » dans `wrangler.jsonc`. Elles sont publiques. La clé « secret » ne sert pas et ne doit jamais être écrite dans le dépôt.
@@ -77,10 +82,13 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/70-degats.js` | dégâts, affichage en jeu (`hud`, `astuce`) et journal des éliminations (`journal` : les deux noms, et entre eux la silhouette de l'arme, que `89-parade.js` tire de sa photo) |
 | `src/js/10-audio.js`, `assets/sons/` | **son** : sortie 5.1, casque 3D ou stéréo, échos selon le lieu, murs qui étouffent, pas selon le sol, ambiance. Mélange d'enregistrements libres (voir `assets/CREDITS.md`) et de sons calculés |
 | `src/js/20-terrain.js`, `25-decor.js` | relief, bâtiments, fermes, destruction |
-| `src/js/46-cartes.js` | les **cartes** (`MA` : stand de tir, `MC` : village, `MV` : ville), toutes faites par `nouvelleCarte`, et `useMap`, qui passe de l'une à l'autre. Le reste du jeu ne connaît que `cur`, la carte du moment : `cur.lac`, `cur.dep`, `cur.pas`, `cur.etals`… ; `surface(x, z)` : la rue, même au-dessus d'un sous-sol |
+| `src/js/46-cartes.js` | les **cartes** (`MA` : stand de tir, `MC` : village, `MV` : ville, `MS` : station), toutes faites par `nouvelleCarte`, et `useMap`, qui passe de l'une à l'autre. Le reste du jeu ne connaît que `cur`, la carte du moment : `cur.lac`, `cur.dep`, `cur.pas`, `cur.etals`… ; `surface(x, z)` : la rue, même au-dessus d'un sous-sol |
 | `src/js/4648-chantier.js` | **le chantier**, commun aux cartes habitées : `chantier(carte)` rend `logis` et `maison` (les maisons où l'on entre), `deco`, `panneau`… En ville, `maison` accepte en plus un toit-terrasse, des murs mitoyens, des étages fermés au-dessus |
 | `src/js/465-village.js` | **village** : relief, rues, murs et toits des maisons, place, église, moulin, ferme, lac, souterrain, blé. Une façade est une suite de signes (`. f c P V G M`, expliqués au-dessus de `maison`), un par panneau ; `calage`, `largeur` et `volet` écartent les fenêtres des angles et des cloisons. Le souterrain est éclairé d'avance, dans les couleurs de ses murs : allumer et éteindre de vraies lumières fige le jeu |
 | `src/js/4650-sol-ville.js` à `4656-quartiers3.js` | **ville** : `Sol`, le sol par cases de cinquante centimètres (sortes, hauteurs, sous-sols, rampes), d'où viennent le dessin des rues et des quais et les murs invisibles des falaises ; `immeubles`, ceux où l'on n'entre pas ; les meubles de rue ; `batirVille`, puis un fichier de quartiers après l'autre. Elle n'est bâtie que la première fois qu'on la choisit (une seconde). Ses fers fins (`MV.fins`) ne se dessinent que de près |
+| `src/js/4657-neige.js`, `4658-mobilier-neige.js` | **neige** : épaisseur sur les toits (`manteau`), relief lu par les matières (`peindreRelief` : dessous des toits et hauteur du sol, pour que la neige ne tombe pas à l'abri), flocons, sapins, traces de pas (`empreinte`), glace (`surGlace`) ; les meubles de montagne |
+| `src/js/4659-station.js`, `46595-station-lieux.js` | **station de ski** : terrain en pente, routes et pistes (`SOLS_MS`), sommets au loin, `batirStation` ; puis les lieux un par un. Une maison en hauteur se bâtit à zéro puis se soulève : `maison(…, {y})`, et `b.base` garde sa hauteur |
+| `src/langues/en.mjs`, `outils/langue.mjs` | **anglais** (voir plus haut) |
 | `src/js/4647-tours.js` | **clocher et moulin** : leurs murs, leurs étages et leurs escaliers, montés marche par marche (`npm test` les fait gravir et redescendre) |
 | `src/js/4643-dehors.js` | **meubles de dehors** : potagers, clôtures, cabanons, tonnelles, poulailler, stalles, forge… ; ils se placent dans `465-village.js`, comme les autres meubles |
 | `src/js/463-portes.js` | **portes** : gonds, ouverture par le joueur et les bots, balles et explosions |
@@ -89,7 +97,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/63-survivant.js`, `assets/` | personnage animé, crédits des modèles |
 | `src/js/13-eclairage.js` | **calcul de la lumière** allégé, à image égale : ombres lues par la carte graphique, rien à calculer dos au soleil, lampes éteintes ignorées |
 | `src/js/14-matieres.js`, `15-rendu.js`, `16-image.js`, `17-encre.js` | **image** : matières usées, ciel, lumière en aplats, trait d'encre, ombres de contact, brume et rais de lumière |
-| `src/js/245-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde |
+| `src/js/245-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde ; `souder` et `jumeler` réunissent sommets et matières identiques, `alleger` et `aDistance` donnent une version simple pour le lointain et pour les ombres, `quartiers` range les petits objets par endroit |
 | `src/js/466-arbres.js`, `64-corps.js` | feuillages du village ; tenue et chapeau des soldats, cousus en un seul maillage |
 | `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes, tirées dans les encres des menus (`ENCRES`) ; derrière l'affiche, quelques secondes de rendu qui préparent la carte graphique |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
@@ -135,6 +143,8 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Un lot d'objets** (`InstancedMesh`) passe par `paquets` ou `Lot` : three.js ne sait pas l'écarter quand il est hors champ.
 - **Un effet différé** passe par `apres(secondes, fonction)`, pas par `setTimeout` : il suit la pause et le ralenti.
 - **Une maison de plus en ville** : une ligne `maisonDeVille(V_, x, z, côté de la rue, 'plan', {F: étages ouverts, plus: étages fermés, mit: côtés collés aux voisins})` dans un des fichiers de quartiers, ou `immeuble(x0, z0, x1, z1, {n: étages, f: côtés sur rue})` si l'on n'y entre pas. `tests/ville.mjs` parcourt à pied les rues, les toits, le parking et les quais.
+- **Une carte de plus** : une ligne dans `CARTES` (`467-nuit.js`), sa fonction qui bâtit, un bouton dans la feuille « Entre amis », et son numéro dans ce qu'accepte `serveur/index.js`.
+- **Un texte de plus** : l'écrire en français dans le code, puis en anglais dans `src/langues/en.mjs` ; `npm run verifie` dit lequel manque.
 - **Une maison de plus au village** : une ligne `logis(x, z, côté de la rue, 'plan', …)` dans `465-village.js`, à des coordonnées entières. Un nouveau plan se décrit dans `4645-plans.js` ; `npm test` vérifie que les entrées, les fenêtres et les escaliers sont dégagés (`tests/plans.mjs`), que les bots y circulent et que l'escalier se monte. Pour que ça se joue bien : deux sorties par pièce, un passage ouvert plutôt qu'une porte là où l'on court, le pied de l'escalier visible depuis l'entrée.
 - **Une nouvelle arme ou un nouvel accessoire se vend** : lui donner un prix dans `715-valeurs.js` (`PRIX`, dans l'ordre de `W`, ou `TARIF`).
 - **Un skin de plus** : une fiche dans `MOTIFS` (`446-motifs.js`), avec trois lettres à lui qui ne changeront jamais. On ajoute, on ne retire pas : des joueurs l'ont peut-être. Pas de dessin d'une marque ou d'un personnage connu.
