@@ -76,6 +76,11 @@ const foe = (a, b) => a !== b && !(jeu && jeu.equipe && a && b && a.eq === b.eq)
 function shoot() {
   const w = w_(),
     a = me.am[me.wi];
+  // en équipe, rien ne part avant le départ
+  if (geler()) {
+    me.cd = 0.1;
+    return;
+  }
   if (w.melee) {
     coupDeCouteau(w);
     return;

@@ -11,6 +11,7 @@ import {ville} from './ville.mjs';
 import {station} from './station.mjs';
 import {skins} from './skins.mjs';
 import {couteau} from './couteau.mjs';
+import {equipe} from './equipe.mjs';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
 const html = rd('dist/index.html');
@@ -776,6 +777,7 @@ await touches({pg, ev, run, go, snap});
 await marchand({pg, ev, run, go, snap});
 await skins({pg, ev, run, go, snap});
 await couteau({pg, ev, run, go, snap});
+await equipe({pg, ev, run, go, snap});
 await ville({pg, ev, go, snap});
 await station({pg, ev, go, snap});
 await go('loot');
