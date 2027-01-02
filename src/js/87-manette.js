@@ -284,6 +284,7 @@ function menuPad(dt, hit, now, x, y) {
     l = [...(vit.on ? v : v ? v.querySelector('.volet') : $('menu')).querySelectorAll('button,input,summary,#pied a')].filter(
       e => !e.disabled && (e.checkVisibility ? e.checkVisibility() : e.offsetParent)
     );
+  if (hit('o') && annulerRecherche()) return;
   if (v && hit('o')) {
     fermerVolet();
     return;
@@ -313,7 +314,7 @@ function menuPad(dt, hit, now, x, y) {
 const touche_ = e => {
   const b = e.target.closest?.('button,summary,label,input,select,a,.obj,.tuile');
   // la caisse a son propre bruit
-  if (!b || b.disabled || !b.closest('#menu,#sacoche,#casier') || b.id === 'kCoup') return;
+  if (!b || b.disabled || !b.closest('#menu,#sacoche,#casier,#achat') || b.id === 'kCoup') return;
   // une étiquette et sa case ne font qu'un seul clic
   const t = performance.now(),
     deja = e.type === 'click' && (e.detail || t - touche_.t < 40);

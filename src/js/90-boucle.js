@@ -72,6 +72,7 @@ function step(dt) {
     upEclat(dt);
     roueTick();
   }
+  if (state === 'play' && jeu.equipe) equipeTick(dt);
   sacTick(dt);
   if (!pr_) for (const b of bots) if (!b.off) b.up_(dt);
   if (state === 'play' && jeu.butin) upLoot(dt);
@@ -297,7 +298,7 @@ function image(t) {
   pads(dt);
   doigts(dt);
   dt = slowTick(dt, raw);
-  if (state !== 'pause' || jeu.multi) step(dt);
+  if (state !== 'pause' || jeu.multi) for (let n = allure(); n--;) step(dt);
   reseauTick();
   // l'affiche cache tout : une fois les armes et le village passés par la carte graphique, on ne dessine plus rien derrière
   // (deux secondes, ou quelques images sur une machine lente ; les soldats arrivent un peu après le reste)
@@ -322,6 +323,10 @@ const go = m => {
   for (const b of bots) delete b.think;
   start(m);
 };
+$('cinq').disabled = false;
+$('cinq').textContent = '5 contre 5';
+$('cinq').onclick = chercher;
+$('rNon').onclick = annulerRecherche;
 $('play').onclick = () => go('loot');
 $('range').onclick = () => go('range');
 $('res').onclick = () => {
@@ -329,6 +334,33 @@ $('res').onclick = () => {
   resume();
 };
 window.__g = {
+  EQ,
+  TERRAINS,
+  MANCHES,
+  get plan() {
+    return EQ.plan;
+  },
+  get rang() {
+    return rang;
+  },
+  set rang(v) {
+    rang = v;
+  },
+  nomRang,
+  niveauBots,
+  bougerRang,
+  chercher,
+  annulerRecherche,
+  pret,
+  prendreEq,
+  rendreEq,
+  conseil,
+  ouvrirAchat,
+  foe,
+  auDrapeau,
+  finManche,
+  hisser,
+  campDe,
   toutPreparer,
   nuit_,
   get FEUX() {

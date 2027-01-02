@@ -269,7 +269,7 @@ function onKill(e, h, arme, dist) {
   const vx = e.p.x - cam.position.x,
     vz = e.p.z - cam.position.z,
     vu = (-sin(me.yaw) * vx - cos(me.yaw) * vz) / (hypot(vx, vz) || 1) > 0.6,
-    der = zone.on && !bots.some(b => !b.dead && b !== e);
+    der = (zone.on || jeu.equipe) && !bots.some(b => !b.dead && b !== e && foe(b, me));
   jeu.multi
     ? abattu(e, h, n, arme, dist)
     : der

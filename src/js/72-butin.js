@@ -375,6 +375,7 @@ function route(b, x, z) {
   return true;
 }
 Bot.prototype.roam = function (dt) {
+  if (jeu.equipe) return this.mission(dt);
   this.gt -= dt;
   const danger =
     hypot(this.p.x - zone.x, this.p.z - zone.z) > zone.r - 3 ||
@@ -462,6 +463,10 @@ function dropBot(e) {
   if (random() < 0.5) addI('m', e.p.x - 0.7, e.p.z + 0.3, y);
   if (random() < 0.3) addI('p', e.p.x - 0.2, e.p.z - 0.8, y);
   if (random() < 0.35) addI(sorteG(), e.p.x - 0.8, e.p.z - 0.5, y);
+}
+// en 5 contre 5, rien que son arme, et de quoi finir la manche avec
+function laisserArme(e) {
+  if (e.w !== FIST) addW(e.w, e.p.x, e.p.z, 0, {y: e.p.y, att: {...ORIG[e.w]}, m: BASEW[e.w].mag});
 }
 /* joueur : ramasser et se soigner */
 let look_ = null;
@@ -553,8 +558,11 @@ function lootTip() {
   if (m && (!look_ || etal_)) return m;
   if (look_)
     return `${isT ? 'Prendre' : K('agit') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
-  if (!isT && tm - lootT < 14) return K('sac') + ' pour ouvrir le sac';
-  if (tm - lootT < 26 && aideLame()) return aideLame();
+  if (jeu.equipe) {
+    const a = aideEquipe();
+    if (a) return a;
+  } else if (!isT && tm - lootT < 14) return K('sac') + ' pour ouvrir le sac';
+  if (tm - lootT < 26 && !geler() && aideLame()) return aideLame();
   const g = aideRoue();
   if (g) return g;
   if (!isT && me.hp < 55 && me.med > 0) return K('soin') + ' pour se soigner';

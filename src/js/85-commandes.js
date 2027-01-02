@@ -184,6 +184,7 @@ const RELACHE = {
   grenade: grenHaut
 };
 function press(a) {
+  if (me.dead && jeu.equipe) return pressMort(a);
   const n = /^arme/.test(a) && +a.slice(4);
   if (!n) APPUI[a] && APPUI[a]();
   else if (roue.o) n <= SORTES.length && choisir(SORTES[n - 1]);
@@ -210,7 +211,7 @@ const ctrlPris = () => !!(acte('ControlLeft') || acte('ControlRight'));
 addEventListener('keydown', e => {
   const a = acte(e.code);
   if (state !== 'play') {
-    if (e.code === 'Escape' && !e.repeat) fermerVolet();
+    if (e.code === 'Escape' && !e.repeat) annulerRecherche() || fermerVolet();
     // on écrit son nom, son adresse ou un code : les lettres ne commandent rien
     if (e.repeat || e.metaKey || e.ctrlKey || /^(text|email)$/.test(e.target.type)) return;
     if (a === 'plein') basculePlein();
@@ -218,6 +219,12 @@ addEventListener('keydown', e => {
     return;
   }
   if (sacO) {
+    // à l'achat, Entrée et Espace disent « Prêt », sauf si l'on est sur un bouton
+    if (achatO && /^(Enter|Space|NumpadEnter)$/.test(e.code) && !e.target.closest('#achat button')) {
+      e.preventDefault();
+      if (!e.repeat) pret();
+      return;
+    }
     if (a !== 'sac' && e.code !== 'Escape') return;
     e.preventDefault();
     if (!e.repeat) fermer();

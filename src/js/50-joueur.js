@@ -71,8 +71,8 @@ function vm2w(v) {
   v.y *= k;
   return v.applyMatrix4(cam.matrixWorld);
 }
-// deux joueurs sont-ils ennemis ? pour l'instant, c'est chacun pour soi ; les équipes d'amis se régleront ici
-const foe = (a, b) => a !== b;
+// deux joueurs sont-ils ennemis ? chacun pour soi, sauf en équipe (772-equipe.js)
+const foe = (a, b) => a !== b && !(jeu && jeu.equipe && a && b && a.eq === b.eq);
 function shoot() {
   const w = w_(),
     a = me.am[me.wi];
@@ -176,6 +176,7 @@ function eject(w) {
 }
 // un tir sans silencieux attire l'attention des ennemis proches
 function heard() {
+  if (jeu.equipe) return bruitDe(me);
   for (const b of bots)
     if (!b.dead && !b.off && !b.dummy && !b.tg && foe(b, me) && b.p.distanceTo(me.p) < 65 && random() < 0.3)
       b.alert = max(b.alert || 0, 1.6);

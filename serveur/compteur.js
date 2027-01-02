@@ -2,7 +2,7 @@
 // Ni adresse IP, ni identifiant. Le jeu (src/js/798-compteur.js) ne prévient qu'une fois par jour et par navigateur.
 import {supabase} from './compte.js';
 
-const QUOI = ['visite', 'nouveau', 'joueur', 'solo', 'amis', 'stand'],
+const QUOI = ['visite', 'nouveau', 'joueur', 'solo', 'equipe', 'amis', 'stand'],
   ROBOT = /bot\b|crawl|spider|slurp|lighthouse|facebookexternalhit/i,
   // d'où l'on vient : l'application qui a ouvert la page, sinon le site où était le lien
   APPLIS = [

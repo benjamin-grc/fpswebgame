@@ -24,16 +24,22 @@ const VTC = [
     [0.66, 0.41, 0.28],
     [0.235, 0.125, 0.075]
   ];
-// peau et cheveux gardent leur teinte ; chemise et pantalon prennent celles de la variante
+// en équipe, tout le monde porte les couleurs de son camp : chemise et pantalon, gilet, coiffe
+const LIVREE = [
+  ['#3f6f9e', '#3a4459', '#2c4a69', '#35608c'],
+  ['#a8432f', '#4b3b38', '#6b2c22', '#8f3a2a']
+];
+// peau et cheveux gardent leur teinte ; chemise et pantalon prennent celles de la variante. eq : 0 ou 1, en équipe seulement
 const GV = [];
-function habit(g, i) {
+function habit(g, i, eq) {
   i %= VTC.length;
-  if (GV[i]) return GV[i];
+  const n = eq === undefined ? i : VTC.length * (eq + 1) + i;
+  if (GV[n]) return GV[n];
   const q = g.clone(),
     c = g.attributes.color,
     o = new Float32Array(c.count * 3),
-    A_ = C(VTC[i][0]),
-    B_ = C(VTC[i][1]),
+    A_ = C(eq === undefined ? VTC[i][0] : LIVREE[eq][0]).multiplyScalar(eq === undefined ? 1 : 0.88 + (i % 3) * 0.12),
+    B_ = C(eq === undefined ? VTC[i][1] : LIVREE[eq][1]),
     k = new T.Color();
   for (let j = 0; j < c.count; j++) {
     let r_ = c.array[j * c.itemSize],
@@ -77,7 +83,7 @@ function habit(g, i) {
     o[j * 3 + 2] = k.b;
   }
   q.setAttribute('color', new T.BufferAttribute(o, 3));
-  return (GV[i] = plis(q, 44));
+  return (GV[n] = plis(q, 44));
 }
 function rotW(b, ax, a) {
   _qa.setFromAxisAngle(ax, a);
@@ -369,6 +375,7 @@ function loadSurv() {
       g => {
         SV = g;
         bots.forEach((b, i) => b.dress(i));
+        if (jeu && jeu.equipe) habillerEquipes();
         for (const {M} of CARTES) if (M.etals.length) installerVendeurs(M);
       },
       e => console.warn('modèle', e)

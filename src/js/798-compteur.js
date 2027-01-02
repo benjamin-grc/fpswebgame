@@ -29,7 +29,7 @@ function compterVisite() {
 }
 function compterPartie(m) {
   if (!enLigne || !veutBien()) return;
-  const quoi = [m.stand ? 'stand' : m.multi ? 'amis' : 'solo'];
+  const quoi = [m.stand ? 'stand' : m.multi ? 'amis' : m.equipe ? 'equipe' : 'solo'];
   if (premier('ldr-joue')) quoi.push('joueur');
   compter(quoi);
 }

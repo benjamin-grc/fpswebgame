@@ -7,6 +7,12 @@
   <div id="vig"></div><div id="hurt"></div><div id="eclat" hidden></div>
   <ul id="sc" hidden></ul>
   <div id="cross"><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="noir"></div>
+  <div id="eqMonde" hidden><div id="eqPt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5 7.4 2l.2 20-2.2.2zM8 3.2l12-1-2.6 5.4 2.8 5.2L8.2 14z"/></svg><b></b></div><div id="eqNoms"><b></b><b></b><b></b><b></b></div>
+    <div id="eq"><b id="eqA">0</b><span id="eqVA"><i></i><i></i><i></i><i></i><i></i></span><div id="eqC"><em id="eqT"></em><div id="jauge"><i></i></div></div><span id="eqVB"><i></i><i></i><i></i><i></i><i></i></span><b id="eqB">0</b></div>
+    <p id="eqQuoi" role="status"></p>
+    <div id="eqDit" role="status" hidden></div>
+    <p id="eqSuivi" hidden><b></b><span></span></p></div>
   <div id="haut"><div id="lt" hidden><b id="alv"></b><span id="zn"></span></div><div id="kl"><b id="kn">0</b><span id="kt">kill</span></div></div>
   <div id="tue" hidden></div>
   <div id="repere" hidden>Une fusée vous éclaire : on vous voit</div>
@@ -32,6 +38,11 @@
     <div id="sBas"><div id="fiche" role="status"></div><button type="button" class="dec go" id="sTraiter" hidden>Acheter</button></div>
   </div>
 </div>
+<div id="achat" role="dialog" aria-label="S’équiper" hidden>
+  <div id="aqHaut"><h2>S’équiper</h2><b id="aqBourse"></b><span id="aqT"></span></div>
+  <div id="aqTout"><div id="aqArmes"></div><div id="aqGilet" class="er"></div></div>
+  <div id="aqBas"><p id="aqDit" role="status"></p><div><button type="button" id="aqAnnuler">Annuler</button><button type="button" id="aqAuto">Équipez-moi</button><button type="button" class="dec go" id="aqPret">Prêt</button></div></div>
+</div>
 <div id="fps" hidden></div>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
@@ -53,9 +64,23 @@
   <div id="toile" aria-hidden="true"><i class="vil"></i><i class="grain"></i><i class="fo f1"></i><i class="b b1"></i><i class="b b1 z"></i><i class="sld"></i><i class="fo f2"></i><i class="b b2"></i><i class="b b2 z"></i><i class="fo f3"></i><i class="b b3"></i><i class="b b3 z"></i><i class="fo f4"></i></div>
   <svg id="logo" viewBox="0 -3 546 107" aria-hidden="true"><path fill-rule="evenodd" d="M0.0 7.0 L73.0 0.0 L75.0 27.0 L51.0 28.0 L55.0 100.0 L25.0 99.0 L26.0 30.0 L3.0 33.0ZM85.0 1.0 L143.0 3.0 L140.0 26.0 L113.0 27.0 L114.0 39.0 L136.0 36.0 L135.0 60.0 L114.0 61.0 L115.0 75.0 L145.0 71.0 L147.0 97.0 L81.0 101.0ZM153.0 -3.0 L222.0 4.0 L221.0 31.0 L200.0 29.0 L198.0 99.0 L169.0 102.0 L173.0 28.0 L151.0 25.0ZM230.0 2.0 L273.0 -2.0 L296.0 17.0 L294.0 42.0 L279.0 55.0 L304.0 96.0 L271.0 101.0 L257.0 67.0 L257.0 98.0 L227.0 100.0ZM256.0 22.0 L269.0 22.0 L270.0 35.0 L256.0 38.0ZM335.0 1.0 L363.0 -3.0 L393.0 99.0 L363.0 101.0 L358.0 81.0 L340.0 82.0 L335.0 99.0 L305.0 97.0ZM348.0 31.0 L354.0 58.0 L343.0 59.0ZM399.0 3.0 L465.0 -2.0 L467.0 22.0 L432.0 72.0 L466.0 69.0 L464.0 98.0 L396.0 101.0 L394.0 77.0 L428.0 28.0 L397.0 31.0ZM472.0 -2.0 L538.0 3.0 L538.0 29.0 L506.0 74.0 L545.0 71.0 L548.0 99.0 L475.0 100.0 L471.0 73.0 L502.0 27.0 L475.0 26.0Z"/></svg>
   <div class="tt"><h1 id="ttl">Tetrazz</h1><p id="sub"></p></div>
+  <div id="bilan" hidden>
+    <div id="bHaut"><b id="bRang"></b><span id="bPlus"></span><div id="bBarre"><i></i></div></div>
+    <div id="bTous"><ul id="bNous"></ul><ul id="bEux"></ul></div>
+    <p id="bMvp"></p><p id="bGain"></p>
+  </div>
+  <div id="recherche" hidden>
+    <h2 id="rTitre" role="status">Recherche de partie</h2>
+    <p id="rOu"></p>
+    <div id="rGens"><ul id="rNous"></ul><em>contre</em><ul id="rEux"></ul></div>
+    <div id="rBarre"><i></i></div>
+    <p id="rDit">Les places libres sont tenues par des bots.</p>
+    <button type="button" id="rNon">Annuler</button>
+  </div>
   <div class="modes">
     <div><button type="button" class="go" id="res" hidden>Reprendre</button></div>
-    <div><button type="button" class="go" id="play" disabled>Chargement…</button><p id="ouJoue">Au village. La zone se referme : survivez aux quatorze autres.</p></div>
+    <div><button type="button" class="go" id="cinq" disabled>Chargement…</button><p>Prenez le drapeau de la place, manche après manche.</p></div>
+    <div><button type="button" id="play" disabled>Dernier debout</button><p id="ouJoue">Au village. La zone se referme : survivez aux quatorze autres.</p></div>
     <details id="amis"><summary><b>Entre amis</b><span>Jusqu’à six joueurs, avec un simple lien.</span></summary>
       <div class="volet"><div class="vt"><h2>Entre amis</h2><button type="button" data-ferme>Retour</button></div>
         <div id="aIci">

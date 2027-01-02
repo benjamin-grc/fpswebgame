@@ -14,7 +14,7 @@ grant execute on function public.supprimer_mon_compte() to authenticated;
 -- Personne ne peut lire la table depuis le site ; il peut seulement ajouter un à un total.
 create table public.passages (
   jour date not null,
-  quoi text not null check (quoi in ('visite', 'nouveau', 'joueur', 'solo', 'amis', 'stand')),
+  quoi text not null check (quoi in ('visite', 'nouveau', 'joueur', 'solo', 'equipe', 'amis', 'stand')),
   origine text not null check (origine in ('tiktok', 'youtube', 'instagram', 'facebook', 'snapchat', 'discord', 'itch', 'recherche', 'direct', 'autre')),
   appareil text not null check (appareil in ('telephone', 'ordinateur')),
   n integer not null default 1,

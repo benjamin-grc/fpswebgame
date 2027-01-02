@@ -55,7 +55,7 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
     e.rt = e.dummy ? 3 : 7;
     e.drop(z, imp);
     if (!e.dummy) {
-      dropBot(e);
+      jeu.equipe ? laisserArme(e) : dropBot(e);
       if (by && by !== e) journal(by, e, armeDe(wn), head);
       else note(`${qui(e)} ${by ? 'a sauté sur sa grenade' : 'est resté hors de la zone'}`);
     }
@@ -64,6 +64,7 @@ function hurt(e, d, by, from, head, wn, imp, dist) {
       me.k++;
       kills();
     }
+    if (jeu.equipe) mortEquipe(e, by, head);
   }
 }
 // gre : tué par une grenade ; sans quoi, entre amis, on ne se tue soi-même qu'en tombant
@@ -87,6 +88,7 @@ function die(by, gre, wn, head) {
         ? 'Votre propre explosion'
         : 'Mauvaise chute';
   if (by && by !== me && !jeu.multi) journal(by, me, armeDe(wn), head);
+  if (jeu.equipe) mortEquipe(me, by, head);
   hud();
 }
 // réserve sans fin : au stand, et entre amis quand on a toutes les armes en main
@@ -160,7 +162,8 @@ function feed(h) {
   setTimeout(() => d.remove(), 6500);
   return d;
 }
-const qui = e => `<span class="${e === me ? 'a' : 'f'}">${e === me ? 'Vous' : sur(e.name || 'Un joueur')}</span>`;
+const qui = e =>
+  `<span class="${e === me ? 'a' : jeu.equipe ? (e.eq ? 'f eux' : 'f nous') : 'f'}">${e === me ? 'Vous' : sur(e.name || 'Un joueur')}</span>`;
 // une ligne où le joueur est nommé ressort des autres
 function note(h, ligne) {
   const d = feed(ligne ? h : `<p>${h}</p>`);
@@ -268,9 +271,10 @@ function drawMap() {
   if (zone.on) mapLoot(g);
   carteEtals(g);
   carteFusees(g);
+  carteEquipe(g);
   g.fillStyle = '#c4452c';
   for (const b of bots) {
-    if (b.dead || !b.g.visible || (!b.dummy && !(b.bu > 0))) continue;
+    if (!foe(b, me) || b.dead || !b.g.visible || (!b.dummy && !(b.bu > 0))) continue;
     g.beginPath();
     g.arc(b.p.x - me.p.x, b.p.z - me.p.z, 2.1, 0, 7);
     g.fill();

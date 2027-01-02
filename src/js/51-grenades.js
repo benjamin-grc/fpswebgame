@@ -22,7 +22,7 @@ const texteGren = () =>
   jeu.stand ? GREN[me.gs].n : SORTES.some(id => stock(id) > 0) ? `${GREN[me.gs].n} ×${stock(me.gs)}` : 'pas de grenade';
 function nade() {
   const id = me.gs;
-  if (me.gt > 0 || me.dead) return;
+  if (me.gt > 0 || me.dead || geler()) return;
   if (stock(id) <= 0) {
     A.click(700, 0.25, 0.05);
     gain(SORTES.some(q => stock(q) > 0) ? `Plus de ${GREN[id].n.toLowerCase()}` : 'Aucune grenade');

@@ -175,8 +175,12 @@ class Bot {
     this.gun.scale.z = BW[i].z || 1;
   }
   think() {
-    // cible la plus proche visible
-    let bd = BW[this.w].r * (this.w === FIST ? 1 : tm - lootT < 30 ? 0.22 : 0.6),
+    if (geler() || (jeu.equipe && EQ.phase === 'fin')) {
+      this.tg = null;
+      return;
+    }
+    // cible la plus proche visible ; en équipe, on regarde plus loin, et l'on ne laisse passer personne
+    let bd = jeu.equipe ? VUE_EQ : BW[this.w].r * (this.w === FIST ? 1 : tm - lootT < 30 ? 0.22 : 0.6),
       bt = null;
     const eye = V(this.p.x, this.p.y + 1.55, this.p.z);
     for (const e of [...bots, me]) {
@@ -187,6 +191,7 @@ class Bot {
       // la nuit, dans le noir, on ne se devine que de près
       if (nuit_.on && d > 12 && e !== this.tg && !(this.alert > 0) && d > bd * (0.5 + 0.5 * clarte(e.p))) continue;
       if (
+        !jeu.equipe &&
         e !== me &&
         e !== this.tg &&
         !(this.alert > 0 && e === this.by) &&
@@ -207,9 +212,10 @@ class Bot {
       }
     }
     if (bt !== this.tg) {
+      if (jeu.equipe && !bt) this.perdre(this.tg);
       this.tg = bt;
       this.ag = 0;
-      this.fc = bt ? rnd(0.35, 0.85) : 0;
+      this.fc = bt ? rnd(0.35, 0.85) * (jeu.equipe ? lerp(1.35, 0.6, this.niv) : 1) : 0;
     }
   }
   up_(dt) {
@@ -264,9 +270,10 @@ class Bot {
         this.cr = this.mo === 0 && random() < 0.55 ? 1 : 0;
         this.fw = d > B.pr ? (B.pr < 9 ? 1.3 : 0.7) : d < 9 && B.pr > 9 ? -0.6 : 0;
         if (this.w === FIST) this.mo = this.cr = 0;
+        if (jeu.equipe) this.tenirBon(d);
       }
       this.dir.set(cos(this.yaw) * this.mo - sin(this.yaw) * this.fw, 0, -sin(this.yaw) * this.mo - cos(this.yaw) * this.fw);
-      sp_ = this.cr ? 0 : B.pr < 9 ? 4.6 : 2.7;
+      sp_ = this.cr ? 0 : B.pr < 9 ? 4.6 : this.avance ? 3.9 : 2.7;
       if (this.ev > 0) {
         this.ev -= dt;
         this.cr = 0;
@@ -288,7 +295,7 @@ class Bot {
             this.cp = 0.36;
             hurt(t, B.d * (t === me ? 0.55 : 1), this, this.p, false, W[FIST].name, V(-sin(this.yaw) * 3, 0, -cos(this.yaw) * 3));
           }
-        } else this.fire(t, d);
+        } else if (!jeu.equipe || d < B.r) this.fire(t, d);
         this.bu--;
         this.fc = this.bu > 0 ? B.c : rnd(...B.p) + d * 0.006;
       }
@@ -374,7 +381,12 @@ class Bot {
     const B = BW[this.w],
       // seul contre eux sur un téléphone, on riposte moins vite : ils visent moins bien
       doux = t === me && isT && !jeu.multi,
-      e = B.e * max(0.013, 0.05 - this.ag * 0.016) * (t === me ? 1.15 + hypot(me.vel.x, me.vel.z) * 0.09 : 1) * (doux ? 1.5 : 1);
+      e =
+        B.e *
+        max(0.013, 0.05 - this.ag * 0.016) *
+        (t === me ? 1.15 + hypot(me.vel.x, me.vel.z) * 0.09 : 1) *
+        (doux ? 1.5 : 1) *
+        (jeu.equipe ? this.adresse(t, d) : 1);
     const hd = t === me && leaning(),
       q = V(
         (hd ? cam.position.x : t.p.x) + (t.vel || t.v).x * ld,
@@ -388,9 +400,18 @@ class Bot {
       u.x += sr() * e;
       u.y += sr() * e;
       u.z += sr() * e;
-      bullet(this, o.clone(), u.normalize(), 560, B.d * (t === me ? (doux ? 0.6 : 0.72) : 0.46) * (1 + 0.09 * this.rar), o, null);
+      bullet(
+        this,
+        o.clone(),
+        u.normalize(),
+        560,
+        B.d * (t === me ? (doux ? 0.6 : 0.72) : jeu.equipe ? 0.5 : 0.46) * (1 + 0.09 * this.rar),
+        o,
+        null
+      );
     }
     fire.add(o, 0, 0, 0, 0.05, rnd(0.5, 0.9), 0.3, [1, 0.7, 0.35], 1.3);
+    if (jeu.equipe) bruitDe(this);
     A.far(o, 0, this.w);
   }
 }

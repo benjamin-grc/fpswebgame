@@ -165,17 +165,17 @@ const chairM = brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0
 const PROP = {Head: 0.79, WristL: 0.82, WristR: 0.82, FootL: 0.88, FootR: 0.88};
 // tout ce que porte un soldat est cousu à sa peau : un seul objet à dessiner, partagé par ceux qui ont la même tenue
 const TENUES = [];
-function tenue(i, o, rigides, vendeur) {
+function tenue(i, o, rigides, vendeur, eq) {
   i %= VTC.length;
-  const c = vendeur ? i + VTC.length : i;
+  const c = i + VTC.length * (eq === undefined ? (vendeur ? 1 : 0) : 2 + eq);
   if (TENUES[c]) return TENUES[c];
-  const l = [o.geometry, corps(i, o.skeleton)],
+  const l = [eq === undefined ? o.geometry : habit(peau_(), i, eq), corps(i, o.skeleton)],
     noms = {position: 3, normal: 3, color: 3, skinIndex: 4, skinWeight: 4},
     n3 = new T.Matrix3();
   for (const q of rigides) {
     // un objet fixé à un os revient à un morceau de peau lié à ce seul os
     q.updateMatrix();
-    const k = o.skeleton.bones.indexOf(q.parent),
+    const k = o.skeleton.bones.indexOf(q.os || q.parent),
       m = new T.Matrix4().copy(o.bindMatrix).invert().multiply(o.skeleton.boneInverses[k].clone().invert()).multiply(q.matrix),
       g = q.geometry.clone().applyMatrix4(m),
       n = g.attributes.position.count;
@@ -223,14 +223,64 @@ Bot.prototype.habille = function () {
   });
   // le marchand (795-marchand.js) a un tablier et un chapeau de paille
   if (this.vendeur) this.vest.geometry = this.vendeur.tablier;
-  o.geometry = tenue(this.vi, o, [this.vest, this.yeux], !!this.vendeur);
+  const cousue = (o.geometry = tenue(this.vi, o, [this.vest, this.yeux], !!this.vendeur));
   o.material = chairM;
   o.frustumCulled = true;
   o.customDepthMaterial = OMBRE_PEAU;
   aDistance(o, 0.034, 24);
-  for (const q of [this.vest, this.yeux]) q.parent.remove(q);
+  // de quoi recoudre la même tenue aux couleurs d'une équipe
+  this.cousu = {o, l: [this.vest, this.yeux], g: cousue};
+  for (const q of this.cousu.l) {
+    q.os = q.parent;
+    q.parent.remove(q);
+  }
   this.vest = this.yeux = null;
   this.hel.geometry = this.vendeur ? this.vendeur.chapeau : chac(this.vi * 5 + 3);
+};
+// le corps du modèle d'origine, avant qu'on l'habille
+const peau_ = () => {
+  let g = null;
+  SV.scene.traverse(o => {
+    if (o.isSkinnedMesh) g = g || o.geometry;
+  });
+  return g;
+};
+// la même forme, d'une seule teinte : les ombres et les détails de ses couleurs restent
+const teindre = (g, t) => {
+  const q = g.clone(),
+    c = q.attributes.color,
+    b = C(t);
+  let m = 0;
+  const l = i => 0.3 * c.getX(i) + 0.59 * c.getY(i) + 0.11 * c.getZ(i);
+  for (let i = 0; i < c.count; i++) m = max(m, l(i));
+  for (let i = 0; i < c.count; i++) {
+    const k = lerp(0.45, 1.1, sqrt(l(i) / m));
+    c.setXYZ(i, b.r * k, b.g * k, b.b * k);
+  }
+  return q;
+};
+const COIFFES = [];
+// eq : 0 ou 1, les couleurs d'une équipe ; rien : sa tenue à lui
+Bot.prototype.livree = function (eq) {
+  if (!this.cousu || this.livre === eq) return;
+  this.livre = eq;
+  const {o, l, g} = this.cousu,
+    k = (this.vi * 5 + 3) % 8;
+  if (eq === undefined) {
+    o.geometry = g;
+    this.hel.geometry = chac(k);
+    return;
+  }
+  const n = this.vi % VTC.length;
+  if (!TENUES[n + VTC.length * (2 + eq)]) {
+    const [v, y] = l,
+      u = v.geometry;
+    v.geometry = teindre(u, LIVREE[eq][2]);
+    tenue(n, o, [v, y], false, eq);
+    v.geometry = u;
+  }
+  o.geometry = TENUES[n + VTC.length * (2 + eq)];
+  this.hel.geometry = COIFFES[k + 8 * eq] || (COIFFES[k + 8 * eq] = teindre(chac(k), LIVREE[eq][3]));
 };
 const dress0 = Bot.prototype.dress;
 Bot.prototype.dress = function (i) {

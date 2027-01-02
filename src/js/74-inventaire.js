@@ -492,6 +492,7 @@ function quitter(k) {
 }
 function ouvrir() {
   if (state !== 'play' || me.dead || sacO) return;
+  if (geler()) return ouvrirAchat();
   sacO = true;
   toutLacher();
   inp.jx = inp.jy = 0;
@@ -509,9 +510,9 @@ function ouvrir() {
 }
 function fermer(sec) {
   if (!sacO) return;
-  sacO = false;
+  sacO = achatO = false;
   tire && lacher();
-  $('sacoche').hidden = true;
+  $('sacoche').hidden = $('achat').hidden = true;
   chez = null;
   $('touch').hidden = !isT;
   if (!sec && state === 'play' && !pad.on) lock();
@@ -524,6 +525,7 @@ function sacTick(dt) {
     fermer(1);
     return;
   }
+  if (achatO) return achatTick();
   if ((solT -= dt) < 0 && !tire && jeu.butin && !chez) {
     solT = 0.35;
     if (
@@ -648,6 +650,7 @@ function vise(x, y) {
 }
 /* à la manette (aller et cran : 87-manette.js) */
 function sacPad(dt, hit, now, x, y) {
+  if (achatO) return achatPad(dt, hit, now, x, y);
   if (hit('o')) {
     fermer();
     return;

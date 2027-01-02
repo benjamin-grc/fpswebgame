@@ -25,17 +25,24 @@ function upMe(dt) {
     rl = real();
   if (me.dead) {
     me.dt -= dt;
+    rig.visible = false;
+    if (jeu.equipe && suivre_(dt)) {
+      me.ads = lun.al = 0;
+      montre($('cross'), false);
+      cam.fov = damp(cam.fov, champ(), 14, dt);
+      cam.updateProjectionMatrix();
+      return;
+    }
     me.dy = min(1, me.dy + dt * 2.2);
     $('dtx').textContent = jeu.butin && !jeu.multi ? me.by : `${me.by}. Retour dans ${max(1, Math.ceil(me.dt))} s`;
     cam.position.set(me.p.x, me.p.y + lerp(1.6, 0.3, ss(me.dy)), me.p.z);
     cam.rotation.set(me.pitch * 0.5, me.yaw, ss(me.dy) * 0.9);
-    rig.visible = false;
     // on lâche l'arme : la vue reprend sa largeur, sinon on resterait l'œil au viseur jusqu'au retour
     me.ads = lun.al = 0;
     montre($('cross'), false);
     cam.fov = damp(cam.fov, champ(), 14, dt);
     cam.updateProjectionMatrix();
-    if (me.dt <= 0) jeu.butin && !jeu.multi ? endLoot(me.rank === 1) : spawnMe();
+    if (me.dt <= 0 && !jeu.equipe) jeu.butin && !jeu.multi ? endLoot(me.rank === 1) : spawnMe();
     return;
   }
   rig.visible = true;

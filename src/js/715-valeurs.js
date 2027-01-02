@@ -21,10 +21,15 @@ const NIVEAU_MAX = 30,
     'Légende du village'
   ],
   gradeDe = n => GRADES[min(GRADES.length - 1, floor((n - 1) / 3))];
-// expérience gagnée : contre l'ordinateur (par kill, premier, deuxième et troisième), puis entre amis (par kill, premier, les autres)
-const XP = {bot: 10, victoire: 150, podium: 50, ami: 15, gagne: 100, fini: 20};
+// expérience gagnée : contre l'ordinateur (par kill, premier, deuxième et troisième), entre amis (par kill, premier, les autres), puis en
+// 5 contre 5 (gagner, perdre, et par manche gagnée)
+const XP = {bot: 10, victoire: 150, podium: 50, ami: 15, gagne: 100, fini: 20, equipe: 80, battu: 20, manche: 10};
 // argent gagné à chaque kill, et en plus pour une balle dans la tête
 const GAIN = {kill: 150, tete: 50};
+// en 5 contre 5 : par kill, puis ce que touche chacun au début, et à la fin de chaque manche ; perdre plusieurs fois de suite rapporte un
+// peu plus, pour qu'une équipe menée puisse revenir
+const GAIN_EQ = {kill: 100, tete: 30},
+  PAIE = {depart: 250, victoire: 300, defaite: [210, 270, 330], drapeau: 80, clutch: 100, plafond: 1000};
 // prix des armes, dans l'ordre de W
 const PRIX = [320, 620, 90, 200, 220, 400, 700, 480, 380, 240, 140, 360, 160, 240, 950, 420, 260];
 // accessoires et le reste

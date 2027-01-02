@@ -7,10 +7,12 @@ let etal_ = null, // l'étal à portée
   chez = null, // celui où l'on achète
   choisi = '', // l'article choisi
   payeT = -99; // la dernière fois qu'on a gagné de l'argent
-const yaMarchand = () => cur.etals.length && jeu && !jeu.stand,
+// en 5 contre 5, on s'équipe dans son camp (774-achat.js) : les marchands sont rentrés chez eux
+const yaMarchand = () => cur.etals.length && jeu && !jeu.stand && !jeu.equipe,
   francs = n => `${n} F`;
 function gagner(tete) {
-  const n = GAIN.kill + (tete ? GAIN.tete : 0);
+  const G = jeu.equipe ? GAIN_EQ : GAIN,
+    n = G.kill + (tete ? G.tete : 0);
   me.fric += n;
   payeT = tm;
   gain(`+${francs(n)}`);
@@ -95,8 +97,8 @@ function marchandTick(dt) {
   for (const v of cur.vendeurs) {
     const {b, e} = v,
       l = b.p.distanceTo(cam.position);
-    b.g.visible = l < 60;
-    if (l < 26) animer(v, dt);
+    b.g.visible = l < 60 && !(jeu && jeu.equipe);
+    if (l < 26 && b.g.visible) animer(v, dt);
     if (joue && abs(me.p.y - e.y) < 1.4 && hypot(me.p.x - e.ax, me.p.z - e.az) < A_PORTEE) etal_ = e;
   }
 }

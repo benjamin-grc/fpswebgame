@@ -5,6 +5,8 @@
 const laCarte = v => (CARTES[v].batir(), CARTES[v].M);
 const MODES = {
   loot: {nom: 'Dernier debout', butin: 1, carte: () => laCarte(cfg.ville)},
+  // deux équipes de cinq, une vie par manche, le drapeau au milieu (771 à 775)
+  equipe: {nom: '5 contre 5', butin: 1, equipe: 1, carte: () => laCarte(cfg.ville)},
   range: {nom: 'Stand de tir', stand: 1, carte: () => MA},
   // entre amis (78-reseau.js) : chacun pour soi, toutes les armes en main ; on revient après chaque mort
   multi: {nom: 'Entre amis', multi: 1, carte: () => laCarte(net.ville)},
@@ -93,6 +95,7 @@ function start(m) {
   // entre amis, c'est celui qui a créé la partie qui a choisi l'heure
   nuit_.on = !!(jeu.multi ? net.nuit : cfg.nuit) && !jeu.stand;
   useMap(jeu.carte());
+  jeu.equipe ? monterTerrain(cfg.ville) : demonterTerrain();
   slowReset();
   me.cb = 0;
   while (props.length) scene.remove(props.pop().g);
@@ -106,6 +109,7 @@ function start(m) {
   bots.forEach((b, i) => {
     b.dummy = b.mv = 0;
     b.net = null;
+    if (!jeu.equipe) b.livree();
     if (jeu.butin && !jeu.multi) return b.spawn(0, 0);
     const c = jeu.stand && CIBLES[i];
     if (!c) {
@@ -119,12 +123,15 @@ function start(m) {
     b.dummy = 1;
     b.mv = c[2];
   });
-  $('lt').hidden = !!jeu.stand;
+  $('lt').hidden = !!jeu.stand || !!jeu.equipe;
+  $('eqMonde').hidden = !jeu.equipe;
+  $('kl').hidden = !!jeu.equipe;
   $('sc').hidden = !jeu.multi;
   $('fin').hidden = true;
   spawnMe();
-  if (jeu.butin) jeu.multi ? semer() : startLoot();
+  jeu.equipe ? debutEquipe() : jeu.butin && (jeu.multi ? semer() : startLoot());
   resume();
+  if (jeu.equipe) ouvrirAchat();
   if (jeu.multi) {
     installer();
     commeEux();
@@ -150,7 +157,9 @@ function menu(t, s, res) {
   $('ttl').textContent = t;
   $('sub').textContent = s;
   $('res').hidden = !res;
-  $('play').className = res ? '' : 'go';
+  $('bilan').hidden = true;
+  $('cinq').textContent = '5 contre 5';
+  $('cinq').className = res ? '' : 'go';
   $('menu').hidden = false;
   $('touch').hidden = true;
   $('menu').scrollTop = 0;
@@ -171,7 +180,9 @@ function pause() {
       ? 'Vos amis vous voient toujours, sur place.'
       : jeu.stand
         ? `${me.hits} touches sur ${me.shots} tirs.`
-        : `${bots.filter(b => !b.dead).length + 1} survivants, ${me.k} éliminations.`,
+        : jeu.equipe
+          ? `Manche ${EQ.n}, ${EQ.score[0]} à ${EQ.score[1]}.`
+          : `${bots.filter(b => !b.dead).length + 1} survivants, ${me.k} éliminations.`,
     true
   );
 }
