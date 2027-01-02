@@ -33,6 +33,8 @@ const servir = r => {
 pg.servir = servir;
 await pg.route('**/*', servir);
 await pg.addInitScript('window.requestAnimationFrame=()=>1'); // on avance le temps à la main
+// sans écran, certains navigateurs capturent la souris puis la ramènent à zéro entre deux gestes : on s'en passe
+await pg.addInitScript('Element.prototype.requestPointerLock=()=>{}');
 await pg.goto('http://jeu.test/', {waitUntil: 'domcontentloaded'});
 const t0 = Date.now();
 await pg.waitForFunction('window.__g');
