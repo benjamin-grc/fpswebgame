@@ -145,11 +145,12 @@ export default {
       'Ouvrir le sac': 'Open the bag',
       'Première arme': 'First weapon',
       'Deuxième arme': 'Second weapon',
-      'Mains nues': 'Bare hands',
+      Couteau: 'Knife',
+      'Couteau, puis l’arme d’avant': 'Knife, then back to your weapon',
       'Arme suivante': 'Next weapon',
       'Arme précédente': 'Previous weapon',
       'Mode de tir': 'Fire mode',
-      'Vérifier le chargeur': 'Check the magazine',
+      'Vérifier le chargeur ou la lame': 'Check the magazine or the blade',
       'Zoom de la lunette variable': 'Variable scope zoom',
       'Plein écran': 'Full screen',
       'Croix,Rond,Carré,Triangle,L1,R1,L2,R2,Create,Options,L3,R3,Haut,Bas,Gauche,Droite,PS,Pavé tactile':
@@ -251,6 +252,20 @@ export default {
       'Moisson d’or': 'Golden harvest',
       Orage: 'Thunderstorm'
     },
+    '447-lames.js': {
+      Canif: 'Pocket knife',
+      'Couteau de cuisine': 'Kitchen knife',
+      Serpette: 'Pruning knife',
+      Baïonnette: 'Bayonet',
+      'Couteau de tranchée': 'Trench knife',
+      'Grand bowie': 'Big Bowie',
+      Kukri: 'Kukri',
+      Papillon: 'Butterfly',
+      Griffe: 'Claw',
+      Moisson: 'Harvest',
+      'Croissant de lune': 'Crescent moon',
+      Stalactite: 'Stalactite'
+    },
     '45-armes.js': {
       commun: 'common',
       épique: 'epic',
@@ -271,7 +286,7 @@ export default {
       'Fusil lourd H-50': 'H-50 heavy rifle',
       'Fusil à tambour S-12': 'S-12 drum shotgun',
       'Pistolet lourd D-50': 'D-50 heavy pistol',
-      'Mains nues': 'Bare hands'
+      Couteau: 'Knife'
     },
     '455-accessoires.js': {
       Viseur: 'Sight',
@@ -364,7 +379,6 @@ export default {
       'Maintenir ${1} pour choisir la grenade': 'Hold ${1} to choose the grenade'
     },
     '55-balles.js': {Fusil: 'Rifle'},
-    '60-soldats.js': {'Mains nues': 'Bare hands'},
     '62-reactions.js': {
       Doublé: 'Double kill',
       Triplé: 'Triple kill',
@@ -611,6 +625,11 @@ export default {
       'Fabriquer, ${1} copeaux': 'Craft, ${1} shavings',
       '${1}, ${2} à ouvrir. ${3}': '${1}, ${2} to open. ${3}',
       'Ce qu’elle peut contenir': 'What it can contain',
+      'Une caisse sur huit contient un couteau : sa forme change avec lui, pas seulement sa couleur.':
+        'One crate in eight holds a knife: each one has its own shape, not just its own colours.',
+      'Celui que tout le monde a sur soi': 'The one everyone carries',
+      'Tous les couteaux': 'All knives',
+      'Dans votre main': 'In your hand',
       '${1} %': '${1}%',
       ', @ String(p).replace': '.',
       'Prochaine caisse du village': 'Next village crate',

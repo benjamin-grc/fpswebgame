@@ -73,39 +73,11 @@ function vm2w(v) {
 }
 // deux joueurs sont-ils ennemis ? pour l'instant, c'est chacun pour soi ; les équipes d'amis se régleront ici
 const foe = (a, b) => a !== b;
-function punch(w) {
-  me.cd += 60 / w.rpm;
-  me.since = 0;
-  me.pn = -(me.pn || 1);
-  sp.z.v -= 5.2;
-  sp.rz.v += me.pn * 3;
-  sp.ry.v += me.pn * 3.4;
-  A.foot(0.22);
-  const d = V(0, 0, -1).transformDirection(cam.matrixWorld);
-  let b = null;
-  const wh = castWorld(cam.position, d, 2.1),
-    end = wh ? hitR.t : 2.1,
-    m = hitR.m;
-  for (const e of bots) {
-    if (e.dead || !foe(e, me)) continue;
-    const h = hitBot(e, cam.position, d, b ? b.t : end);
-    if (h) b = {...h, e};
-  }
-  if (b) {
-    A.blow(1, b.e.p);
-    rumble(0.5, 0.4, 90);
-    sp.cz.v += me.pn * 0.5;
-    hurt(b.e, w.dmg * (b.z === 'head' ? w.hs : 1), me, me.p, b.z === 'head', w.name, d.multiplyScalar(4), b.t);
-  } else if (wh) {
-    A.mat(_p.copy(cam.position).addScaledVector(d, end), m);
-    sp.cz.v += 0.3;
-  }
-}
 function shoot() {
   const w = w_(),
     a = me.am[me.wi];
   if (w.melee) {
-    punch(w);
+    coupDeCouteau(w);
     return;
   }
   if (a.m <= 0) {
@@ -229,17 +201,24 @@ function sel(n) {
 }
 function cycle(d) {
   if (!jeu.butin) {
-    swap((me.wi + d + FIST) % FIST);
+    swap((me.wi + d + W.length) % W.length);
     return;
   }
   const l = [...me.inv.filter(i => i >= 0), FIST];
   swap(l[(l.indexOf(me.wi) + d + l.length) % l.length]);
+}
+// le couteau, puis l'arme qu'on avait : une seule touche pour l'aller et le retour
+function basculer() {
+  if (me.wi !== FIST) return swap(FIST);
+  const l = jeu.butin ? me.inv.filter(i => i >= 0) : [me.avant ?? 0];
+  if (l.length) swap(l.includes(me.avant) ? me.avant : l[0]);
 }
 function swap(i) {
   me.heal = 0;
   if (i === me.wi || me.sw > 0 || me.dead) return;
   me.sw = 0.42;
   me.swT = 0.42 / (0.24 + 0.2 * max(heft(), (RL[i] || {w: 0.4}).w));
+  if (i === FIST) me.avant = me.wi;
   me.sn = i;
   me.rel = 0;
   me.bt = 0;

@@ -7,7 +7,7 @@ const neuve_ = () => ({
   w: 0, // victoires : un largage chacune
   n: 1, // plus haut niveau atteint : une malle à chaque marche
   o: {v: 0, m: 0, l: 0}, // caisses ouvertes, par sorte
-  s: {}, // skins trouvés : arme et motif (« 5coq ») → combien de fois
+  s: {}, // skins trouvés : arme et motif (« 5coq »), ou couteau (« 17bow ») → combien de fois
   a: {}, // skins fabriqués avec des copeaux
   e: {} // ce que porte chaque arme : [motif ou '', heure du choix]
 });
@@ -35,17 +35,17 @@ const cleC = () => 'ldr-col-' + carnet.code,
   aOuvrir = () => Object.keys(CAISSES).reduce((n, k) => n + restantes(k), 0),
   porte_de = i => {
     const e = coll.e[i];
-    return e && e[0] && MOTIF[e[0]] && possede(i, e[0]) ? e[0] : '';
+    return e && e[0] && skinsDe(+i).includes(skin_(e[0])) && possede(i, e[0]) ? e[0] : '';
   };
 function copeaux() {
   let n = 0;
   for (const k in CAISSES) n += coll.o[k] * CAISSES[k].cop;
   for (const c in coll.s) {
-    const m = MOTIF[c.slice(-3)];
+    const m = skin_(c.slice(-3));
     if (m) n += (coll.s[c] - (coll.a[c] ? 0 : 1)) * DOUBLE[m.r];
   }
   for (const c in coll.a) {
-    const m = MOTIF[c.slice(-3)];
+    const m = skin_(c.slice(-3));
     if (m) n -= PRIX_SKIN[m.r];
   }
   return max(0, n);
@@ -96,7 +96,7 @@ function lireColl() {
 }
 // les skins choisis passent sur les armes, et les amis l'apprennent
 function habillerTout() {
-  for (let i = 0; i < FIST; i++) vetir(i, porte_de(i));
+  for (let i = 0; i < W.length; i++) vetir(i, porte_de(i));
   direHabits();
 }
 function porter(i, id) {
@@ -124,6 +124,8 @@ function niveauVu(n) {
 const nbOuvertes = () => coll.o.v + coll.o.m + coll.o.l;
 // une caisse sur dix contient au moins un épique
 const promise = () => nbOuvertes() % 10 === 9;
+// une caisse sur huit contient un couteau
+const CHANCE_COUTEAU = 1 / 8;
 // ce que contient la caisse : d'abord la rareté, puis l'arme et le motif ; si on l'a déjà, on retire une fois
 function tirerSkin(k) {
   const c = CAISSES[k].c,
@@ -132,8 +134,11 @@ function tirerSkin(k) {
     r = 0;
   while (r < 3 && (t -= c[r]) >= 0) r++;
   if (promise()) r = max(2, r);
-  const l = MOTIFS.filter(m => m.r === r),
-    un = () => [floor(hasard() * FIST), l[floor(hasard() * l.length)].id];
+  const un = () => {
+    const i = hasard() < CHANCE_COUTEAU ? FIST : floor(hasard() * FIST),
+      l = skinsDe(i).filter(m => m.r === r);
+    return [i, l[floor(hasard() * l.length)].id];
+  };
   let [i, id] = un();
   if (possede(i, id)) [i, id] = un();
   return {i, id, r};
@@ -150,7 +155,7 @@ function ouvrirCaisse(k) {
   return {...q, k, neuf, cop: CAISSES[k].cop + (neuf ? 0 : DOUBLE[q.r])};
 }
 function fabriquer(i, id) {
-  if (possede(i, id) || copeaux() < PRIX_SKIN[MOTIF[id].r]) return false;
+  if (possede(i, id) || copeaux() < PRIX_SKIN[skin_(id).r]) return false;
   coll.a[i + id] = 1;
   porter(i, id);
   return true;
@@ -159,6 +164,6 @@ function fabriquer(i, id) {
 function direHabits() {
   if (net.etat !== 'salle') return;
   const l = [];
-  for (let i = 0; i < FIST; i++) if (porte_de(i)) l.push(i, MOTIF[porte_de(i)].num);
+  for (let i = 0; i < W.length; i++) if (porte_de(i)) l.push(i, skin_(porte_de(i)).num);
   envoyer(['k', ...l]);
 }

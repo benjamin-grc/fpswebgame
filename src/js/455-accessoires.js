@@ -346,14 +346,17 @@ const reti = (dess, t) =>
       dess(g);
     })
   });
+// un point net et menu, sans halo
 const ptM = reti(g => {
-  const q = g.createRadialGradient(64, 64, 8, 64, 64, 54);
-  q.addColorStop(0, '#ff4a2c');
-  q.addColorStop(0.42, '#ff3a20');
-  q.addColorStop(1, 'rgba(255,40,20,0)');
-  g.fillStyle = q;
-  g.fillRect(0, 0, 128, 128);
-}, '#ff3a20');
+  g.beginPath();
+  g.arc(64, 64, 46, 0, 7);
+  g.globalAlpha = 0.35;
+  g.fill();
+  g.beginPath();
+  g.arc(64, 64, 34, 0, 7);
+  g.globalAlpha = 1;
+  g.fill();
+}, '#a80d06');
 const LASM = {};
 // verres des lunettes : un fond sombre, un halo et deux reflets, en aplats
 const VERRE = ['#171a22', '#262a3d', '#3b3d5c', '#9a94c4'].map(q => new T.MeshBasicMaterial({color: C(q), toneMapped: false}));
@@ -814,7 +817,7 @@ function proto(id) {
   } else if (p.s === 'vis') {
     const lr = id === 'holo' ? new T.PlaneGeometry(0.046, 0.044) : new T.CircleGeometry(0.0208, 26),
       ln = new T.Mesh(lr, HOLO),
-      q = id === 'holo' ? [dotM, 2.5] : [ptM, 0.95],
+      q = id === 'holo' ? [dotM, 2] : [ptM, 0.6],
       dt = new T.Mesh(new T.PlaneGeometry(q[1], q[1]), q[0]);
     ln.position.set(0, p.cy, p.lz);
     ln.renderOrder = 5;

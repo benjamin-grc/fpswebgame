@@ -486,8 +486,7 @@ function viderVitrine() {
 }
 // une arme avec son motif, à l'échelle de la scène ; rend son groupe
 function armeEnVitrine(i, id) {
-  const m = W[i].mod.clone();
-  peindreArme(m, i, id);
+  const m = modele(i, id);
   m.traverse(o => {
     o.castShadow = false;
   });
@@ -501,12 +500,17 @@ function armeEnVitrine(i, id) {
   const q = new T.Group();
   q.add(g);
   q.userData.l = b.max.z - b.min.z;
+  q.userData.h = b.max.y - b.min.y;
+  q.userData.lame = i === FIST;
   return q;
 }
 // les plus longues armes tiennent dans la scène, les pistolets y restent plus petits qu'elles
 function ajuster(q) {
   const l = 2 * LOIN * tan((vit.c.fov * deg) / 2) * vit.c.aspect,
-    part = clamp((q.userData.l / 1.15) ** 0.45, 0.45, 1);
+    {l: long, h, lame: k} = q.userData;
+  // un couteau se montre de près, sinon on n'en verrait pas le détail
+  if (k) return min((l * 0.6) / long, 0.96 / max(long * 0.5, h), 6.5);
+  const part = clamp((q.userData.l / 1.15) ** 0.45, 0.45, 1);
   return min((l * 0.72 * part) / q.userData.l, (1.5 * part) / (q.userData.l * 0.42), 3.4);
 }
 function montrerArme(i, id) {

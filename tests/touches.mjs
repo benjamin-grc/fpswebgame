@@ -122,6 +122,14 @@ export async function touches({pg, ev, run, go, snap}) {
       await relire(abime);
       assert.deepEqual(await p2.evaluate('({...__g.touche})'), t0, 'réglage abîmé : ' + abime);
     }
+    // un réglage d'avant le couteau, qui occupait déjà sa touche : il est gardé, et le couteau prend celle qui s'est libérée
+    await relire('{"c":{"soin":"KeyQ"},"m":{"soin":"r3"}}');
+    assert.deepEqual(await p2.evaluate('[__g.touche.soin,__g.touche.couteau,__g.bouton.soin,__g.bouton.couteau]'), [
+      'KeyQ',
+      'KeyF',
+      'r3',
+      'l1'
+    ]);
     await p2.close();
   }
   await clic('tOrigine');

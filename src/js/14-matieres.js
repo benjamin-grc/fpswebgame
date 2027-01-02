@@ -20,6 +20,18 @@ const GRAIN = {
     'float a=br_(lP*420.),b=br_(lP*70.);diffuseColor.rgb*=.86+.16*a+.12*b;',
     'metalnessFactor=0.;roughnessFactor=max(roughnessFactor,.7);'
   ],
+  // l'acier d'une lame (447-lames.js) : brossé en travers, vif, et qui reste clair dans l'ombre
+  lame: [
+    'float a=br_(vec3(lP.xy*24.,lP.z*900.)),b=br_(lP*34.+5.);diffuseColor.rgb*=.86+.12*a+.12*b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.3+vec3(.05),vU*.8);',
+    'metalnessFactor*=.45;roughnessFactor=clamp(roughnessFactor+.07*(br_(vec3(lP.xy*30.,lP.z*500.))-.5),.2,1.);'
+  ],
+  // un gant et la main dedans (452-mains.js) : vU dit ce que c'est, 0 toile tissée, 0,5 cuir, 1 peau
+  gant: [
+    `float a=br_(lP*430.),b=br_(lP*64.),pe=step(.75,vU),to=1.-step(.25,vU),n_=clamp(1.6-fwidth(lP.z)*1100.,0.,1.);
+    float ti=sin((lP.x+lP.y)*2300.)*sin(lP.z*2300.)*n_;
+    diffuseColor.rgb*=mix(.84+.17*a+.14*b+.10*ti*to,.93+.05*a+.10*b,pe);`,
+    'metalnessFactor=0.;roughnessFactor=mix(max(roughnessFactor,.74),.6,step(.75,vU));'
+  ],
   // une pièce peinte d'un motif (456-skins.js) : la peinture s'écaille à peine sur les arêtes
   peint: [
     'float a=br_(lP*300.),b=br_(lP*40.+3.);diffuseColor.rgb*=.92+.07*a+.06*b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.18+vec3(.03),vU*(.25+.5*b));',

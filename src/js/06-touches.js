@@ -19,11 +19,12 @@ const CLAVIER = {
   sac: ['Ouvrir le sac', 'Tab'],
   arme1: ['Première arme', 'Digit1'],
   arme2: ['Deuxième arme', 'Digit2'],
-  arme3: ['Mains nues', 'Digit3'],
+  arme3: ['Couteau', 'Digit3'],
+  couteau: ['Couteau, puis l’arme d’avant', 'KeyQ'],
   suivante: ['Arme suivante', 'WheelDown'],
   precedente: ['Arme précédente', 'WheelUp'],
   mode: ['Mode de tir', 'KeyV'],
-  chargeur: ['Vérifier le chargeur', 'KeyT'],
+  chargeur: ['Vérifier le chargeur ou la lame', 'KeyT'],
   laser: ['Laser', 'KeyL'],
   zoom: ['Zoom de la lunette variable', 'KeyB'],
   plein: ['Plein écran', 'KeyO'],
@@ -35,16 +36,16 @@ const MANETTE = {
   agit: ['Recharger, ramasser', 'c'],
   sprint: ['Sprint, retenir son souffle', 'l3'],
   suivante: ['Arme suivante', 't'],
-  precedente: ['Arme précédente', 'lf'],
   saut: ['Sauter', 'x'],
   accroupi: ["S'accroupir (tenir : s'allonger)", 'o'],
   grenade: ['Grenade (tenir : choisir)', 'r1'],
   soin: ['Se soigner', 'l1'],
   mode: ['Mode de tir', 'dn'],
-  chargeur: ['Vérifier le chargeur', 'up'],
+  chargeur: ['Vérifier le chargeur ou la lame', 'up'],
   sac: ['Ouvrir le sac', 'tp'],
   laser: ['Laser', 'rt'],
-  zoom: ['Zoom de la lunette variable', 'r3'],
+  couteau: ['Couteau, puis l’arme d’avant', 'r3'],
+  zoom: ['Zoom de la lunette variable', 'lf'],
   pause: ['Pause', 'opt']
 };
 // marchent toujours, tant qu'on ne leur a rien donné d'autre à faire
@@ -69,7 +70,12 @@ const touche = origine(CLAVIER), // action → touche
   } catch (e) {}
   const relire = (t, d, bon) => {
     const n = {...t};
-    for (const a in d) if (a in t && typeof d[a] === 'string' && bon(d[a])) n[a] = d[a];
+    for (const a in d) {
+      if (!(a in t) || typeof d[a] !== 'string' || !bon(d[a])) continue;
+      // le couteau est arrivé après coup : s'il a pris d'origine une touche déjà choisie, il reçoit celle qui se libère
+      for (const b of ['couteau', 'zoom']) if (b !== a && n[b] === d[a] && !(b in d)) n[b] = n[a];
+      n[a] = d[a];
+    }
     // deux actions sur la même touche : réglage abîmé, on garde celles d'origine
     if (new Set(Object.values(n)).size === Object.keys(n).length) Object.assign(t, n);
   };

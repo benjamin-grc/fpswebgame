@@ -3,77 +3,73 @@
 // al : 0 verre sombre, 1 on voit au travers ; f : part de la demi-hauteur de l'écran que couvre le verre ;
 // ex, ey : ce que l'œil ressent des mouvements de l'arme, en radians ; la balle part au milieu de l'image
 const lun = {al: 0, f: 0.5, zoom: 3, ex: 0, ey: 0, n: 0, rt: null, im: null};
-// le réticule : en rouge ce qui est gravé (noir, rougeoyant la nuit), en vert ce qui est allumé. L'unité est le rayon du verre
+// le réticule, gravé dans le verre : des traits fins et sombres, rien de coloré en plein jour. En rouge, la gravure ; en vert, le centre :
+// la nuit, l'un rougeoie à peine, l'autre un peu plus. L'unité est le rayon du verre
+// une branche : un trait fin depuis le centre, puis une barre plus large qui guide l'œil ; e, E : leurs épaisseurs
+const branche = (trait, x, y, d0, d1, e, E) => {
+  trait(e, [x * d0, y * d0, x * d1, y * d1]);
+  trait(E, [x * d1, y * d1, x * 0.99, y * 0.99]);
+};
+// une graduation en travers de la branche
+const cran_ = (trait, x, y, d, l, e) => trait(e, [x * d - y * l, y * d - x * l, x * d + y * l, y * d + x * l]);
 const RETI = {
-  // chevron : on vise avec la pointe
+  // chevron fin : on vise avec la pointe
   x2: (trait, feu) => {
-    feu(0.017, [-0.085, 0.105, 0, 0, 0.085, 0.105]);
+    feu(0.0085, [-0.046, 0.058, 0, 0, 0.046, 0.058]);
     for (const [y, l] of [
-      [0.2, 0.05],
-      [0.29, 0.036],
-      [0.38, 0.026]
+      [0.15, 0.032],
+      [0.22, 0.024],
+      [0.29, 0.016]
     ])
-      trait(0.01, [-l, y, l, y]);
-    trait(0.008, [0, 0.16, 0, 0.46]);
-    for (const s of [-1, 1]) trait(0.012, [s * 0.3, 0, s * 0.62, 0]);
+      trait(0.006, [-l, y, l, y]);
+    trait(0.005, [0, 0.1, 0, 0.34]);
+    for (const s of [-1, 1]) branche(trait, s, 0, 0.36, 0.56, 0.005, 0.011);
+    branche(trait, 0, 1, 0.5, 0.66, 0.005, 0.011);
   },
+  // croix ouverte en son milieu, un point au centre
   x3: (trait, feu) => {
-    feu(0.024, [0, 0, 0, 0]);
+    feu(0.011, [0, 0, 0, 0]);
     for (const [x, y] of [
       [-1, 0],
       [1, 0],
       [0, 1]
     ]) {
-      trait(0.006, [x * 0.05, y * 0.05, x * 0.56, y * 0.56]);
-      trait(0.022, [x * 0.56, y * 0.56, x * 0.99, y * 0.99]);
-      for (let i = 1; i < 6; i++) {
-        const d = 0.05 + i * 0.085,
-          l = i % 2 ? 0.014 : 0.026;
-        trait(0.006, [x * d - y * l, y * d - x * l, x * d + y * l, y * d + x * l]);
-      }
+      branche(trait, x, y, 0.045, 0.58, 0.0046, 0.0125);
+      for (let i = 1; i < 6; i++) cran_(trait, x, y, 0.05 + i * 0.085, i % 2 ? 0.009 : 0.017, 0.0046);
     }
-    trait(0.006, [0, -0.05, 0, -0.2]);
+    trait(0.0046, [0, -0.045, 0, -0.16]);
   },
-  // cercle ouvert, rapide de près, et croix fine pour plus loin
+  // la même, plus dégagée, avec quatre petits coins pour viser vite de près
   vari: (trait, feu) => {
-    feu(0.018, [0, 0, 0, 0]);
+    feu(0.0095, [0, 0, 0, 0]);
     for (const a of [-45, 45, 135, 225]) {
       const l = [];
-      for (let i = -6; i <= 6; i++) l.push(0.17 * cos((a + i * 5.6) * deg), 0.17 * sin((a + i * 5.6) * deg));
-      feu(0.014, l);
+      for (let i = -4; i <= 4; i++) l.push(0.115 * cos((a + i * 5) * deg), 0.115 * sin((a + i * 5) * deg));
+      feu(0.0062, l);
     }
     for (const [x, y] of [
       [-1, 0],
       [1, 0],
       [0, 1]
     ]) {
-      trait(0.006, [x * 0.2, y * 0.2, x * 0.6, y * 0.6]);
-      trait(0.02, [x * 0.6, y * 0.6, x * 0.99, y * 0.99]);
-      for (let i = 0; i < 4; i++) {
-        const d = 0.25 + i * 0.09;
-        trait(0.006, [x * d - y * 0.018, y * d - x * 0.018, x * d + y * 0.018, y * d + x * 0.018]);
-      }
+      branche(trait, x, y, 0.16, 0.62, 0.0044, 0.0125);
+      for (let i = 0; i < 4; i++) cran_(trait, x, y, 0.23 + i * 0.09, 0.013, 0.0044);
     }
   },
   // croix très fine, graduée, pour ne rien cacher de ce qui est loin
   x6: (trait, feu, mot) => {
-    feu(0.019, [0, 0, 0, 0]);
+    feu(0.0095, [0, 0, 0, 0]);
     for (const [x, y] of [
       [-1, 0],
       [1, 0],
       [0, 1],
       [0, -1]
     ]) {
-      const b = y < 0 ? 0.3 : 0.66;
-      trait(0.0042, [x * 0.03, y * 0.03, x * b, y * b]);
-      if (y >= 0) trait(0.017, [x * b, y * b, x * 0.99, y * 0.99]);
-      for (let i = 1; i < (y < 0 ? 4 : 11); i++) {
-        const d = i * 0.06,
-          l = i % 2 ? 0.01 : 0.02;
-        trait(0.0042, [x * d - y * l, y * d - x * l, x * d + y * l, y * d + x * l]);
-      }
+      if (y < 0) trait(0.0034, [0, -0.028, 0, -0.26]);
+      else branche(trait, x, y, 0.028, 0.68, 0.0034, 0.0115);
+      for (let i = 1; i < (y < 0 ? 4 : 11); i++) cran_(trait, x, y, i * 0.06, i % 2 ? 0.008 : 0.016, 0.0034);
     }
-    for (let i = 2; i < 11; i += 2) mot(String(i), 0.05, i * 0.06);
+    for (let i = 2; i < 11; i += 2) mot(String(i), 0.042, i * 0.06);
   }
 };
 const RETI_ = {};
@@ -104,7 +100,7 @@ function reticule(id) {
       },
       (t, x, y) => {
         g.fillStyle = '#f00';
-        g.font = '600 19px Jost, sans-serif';
+        g.font = '500 16px Jost, sans-serif';
         g.textBaseline = 'middle';
         g.fillText(t, 512 + x * 512, 513 + y * 512);
       }
@@ -122,7 +118,9 @@ const oculM = new T.ShaderMaterial({
  // le verre arrondit à peine les bords, et y sépare un peu les couleurs
  vec2 q=p*(.958+.042*r*r);float k=.0018*r*r;
  vec3 c=vec3(texture2D(im,q*(.5+k)+.5).r,texture2D(im,q*.5+.5).g,texture2D(im,q*(.5-k)+.5).b);
- vec2 t=texture2D(re,p*.5+.5).rg;c=mix(c,mix(vec3(.02,.025,.03),vec3(.44,.08,.045),nt*.85),t.r*.94);c=mix(c,vec3(1.,.27,.12),t.g);
+ vec2 t=texture2D(re,p*.5+.5).rg;// sur un fond déjà noir, la gravure accroche un peu de jour : elle reste lisible à l'ombre
+ vec3 gr=mix(vec3(.02,.025,.03),vec3(.40,.42,.42),(1.-nt)*smoothstep(.10,.015,dot(c,vec3(.3,.59,.11))));
+ c=mix(c,mix(gr,vec3(.47,.11,.07),nt*.85),t.r*.92);c=mix(c,mix(gr,vec3(.86,.22,.13),nt*.95),t.g);
  // l'œil n'est jamais tout à fait derrière : un croissant d'ombre glisse sur le bord, dans le verre seulement
  c*=1.-.86*smoothstep(.90,1.07,length(p-om));
  c+=vec3(.10,.10,.17)*smoothstep(.72,1.,r)*max(0.,dot(p,vec2(-.5,.86)))*.35;

@@ -45,7 +45,7 @@ const TIR = {
   zoom: 0.65,
   esquive: 0.5,
   aide: 0.3,
-  paral: 0.85
+  paral: 0.42
 };
 // un viseur sans lunette ne grossit presque pas
 const zoomR = w => (!w.scope ? 1 + (w.zoom - 1) * TIR.zoom : w.zoom);
@@ -161,8 +161,8 @@ function gunTick(dt, w, v, ad, ix, iy) {
     sin(me.bob * 2) * 0.0026 * TIR.pas * min(1, v / 3) * lerp(1, 0.8, ad);
   gun.sx += sin(me.bob) * 0.0042 * TIR.pas * min(1, v / 3) * lerp(1, 0.75, ad);
   // inertie : l'arme arrive après le regard et le dépasse un peu
-  gun.lx.up(dt, -ix * 0.0028 * TIR.inertie * r.w * lerp(1, 0.62, ad));
-  gun.ly.up(dt, -iy * 0.0024 * TIR.inertie * r.w * lerp(1, 0.62, ad));
+  gun.lx.up(dt, -ix * 0.0028 * TIR.inertie * r.w * lerp(1, 0.4, ad));
+  gun.ly.up(dt, -iy * 0.0024 * TIR.inertie * r.w * lerp(1, 0.4, ad));
   {
     const k = TIR.retour,
       d = sqrt(k);
@@ -236,8 +236,10 @@ function parKick() {
   oeil.x.v += sr() * 0.075 * q;
 }
 function magCheck() {
-  if (!real() || me.rel || me.sw || me.dead || gun.mc > 0) return;
+  if (me.rel || me.sw || me.dead || gun.mc > 0) return;
   gun.mc = 2.1;
+  // un couteau n'a pas de chargeur : on le regarde sous toutes ses faces
+  if (!real()) return A.degaine(0.5);
   A.click(1100, 0.3, 0.05);
 }
 function magText() {

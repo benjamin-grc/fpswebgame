@@ -168,11 +168,13 @@ function note(h, ligne) {
   return d;
 }
 const armeDe = nom => (nom === 'Explosion' ? GRENADE : W.findIndex(w => w.name === nom));
+const couteauDe = e => (e === me ? W[FIST].hab : e.net && e.net.hab && (LAMES[e.net.hab[FIST] - 1] || {}).id) || '';
 // arme : son numéro, ou GRENADE. Les deux noms, et entre eux la silhouette de l'arme ; un casque percé pour un tir à la tête
 function journal(par, mort, arme, tete) {
   const gre = arme === GRENADE,
     w = W[arme],
-    o = gre ? OMBRE_GREN : w ? (w.melee ? OMBRE_POING : ombre(arme)) : null,
+    // un couteau se reconnaît à sa forme
+    o = gre ? OMBRE_GREN : w ? ombre(arme, null, w.melee && couteauDe(par)) : null,
     dessin = (o, c) => `<i class="ki${c}" style="--m:url('${o.m}');--k:${o.k}"></i>`,
     d = note(`${qui(par)}${o ? dessin(o, '') : '<i>›</i>'}${tete ? dessin(OMBRE_TETE, ' te') : ''}${qui(mort)}`, true),
     nom = e => (e === me ? 'Vous' : e.name || 'Un joueur');

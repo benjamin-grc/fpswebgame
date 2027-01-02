@@ -226,7 +226,7 @@ function pads(dt) {
     look(lx * v * (205 + pad.edge * 120) * deg, ly * v * 135 * deg);
   } else pad.edge = 0;
   /* actions */
-  for (const a of ['tir', 'vise', 'saut', 'soin', 'mode', 'chargeur', 'laser', 'zoom', 'suivante', 'precedente', 'grenade'])
+  for (const a of ['tir', 'vise', 'saut', 'soin', 'mode', 'chargeur', 'laser', 'zoom', 'suivante', 'couteau', 'grenade'])
     if (fait(a)) press(a);
   if (lache('tir')) inp.fire = false;
   if (lache('vise')) inp.ads = false;

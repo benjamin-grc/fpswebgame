@@ -8,13 +8,11 @@ let cadre_ = 1; // ce que couvre la dernière photo, en mètres
 function vignette(i, at, hab) {
   const k = i + signe(at) + (hab ? '~' + hab : '');
   if (vig_[k]) return vig_[k];
-  if (!W[i].mod) return (vig_[k] = OMBRE_POING.m);
-  const g = W[i].mod.clone();
+  const g = modele(i, hab);
   g.traverse(o => {
     if (o.userData.mire) o.visible = !(at && at.vis);
     o.castShadow = false;
   });
-  if (hab) peindreArme(g, i, hab);
   if (at) {
     garnir(g, i, at);
     if (at.cha === 'grand')
@@ -69,10 +67,11 @@ function affiche_(c) {
 }
 /* silhouettes : la forme de l'arme seule, d'une couleur, pour l'affichage en jeu et le journal. {m : image, k : largeur / hauteur} */
 const silh_ = {};
-function ombre(i, at) {
-  const k = i + signe(at);
-  if (!silh_[k]) vignette(i, at);
-  return silh_[k] || OMBRE_POING;
+// hab : seulement pour un couteau, dont la forme dépend du skin
+function ombre(i, at, hab) {
+  const k = i + signe(at) + (hab ? '~' + hab : '');
+  if (!silh_[k]) vignette(i, at, hab);
+  return silh_[k];
 }
 // ne garde que ce qui n'est pas transparent
 function rogner(c) {
@@ -107,12 +106,6 @@ const OMBRE_GREN = trait_(
     24,
     '<path d="M6.5 4h6v3h-6zM4 9.5a7 7 0 0 1 11 0c1.3 1.7 1.8 4 1.3 6.3C15.5 20 12.8 23 9.5 23S3.5 20 2.7 15.8C2.2 13.5 2.7 11.2 4 9.5z"/><path d="M12.5 1.6 17 3.6v6" fill="none" stroke="#000" stroke-width="1.8"/><circle cx="4.2" cy="3.6" r="2.2" fill="none" stroke="#000" stroke-width="1.5"/>'
   ),
-  OMBRE_POING = trait_(
-    26,
-    24,
-    [1, 6.2, 11.4, 16.6].map(x => `<rect x="${x}" y="2" width="4.4" height="11" rx="2.1"/>`).join('') +
-      '<rect x="1" y="14.2" width="15" height="5" rx="2.4"/><path d="M17.2 14.2h3.8V6.5h1.8c1.2 0 2.2 1 2.2 2.2V16c0 4-2.5 6-6 6H9v-1.8h8.200z"/>'
-  ),
   // un casque, et le trou
   OMBRE_TETE = trait_(
     24,
@@ -125,7 +118,7 @@ let ombI = 0,
 function preparerOmbres(dt) {
   if (ombI >= W.length || (ombT += dt) < 0.2) return;
   ombT = 0;
-  if (!W[ombI].melee) ombre(ombI);
+  ombre(ombI);
   ombI++;
 }
 function vigPiece(id) {

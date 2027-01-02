@@ -106,11 +106,13 @@ const LIEUX = {
   canons: () => ['mag', [-0.0561, 0.0494, 0.0735], [0.8, 0, -0.6], [0.35, -0.8, -0.3]],
   // le couvercle de la mitrailleuse, puis sa caisse
   couvercle: () => ['cap', [-0.03, 0.026, -0.16], [0.86, 0.05, -0.5], [0.2, -0.97, 0]],
-  // les mains nues : la garde, et le bout du coup
-  gardeD: () => ['arme', [0.13, -0.015, 0.02], [-0.35, 0.3, -0.89], [-0.85, -0.35, 0.3]],
-  gardeG: () => ['arme', [-0.13, -0.01, -0.06], [0.35, 0.3, -0.89], [0.85, -0.35, 0.3]],
-  coupD: () => ['arme', [0.03, 0.09, -0.36], [-0.1, 0.05, -1], [-0.35, -0.94, 0]],
-  coupG: () => ['arme', [-0.03, 0.09, -0.38], [0.1, 0.05, -1], [0.35, -0.94, 0]],
+  // le couteau : le manche dans le poing, lame devant, ou en bas pour une griffe ; l'autre main reste en garde
+  manche: w =>
+    w.g.inv
+      ? ['arme', [-0.0115, 0.002, 0.004], [0, -0.84, -0.54], [1, 0, 0]]
+      : ['arme', [0.0115, 0.002, 0.008], [0, -0.84, -0.54], [-1, 0, 0]],
+  libre: () => ['corps', [-0.185, -0.185, -0.37], [0.42, 0.28, -0.86], [0.72, -0.6, 0.2]],
+  ecarte: () => ['corps', [-0.25, -0.17, -0.31], [0.1, 0.35, -0.93], [0.85, -0.45, 0.1]],
   // le bras armé pour lancer, le lâcher, la suite du mouvement
   arme_: () => ['corps', [-0.25, 0.06, -0.3], [-0.05, 0.85, 0.5], [0.35, -0.3, -0.88]],
   lache: () => ['corps', [-0.1, 0.02, -0.62], [0.12, 0.5, -0.86], [0.2, -0.86, -0.47]],
@@ -850,7 +852,7 @@ for (const id in GREN)
   };
 const priseRepos = w => {
   const p = w.at && w.at.poi;
-  return w.melee || w.make === gVX || p === 'vert' || p === 'courte' ? 'poing' : w.pis ? 'appui' : 'garde';
+  return w.melee ? 'souple' : w.make === gVX || p === 'vert' || p === 'courte' ? 'poing' : w.pis ? 'appui' : 'garde';
 };
 // la dernière pose de chaque main : d'un geste à l'autre, on y glisse au lieu de sauter
 const suite_ = {G: null, D: null};
@@ -873,31 +875,16 @@ function placerMains(dt, w, ges, P) {
     pG = pD = 1 - me.heal / 2.2;
     qui = 'soin';
   }
-  if (w.melee && !(me.heal > 0)) {
-    // un poing après l'autre, l'autre main garde le visage
-    const c = me.since < 0.42 ? me.since / 0.42 : 1,
-      e = c < 0.3 ? ss(c / 0.3) : 1 - ss((c - 0.3) / 0.7);
-    for (const [k, s] of [
-      ['D', 1],
-      ['G', -1]
-    ]) {
-      if (k === 'G' && me.jT > 0) continue;
-      const a = trouver(w, 'garde' + k),
-        b = trouver(w, 'coup' + k),
-        f = (me.pn || 1) === s ? e : 0;
-      a.p.lerp(b.p, f);
-      a.q.slerp(b.q, f);
-      a.p.z += (1 - f) * e * 0.03;
-      pose[k] = {...a, prise: PRISES.poing};
-    }
-  }
+  // la main droite ne lâche pas le couteau : c'est lui qui bouge
+  if (w.melee && !D) pose.D = {...trouver(w, 'manche'), prise: melangePrise(PRISES.manche, PRISES.anneau, cout_.lache)};
   if (!pose.D) {
     pose.D = D ? suivre(w, D, pD, 1) : {...trouver(w, 'crosse'), prise: PRISES.crosse};
     // l'index presse la détente
     if (tir > 0) pose.D.prise = pose.D.prise.map((q, i) => (i ? q : [q[0], q[1] + tir * 0.3, q[2] + tir * 0.2, q[3]]));
   }
   if (!pose.G) {
-    if (G) pose.G = suivre(w, w.melee ? G.map(k => (k[1] === 'repos' ? [k[0], 'gardeG', 'poing'] : k)) : G, pG, -1);
+    if (G) pose.G = suivre(w, w.melee ? G.map(k => (k[1] === 'repos' ? [k[0], 'libre', 'souple'] : k)) : G, pG, -1);
+    else if (w.melee) pose.G = {...trouver(w, 'libre'), prise: PRISES.souple};
     else pose.G = {...trouver(w, 'repos'), prise: PRISES[pr]};
   }
   for (const k of ['G', 'D']) {

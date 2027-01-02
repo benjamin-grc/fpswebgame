@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 const dodo = ms => new Promise(r => setTimeout(r, ms));
 export async function grenades({pg, ev, run, go, snap}) {
-  // chaque arme a sa fiche partout, et les mains nues ferment la liste
+  // chaque arme a sa fiche partout, et le couteau ferme la liste
   const f = await ev(`({n:__g.W.length-1,son:__g.SHOTS.length,mont:__g.MONT.length,der:__g.W[__g.W.length-1].melee})`);
   assert.deepEqual(f, {n: f.n, son: f.n, mont: f.n, der: 1}, 'une arme n’est pas décrite partout');
   // rafale de trois : un appui, trois balles ; en coup par coup, une seule

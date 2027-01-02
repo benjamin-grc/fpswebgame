@@ -40,7 +40,7 @@ Découpée, compressée et renforcée dans les graves par `outils/prepare_tirs.p
 Récupéré via le paquet npm `game-sound-effects` 0.2.6, qui liste l'origine de chaque fichier.
 Découpés, renommés et parfois raccourcis ici.
 
-- **Kenney** (https://kenney.nl), packs Impact Sounds, RPG Audio et Sci-fi Sounds : pas (`herbe`, `bois`, `pierre`, `terre`), `choc_*`, `cloche_acier`, `clic`, `sangle`, `tissu`, `metal_tombe`, `explosion`, `grave`.
+- **Kenney** (https://kenney.nl), packs Impact Sounds, RPG Audio et Sci-fi Sounds : pas (`herbe`, `bois`, `pierre`, `terre`), `choc_*`, `cloche_acier`, `clic`, `sangle`, `tissu`, `metal_tombe`, `explosion`, `grave`, et pour le couteau `lame`, `degaine` et `tranche`.
 - **pauliuw**, « Forest bird sounds » (https://opengameart.org/content/forest-bird-sounds) : `oiseau`.
 - **Freesound** via FSD50K : `douille` (Anthousai 337234 et 337235, Yin_Yang_Jake007 406091), `coq` (jsbarrett 200339, signorvaso 154957), `poule` et `canard-1` (JarredGibb 233093, 233092, 233103), `canard-0` (DrMaysta 418509), `goutte` (Spring_Tide 259499).
 

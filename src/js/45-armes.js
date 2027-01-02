@@ -155,22 +155,23 @@ const dotM = new T.MeshBasicMaterial({
   stencilWrite: true,
   stencilRef: 1,
   stencilFunc: T.EqualStencilFunc,
-  map: tex(128, g => {
-    g.clearRect(0, 0, 128, 128);
-    g.strokeStyle = g.fillStyle = '#ff2d18';
-    g.lineWidth = 9;
+  // un anneau fin, quatre repères et un point
+  map: tex(256, g => {
+    g.clearRect(0, 0, 256, 256);
+    g.strokeStyle = g.fillStyle = '#a80d06'; // linéaire : rouge sourd à l’écran
+    g.lineWidth = 13;
     g.beginPath();
-    g.arc(64, 64, 48, 0, 7);
+    g.arc(128, 128, 92, 0, 7);
     g.stroke();
     for (let i = 0; i < 4; i++) {
       g.save();
-      g.translate(64, 64);
+      g.translate(128, 128);
       g.rotate((i * PI) / 2);
-      g.fillRect(-4.5, 38, 9, 22);
+      g.fillRect(-6.5, 92, 13, 26);
       g.restore();
     }
     g.beginPath();
-    g.arc(64, 64, 9, 0, 7);
+    g.arc(128, 128, 15, 0, 7);
     g.fill();
   })
 });
@@ -229,12 +230,15 @@ function fl() {
   g.visible = false;
   return g;
 }
-function gFists() {
+// le couteau : le modèle dépend du skin (447-lames.js), vetir() l'échange
+function gCouteau() {
   const g = new T.Group();
   g.mag = new T.Group();
   g.bolt = new T.Group();
-  g.add(g.mag, g.bolt);
-  arms(g, [0.13, -0.01, 0.02], [-0.13, -0.01, -0.06]);
+  g.lame = new T.Group();
+  g.lame.add(couteau('').clone());
+  g.add(g.mag, g.bolt, g.lame);
+  arms(g, [0, 0, 0], [-0.2, -0.05, 0.02]);
   g.mz = V(0, 0, -0.2);
   g.ej = V();
   g.sy = 0;
@@ -246,7 +250,7 @@ const RAR = [
   {n: 'rare', c: '#7fb0d2'},
   {n: 'épique', c: '#e0a040'}
 ];
-// ajouter une arme : une fiche ici, avant les mains nues, puis une ligne à la même place dans TEINTES et MIRE (plus bas), SHOTS (12),
+// ajouter une arme : une fiche ici, avant le couteau, puis une ligne à la même place dans TEINTES et MIRE (plus bas), SHOTS (12),
 // MONT (455), RL (47), BW (60), AMMO, RANK, LOOTW (72), et les repères des mains (755, tout en bas)
 // raf : balles par appui ; bolt : culasse à manœuvrer entre deux tirs ; pump : à la pompe ; lev : au levier ; pel : plombs ; gros : démolit les murs
 const W = [
@@ -641,18 +645,20 @@ const W = [
     fs: 0.28
   },
   {
-    name: 'Mains nues',
-    make: gFists,
+    // toujours sur soi. Un coup suffit, mais il faut être tout près ; vite : on court plus vite avec lui qu'avec n'importe quelle arme
+    name: 'Couteau',
+    make: gCouteau,
     melee: 1,
-    rpm: 125,
-    dmg: 34,
-    hs: 1.5,
+    vite: 1.16,
+    rpm: 92,
+    dmg: 250,
+    hs: 1,
     vel: 1,
     mag: 1,
     res: 0,
     ads: 0.2,
     zoom: 1,
-    hip: [0, -0.17, -0.44],
+    hip: [0.165, -0.165, -0.43],
     kz: 0,
     kr: 0,
     rec: () => [0, 0],
@@ -663,11 +669,11 @@ const W = [
     fs: 0.1
   }
 ];
-// les mains nues ferment la liste
+// le couteau ferme la liste
 const FIST = W.length - 1;
 const rig = new T.Group();
 vs.add(rig);
-// arêtes franches et couleurs propres à l'arme n° i, sauf pour les mains
+// arêtes franches et couleurs propres à l'arme n° i
 function finir(g, i) {
   g.traverse(o => {
     if (!o.isMesh || o.geometry.type !== 'BufferGeometry') return;
@@ -896,7 +902,7 @@ W.forEach((w, i) => {
     w.mod.traverse(o => {
       if (o.isMesh) o.castShadow = true;
     });
-  }
+  } else w.mod = couteau('').clone();
   encrer(g);
   g.visible = false;
   rig.add(g);

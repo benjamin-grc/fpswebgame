@@ -51,17 +51,39 @@ function peindreArme(g, i, id) {
     if (o.isMesh && o.userData.ro) o.material = matiereDe(o.userData.ro, i, h);
   });
 }
-// repeint l'arme tenue en main
+// le skin d'une arme : un motif, ou pour le couteau, un autre couteau
+const skinsDe = i => (i === FIST ? LAMES : MOTIFS),
+  skin_ = id => MOTIF[id] || LAME[id],
+  // la couleur qui va avec, pour les confettis
+  teinteSkin = id => (LAME[id] ? LAME[id].c[0] : MOTIF[id].t[1]);
+// une arme entière avec son skin, pour la montrer
+function modele(i, id) {
+  if (i === FIST) return couteau(id).clone();
+  const m = W[i].mod.clone();
+  if (id) peindreArme(m, i, id);
+  return m;
+}
+// repeint l'arme tenue en main, ou change le couteau
 function vetir(i, id) {
   const w = W[i];
-  if (!w || w.melee || (w.hab || '') === (id || '')) return;
+  if (!w || (w.hab || '') === (id || '')) return;
   w.hab = id || '';
+  if (w.melee) {
+    const l = w.g.lame,
+      m = couteau(id).clone();
+    for (const o of [...l.children]) l.remove(o);
+    encrer(m);
+    l.add(m);
+    w.g.inv = !!(id && LAME[id].inv);
+    return;
+  }
   peindreArme(w.g, i, id);
 }
 // l'arme d'un autre joueur : deux morceaux, ce qui est peint et le reste
 const fondus_ = {};
 function armePeinte(i, id) {
   const k = i + id;
+  if (i === FIST && !fondus_[k]) fondus_[k] = fondre(couteau(id), bm);
   if (!fondus_[k]) {
     const h = etoffe(id, 1),
       m = W[i].mod.clone(),

@@ -18,6 +18,29 @@ const MINUS = ['commun', 'rare', 'épique', 'légendaire'],
   };
 // le carreau d'un motif, en petit, pour sa carte
 const carreau = id => (inven.carreaux[id] ||= `url(${peindre(id, 160).toDataURL()})`);
+// un couteau sur sa carte : sa silhouette en couleurs, de biais, sur un fond qui lui va
+const carteLame = m => (inven.carreaux['~' + m.id] ||= peindreCarte(m));
+function peindreCarte(m) {
+  const g = new T.Group(),
+    q = couteau(m.id).clone();
+  g.add(q);
+  q.traverse(o => (o.castShadow = false));
+  const im = rogner(photo(g, 480, 260, 1)),
+    c = el('canvas'),
+    x = c.getContext('2d'),
+    n = (c.width = c.height = 200),
+    f = x.createLinearGradient(0, 0, n, n),
+    k = min((n * 1.1) / im.width, (n * 0.8) / im.height);
+  f.addColorStop(0, '#3b4150');
+  f.addColorStop(1, '#23262f');
+  x.fillStyle = f;
+  x.fillRect(0, 0, n, n);
+  x.translate(n / 2, n / 2);
+  x.rotate(-0.72);
+  x.scale(k, k);
+  x.drawImage(im, -im.width / 2, -im.height / 2);
+  return `url(${c.toDataURL()})`;
+}
 // la photo d'une caisse, tirée dans les encres des menus
 function photoCaisse(k) {
   if (inven.photos[k]) return inven.photos[k];
@@ -32,7 +55,7 @@ function ouvrirInventaire() {
   vit.on = true;
   vit.cle = '';
   vit.ouv = null;
-  if (me.wi !== FIST && !inven.vu) inven.i = me.wi;
+  if (!inven.vu) inven.i = me.wi;
   inven.vu = 1;
   inven.id = porte_de(inven.i);
   // de nouvelles caisses attendent : autant y aller tout droit
@@ -95,15 +118,17 @@ function nomArme(i) {
   return e;
 }
 function dresserSkins() {
-  const liste = W.slice(0, FIST).map((w, i) => {
+  // le couteau d'abord : on l'a toujours sur soi
+  const liste = [FIST, ...W.keys()].slice(0, W.length).map(i => {
+    const w = W[i];
     const b = bouton_('ka' + (i === inven.i ? ' on' : ''), '', () => {
         inven.i = i;
         inven.id = porte_de(i);
         dresserInventaire();
       }),
-      o = ombre(i),
+      o = ombre(i, null, w.melee && w.hab),
       s = el('i', 'ki'),
-      n = MOTIFS.filter(m => possede(i, m.id)).length;
+      n = skinsDe(i).filter(m => possede(i, m.id)).length;
     s.style.setProperty('--m', `url(${o.m})`);
     s.style.setProperty('--k', o.k);
     b.dataset.q = 'a' + i;
@@ -113,7 +138,8 @@ function dresserSkins() {
   });
   garderDefil($('kListe'), liste);
   // les cartes : l'apparence d'origine, puis les motifs par rareté
-  const l = MOTIFS.filter(m => inven.tous || possede(inven.i, m.id) || m.id === inven.id),
+  const couteaux = inven.i === FIST,
+    l = skinsDe(inven.i).filter(m => inven.tous || possede(inven.i, m.id) || m.id === inven.id),
     cartes = [null, ...l].map(m => {
       const id = m ? m.id : '',
         a = !m || possede(inven.i, id),
@@ -127,7 +153,7 @@ function dresserSkins() {
         }),
         q = el('i');
       b.dataset.q = 'm' + id;
-      if (m) q.style.backgroundImage = carreau(id);
+      if (m) q.style.backgroundImage = couteaux ? carteLame(m) : carreau(id);
       else q.textContent = 'D’origine';
       b.append(q);
       if (porte_de(inven.i) === id) b.append(el('b', '', ''));
@@ -140,7 +166,7 @@ function dresserSkins() {
     g = el('div', 'kg'),
     tri = el('div', 'ck seg');
   for (const [v, t] of [
-    [1, 'Tous les motifs'],
+    [1, couteaux ? 'Tous les couteaux' : 'Tous les motifs'],
     [0, 'Les miens']
   ]) {
     const e = el('label'),
@@ -160,14 +186,18 @@ function dresserSkins() {
   g.append(...cartes);
   garderDefil($('kBas'), [haut, g]);
   // la scène
-  const m = MOTIF[inven.id];
+  const m = skin_(inven.id);
   vit.rar = m ? m.r : undefined;
   montrerArme(inven.i, inven.id);
   const a = !m || possede(inven.i, inven.id),
     actes = [];
-  cartonK(m ? m.n : 'D’origine', m ? RARETES[m.r].n : 'Telle qu’elle sort de l’atelier', m ? m.r : -1);
+  cartonK(
+    m ? m.n : 'D’origine',
+    m ? RARETES[m.r].n : couteaux ? 'Celui que tout le monde a sur soi' : 'Telle qu’elle sort de l’atelier',
+    m ? m.r : -1
+  );
   let dit = '';
-  if (a && porte_de(inven.i) === inven.id) dit = 'Sur votre arme';
+  if (a && porte_de(inven.i) === inven.id) dit = couteaux ? 'Dans votre main' : 'Sur votre arme';
   else if (a) actes.push(bouton_('dec go', 'Équiper', equiper));
   else {
     const p = PRIX_SKIN[m.r];
@@ -202,7 +232,7 @@ function gerbe(m) {
       rnd(0, 1),
       rnd(0.03, 0.07),
       rnd(0.03, 0.05),
-      [RARETES[m.r].c, '#e6decb', m.t[1]][i % 3],
+      [RARETES[m.r].c, '#e6decb', teinteSkin(m.id)][i % 3],
       rnd(1.4, 2.4),
       rnd(1.2, 2.4)
     );
@@ -245,6 +275,7 @@ function dresserCaisses() {
     l.append(el('span', '', RARETES[r].n), u, el('b', '', `${String(p).replace('.', ',')} %`));
     chances.append(l);
   });
+  chances.append(el('p', '', 'Une caisse sur huit contient un couteau : sa forme change avec lui, pas seulement sa couleur.'));
   const u = el('u'),
     i = el('i');
   i.style.width = pts + '%';
@@ -312,7 +343,7 @@ function dirOuverture() {
   inscrire($('kDit'), isT ? 'Touchez la caisse' : pad.on ? 'Croix pour frapper' : 'Cliquez sur la caisse pour la casser');
 }
 function direResultat(o) {
-  const m = MOTIF[o.id];
+  const m = skin_(o.id);
   $('kCoup').hidden = true;
   cartonK(m.n, `${RARETES[o.r].n}, ${W[o.i].name}`, o.r, o.neuf ? 'Nouveau' : `Déjà à vous : +${o.cop} copeaux`);
   $('kCarton').classList.add('claque');

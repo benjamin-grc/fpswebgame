@@ -204,7 +204,7 @@ Bot.prototype.drop = function (z, imp) {
   if (this.gun.visible) {
     this.gun.visible = false;
     // au butin, l'arme se ramasse : elle est posée à côté du corps
-    if (!jeu.butin)
+    if (!jeu.butin && this.w !== FIST)
       fling(this.gun0 || this.gun.geometry, this.gun, V(imp.x * 0.35 + sr() * 1.4, rnd(1, 2.4), imp.z * 0.35 + sr() * 1.4), 9);
   }
 };
@@ -334,7 +334,7 @@ function carton(e, h, n, arme, dist) {
   const c = $('tue'),
     gre = arme === GRENADE,
     w = W[arme],
-    o = gre ? OMBRE_GREN : w && !w.melee ? ombre(arme) : OMBRE_POING,
+    o = gre ? OMBRE_GREN : w ? ombre(arme, null, w.melee && w.hab) : OMBRE_TETE,
     im = el('i', 'ki'),
     dit = [h ? 'en pleine tête' : gre ? 'à la grenade' : '', dist >= 8 && !gre ? `à ${Math.round(dist)} m` : ''].filter(Boolean).join(', '),
     serie = n > 1 ? COMBOS[min(n, 5)] : me.vs > 2 ? `${me.vs} d’affilée` : '';

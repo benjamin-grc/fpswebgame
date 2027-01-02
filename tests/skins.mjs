@@ -75,7 +75,9 @@ export async function skins({pg, ev, run, go, snap}) {
   await tic(60);
   const [i, id, r] = JSON.parse(await ev('JSON.stringify([__g.vit.ouv.i,__g.vit.ouv.id,__g.vit.ouv.r])'));
   assert.equal(await ev('__g.vit.ouv.ph'), 'montre');
-  assert.equal(await texte('kNom'), m.find(q => q.id === id).n);
+  // ce qu'on a trouvé est un motif, ou un couteau
+  const choix = i === (await ev('__g.W.length-1')) ? JSON.parse(await ev('JSON.stringify(__g.LAMES.map(({id,n,r})=>({id,n,r})))')) : m;
+  assert.equal(await texte('kNom'), choix.find(q => q.id === id).n);
   assert.equal(await texte('kPlus'), 'Nouveau');
   await snap('61-inventaire-trouve');
   await pg.click('#kActes .dec:not(.go)');
@@ -96,7 +98,7 @@ export async function skins({pg, ev, run, go, snap}) {
   ]);
   // la page des skins : essayer un motif qu'on n'a pas ne le donne pas, le fabriquer coûte ses copeaux
   await pg.click('#kSkins');
-  const autre = m.find(q => q.r === 0 && q.id !== id).id;
+  const autre = choix.find(q => q.r === 0 && q.id !== id).id;
   await ev(`__g.coll.o.l=5;document.querySelector('[data-q=a${i}]').click();document.querySelector('[data-q=m${autre}]').click()`);
   await tic(4);
   await snap('62-inventaire-skins');

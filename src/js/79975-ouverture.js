@@ -47,9 +47,11 @@ function nid(l, p) {
 function preparerArme(o) {
   if (o.arme) vit.objet.remove(o.arme);
   o.arme = armeEnVitrine(o.i, o.id);
-  const e = etoffe(o.id).u;
-  ren.initTexture(e.mo.value);
-  if (e.mq.value !== noir_) ren.initTexture(e.mq.value);
+  if (MOTIF[o.id]) {
+    const e = etoffe(o.id).u;
+    ren.initTexture(e.mo.value);
+    if (e.mq.value !== noir_) ren.initTexture(e.mq.value);
+  }
   o.arme.traverse(m => {
     if (!m.isMesh) return;
     m.userData.vrai = m.material;
@@ -236,8 +238,7 @@ function devoiler(o) {
   if (!calme()) vit.u.ec.value = 0.4 + o.r * 0.04;
   vit.zoom.v += 1.1 + o.r * 0.25;
   vit.pop = 0;
-  const m = MOTIF[o.id],
-    teintes = [RARETES[o.r].c, RARETES[o.r].c, '#e6decb', '#c9a45a', m.t[1], '#f1e3bd'];
+  const teintes = [RARETES[o.r].c, RARETES[o.r].c, '#e6decb', '#c9a45a', teinteSkin(o.id), '#f1e3bd'];
   for (let i = 0; i < 46 + o.r * 40; i++) {
     const a = rnd(6.28),
       f = rnd(1.2, 4.2);

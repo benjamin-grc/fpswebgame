@@ -303,6 +303,14 @@ Bot.prototype.anim = function (dt, s, pt) {
     lerp(0.72, 0, h) + this.tw.x * 0.6,
     lerp(-0.2, 0, h)
   );
+  if (this.cp > 0) {
+    // un coup de couteau : le bras part en travers
+    const a = sin(PI * min(1, this.cp / 0.36)) * 0.9;
+    this.cp -= dt;
+    this.hold.rotation.x -= a * 0.5;
+    this.hold.rotation.y += a;
+    this.hold.position.z -= a * 0.16;
+  }
   const sc = this.w === 2 || this.w === 9 || this.w === 10 ? 0.62 : 1;
   this.hold.updateMatrixWorld(true);
   const P = (x, y, z) => this.hold.localToWorld(V(x, y, z)),

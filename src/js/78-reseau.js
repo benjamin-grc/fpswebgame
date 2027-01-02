@@ -281,7 +281,14 @@ const RECU = {
     const j = net.gens.get(id),
       b = j && j.b,
       w = W[arme];
-    if (!b || !w || w.melee) return;
+    if (!b || !w) return;
+    // un coup de couteau : le geste et le souffle
+    if (w.melee) {
+      b.cp = 0.36;
+      b.fx.v -= 3;
+      A.souffleLame(false, b.p);
+      return;
+    }
     const o = V(x, y, z),
       d = V(dx, dy, dz).normalize();
     for (let i = 0; i < (w.pel || 1); i++) {
@@ -480,6 +487,8 @@ function direEclat(id, p) {
   envoyer(['b', SORTES.indexOf(id), ...auCm(p)]);
 }
 // hurt() passe par ici : on rassemble les plombs d'une même image avant de les envoyer
+// un coup de couteau dans l'air : les amis voient le geste
+const direCoup = () => envoyer(['t', FIST, 1, 0, 0, 0, 0, 0, 0]);
 function annoncerCoup(e, d, by, head, wn, imp, dist) {
   if (by !== me || net.fin) return;
   const gre = wn === 'Explosion';

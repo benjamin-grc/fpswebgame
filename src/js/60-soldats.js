@@ -171,7 +171,7 @@ class Bot {
   }
   arm(i) {
     this.w = i;
-    this.gun.visible = i !== FIST;
+    this.gun.visible = true;
     this.gun.scale.z = BW[i].z || 1;
   }
   think() {
@@ -282,9 +282,11 @@ class Bot {
         if (this.bu <= 0) this.bu = floor(rnd(...B.b));
         if (this.w === FIST) {
           if (d < 1.9) {
+            A.souffleLame(false, this.p);
             A.blow(0.6, this.p);
             this.fx.v -= 5;
-            hurt(t, B.d * (t === me ? 0.55 : 1), this, this.p, false, 'Mains nues', V(-sin(this.yaw) * 3, 0, -cos(this.yaw) * 3));
+            this.cp = 0.36;
+            hurt(t, B.d * (t === me ? 0.55 : 1), this, this.p, false, W[FIST].name, V(-sin(this.yaw) * 3, 0, -cos(this.yaw) * 3));
           }
         } else this.fire(t, d);
         this.bu--;

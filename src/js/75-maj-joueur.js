@@ -56,6 +56,7 @@ function upMe(dt) {
   const mv =
     (me.sl > 0 ? 8 * max(0.3, me.sl / 0.7) : me.co ? (inp.ads ? 0.6 : 1.25) : me.cr ? 2.3 : sprint ? 7 : inp.ads ? 2.9 : 4.8) *
     (1.13 - 0.13 * heft()) *
+    (w.vite || 1) *
     (me.p.y < cur.eau - 0.35 && cur.lac(me.p.x, me.p.z) < 1 ? 0.5 : cur.ble(me.p.x, me.p.z) > 0.5 && me.p.y < 9 ? 0.86 : 1);
   const cy_ = cos(me.yaw),
     sy = sin(me.yaw),
@@ -130,7 +131,7 @@ function upMe(dt) {
     raf = w.raf && !me.semi ? w.raf : 0;
   if (me.rel || me.sw) me.raf = 0;
   if (
-    (au ? inp.fire : inp.q > 0 || me.raf > 0) &&
+    (w.melee ? inp.fire || inp.q > 0 : au ? inp.fire : inp.q > 0 || me.raf > 0) &&
     !me.rel &&
     !me.sw &&
     !me.gt &&
@@ -262,6 +263,8 @@ function upMe(dt) {
     ges = w.g.prise ? VERIF : VERIF_SEC;
     P = 1 - gun.mc / 2.1;
   }
+  if (w.melee) [ges, P] = gesteCouteau(dt);
+  else poserCouteau();
   const joue = (piste, n) => (ges && ges[piste] ? courbe(P, ges[piste]) : Array(n).fill(0)),
     rr = joue('arme', 6),
     ml = joue('mag', 5),
@@ -391,7 +394,8 @@ function upMe(dt) {
       0.4 * s1 +
       sp.lean.x * 3 +
       me.cw * (0.3 + sin(me.bob) * 0.07);
-  g.rotation.set(rx, ry, rz, 'YXZ');
+  if (w.melee) tenirCouteau(g, rx, ry, rz, dt);
+  else g.rotation.set(rx, ry, rz, 'YXZ');
   lun.al = w.scope ? smooth(0.5, 0.86, ad) : 0;
   if (lun.al) {
     // où est le verre devant l'œil : décentré, un croissant d'ombre en mange le bord
@@ -424,7 +428,7 @@ function upMe(dt) {
   vsun.position.copy(SUN).applyQuaternion(cam.quaternion.clone().invert()).multiplyScalar(5);
   laser(w, ad);
   /* affichage */
-  // réticule : à mains nues seulement ; une arme se vise
+  // réticule : au couteau seulement ; une arme se vise
   const gap = 26 + v * 3,
     cr = $('cross'),
     i = cr.children;

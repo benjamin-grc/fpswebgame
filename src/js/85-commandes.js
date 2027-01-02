@@ -161,6 +161,7 @@ const APPUI = {
   sac: ouvrir,
   suivante: () => cycle(1),
   precedente: () => cycle(-1),
+  couteau: basculer,
   mode() {
     if (!w_().auto && !w_().raf) return;
     me.semi = !me.semi;

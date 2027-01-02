@@ -410,6 +410,18 @@ const vitrail = await B.ev("__g.MOTIFS.find(m=>m.id==='vit').num");
 await A.attend(`${dansSesMains(1, 4)}===${vitrail}`, 'le skin de l’ami ne se voit pas');
 await A.ev('__g.draw()');
 await A.screenshot({path: fileURLToPath(new URL('captures/31-skin-ami.png', import.meta.url)), timeout: 90000});
+// son couteau a la forme de son skin, et l'on voit partir ses coups
+await B.ev("__g.coll.s['17moi']=1;__g.porter(17,'moi');__g.swap(17)");
+await A.attend(
+  "(b=>b.w===17&&Object.entries(b.arsen).filter(([,m])=>m.visible).map(([c])=>c).join()==='o17moi')(__g.bots[1])",
+  'le couteau de l’ami ne se voit pas'
+);
+await A.ev('window.cp_=0;window.vu_=setInterval(()=>{cp_=Math.max(cp_,__g.bots[1].cp||0)},15)');
+await B.ev("__g.press('tir');setTimeout(()=>{__g.inp.fire=false},60)");
+await A.attend('cp_>.1', 'le coup de couteau de l’ami ne se voit pas');
+await A.ev('clearInterval(vu_)');
+await B.ev('__g.swap(4)');
+await A.attend(`${dansSesMains(1, 4)}===${vitrail}`, 'il a rangé son couteau');
 // la roue : deux explosives, un fumigène, un flash, une fusée ; la refermer ne lance rien
 await A.ev('__g.grenBas()');
 await dors(400);

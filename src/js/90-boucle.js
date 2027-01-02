@@ -393,6 +393,9 @@ window.__g = {
     return etal_;
   },
   MAIN,
+  poserMain,
+  orienter,
+  PRISES,
   calage,
   refends,
   vs,
@@ -422,6 +425,14 @@ window.__g = {
   MV,
   MS,
   quality,
+  couteau,
+  LAMES,
+  coupDeCouteau,
+  cout_,
+  COUPS,
+  TENUE,
+  modele,
+  photo,
   get SV() {
     return SV;
   },

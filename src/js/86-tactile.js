@@ -287,7 +287,7 @@ function doigts(dt) {
   }
   tact.saut = max(0, tact.saut - dt);
   /* le tir tout seul */
-  const portee = w.melee ? 1.7 : w.pel ? 24 : w.scope ? (me.ads > 0.9 ? 85 : 0) : me.ads > 0.6 ? 80 : 42,
+  const portee = w.melee ? 2.3 : w.pel ? 24 : w.scope ? (me.ads > 0.9 ? 85 : 0) : me.ads > 0.6 ? 80 : 42,
     dessus = c && d < portee && abs(a) * d < (w.melee ? 0.8 : 0.34 + 0.004 * d) && b * d < 0.75 && b * d > -0.8;
   tact.vise = dessus ? min(1, tact.vise + dt) : max(0, tact.vise - dt * 2.5);
   tact.raf = (tact.raf + dt) % 0.62;
