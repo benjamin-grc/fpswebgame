@@ -714,7 +714,8 @@ function multiTip() {
   if (p) return p;
   const m = etalTip();
   if (m) return m;
-  return tm - net.debut < 9 && !isT ? K('sac') + ' pour choisir les accessoires de l’arme' : aideRoue();
+  if (isT) return aideRoue();
+  return tm - net.debut < 9 ? K('sac') + ' pour choisir les accessoires de l’arme' : (tm - net.debut < 20 && aideLame()) || aideRoue();
 }
 setInterval(() => {
   if (net.etat === 'salle') envoyer(['i', Math.round(performance.now())]);

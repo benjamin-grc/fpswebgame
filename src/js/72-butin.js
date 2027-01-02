@@ -554,6 +554,7 @@ function lootTip() {
   if (look_)
     return `${isT ? 'Prendre' : K('agit') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
   if (!isT && tm - lootT < 14) return K('sac') + ' pour ouvrir le sac';
+  if (tm - lootT < 26 && aideLame()) return aideLame();
   const g = aideRoue();
   if (g) return g;
   if (!isT && me.hp < 55 && me.med > 0) return K('soin') + ' pour se soigner';

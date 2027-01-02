@@ -155,6 +155,19 @@ const cout_ = {
   main: false, // on l'avait déjà en main à l'image d'avant
   rang: 0
 };
+// on le rappelle tant que le joueur n'a pas sorti le couteau de lui-même, une fois pour toutes
+let lameVue = false;
+try {
+  lameVue = !!localStorage.getItem('ldr-lame');
+} catch (e) {}
+const aideLame = () => (lameVue || isT || w_().melee ? '' : `${K('couteau')} pour sortir le couteau : on court plus vite`);
+function lameApprise() {
+  if (lameVue) return;
+  lameVue = true;
+  try {
+    localStorage.setItem('ldr-lame', '1');
+  } catch (e) {}
+}
 // ce qui se trouve devant la lame : l'ennemi le plus près du centre de la vue, à moins de R mètres, sans mur entre deux
 const EVENTAIL = [
   [0, 0],

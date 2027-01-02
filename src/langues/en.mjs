@@ -489,6 +489,7 @@ export default {
       'À bout de souffle': 'Out of breath',
       ' pour retenir le souffle': ' to hold your breath'
     },
+    '757-couteau.js': {'${1} pour sortir le couteau : on court plus vite': '${1} to draw your knife: you run faster'},
     '78-reseau.js': {
       'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.':
         'Can’t reach the server. Check your connection and try again.',

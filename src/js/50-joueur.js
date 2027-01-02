@@ -209,6 +209,7 @@ function cycle(d) {
 }
 // le couteau, puis l'arme qu'on avait : une seule touche pour l'aller et le retour
 function basculer() {
+  lameApprise();
   if (me.wi !== FIST) return swap(FIST);
   const l = jeu.butin ? me.inv.filter(i => i >= 0) : [me.avant ?? 0];
   if (l.length) swap(l.includes(me.avant) ? me.avant : l[0]);
