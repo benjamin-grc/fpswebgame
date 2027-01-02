@@ -122,7 +122,7 @@ export class Salle extends DurableObject {
     this.fin = null; // entre deux parties : {id, nom, a : heure de la suivante}
     this.butin = 0; // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer
     this.nuit = 0; // 1 : la partie se joue au clair de lune
-    this.ville = 0; // 1 : elle se joue en ville, et non au village
+    this.ville = 0; // où elle se joue : 0 au village, 1 en ville, 2 à la station de ski
     this.graine = hasard(); // d'où chaque jeu tire le butin du village, le même pour tous
     this.pris = new Set(); // objets du départ déjà ramassés
     this.poses = new Map(); // objets posés par les joueurs, du plus ancien au plus récent
@@ -198,7 +198,7 @@ export class Salle extends DurableObject {
       this.fin = null;
       this.butin = mode === 'creer' ? +(q.get('butin') === '1') : +!!garde.get('butin');
       this.nuit = +(mode === 'creer' ? q.get('nuit') === '1' : !!garde.get('nuit'));
-      this.ville = +(mode === 'creer' ? q.get('ville') === '1' : !!garde.get('ville'));
+      this.ville = Math.max(0, ['0', '1', '2'].indexOf(String(mode === 'creer' ? q.get('ville') : +garde.get('ville'))));
       this.ramener();
     }
     let id = 0,

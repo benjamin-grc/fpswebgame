@@ -1,12 +1,12 @@
 /* ---------- partie ---------- */
 // un mode de jeu = une ligne. butin : on part les mains nues et on fouille ; stand : cibles et munitions sans fin.
 // pour en ajouter un, on ajoute sa ligne ici et son bouton dans page.html
-// la carte choisie ; la ville est bâtie la première fois qu'on y va
-const laCarte = v => (v ? (batirVille(), MV) : MC);
+// la carte choisie ; la ville et la station sont bâties la première fois qu'on y va
+const laCarte = v => (CARTES[v].batir(), CARTES[v].M);
 const MODES = {
   loot: {nom: 'Dernier debout', butin: 1, carte: () => laCarte(cfg.ville)},
   range: {nom: 'Stand de tir', stand: 1, carte: () => MA},
-  // entre amis (78-reseau.js) : chacun pour soi au village, toutes les armes en main ; on revient après chaque mort
+  // entre amis (78-reseau.js) : chacun pour soi, toutes les armes en main ; on revient après chaque mort
   multi: {nom: 'Entre amis', multi: 1, carte: () => laCarte(net.ville)},
   // la même chose, mais on fouille pour s'armer, et celui qui tombe laisse tout ce qu'il portait (79-butin-commun.js)
   fouille: {nom: 'Entre amis, avec butin', multi: 1, butin: 1, carte: () => laCarte(net.ville)}
@@ -52,6 +52,7 @@ function resetWorld() {
   }
   rangerPortes();
   nav();
+  effacerTraces();
   for (const m of [holes, scorch, stain]) {
     for (let i = 0; i < m.count; i++) m.setMatrixAt(i, RIEN_);
     m.own.length = 0;

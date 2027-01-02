@@ -113,6 +113,8 @@ const allumee = f =>
         ? hz(f.x, f.z, 8) < 0.72
         : true;
 /* ---- l'image des lumières : 960 cases de côté, 25 cm chacune ---- */
+// le niveau du sol à cet endroit, ou celui de la maison où l'on est ; zéro partout, sauf à la montagne
+const niveau_ = (M, x, z) => (M.niveau ? M.niveau(x, z) : 0);
 function peindreLumieres(M, feux) {
   const N = 960,
     PAS = 4,
@@ -123,8 +125,9 @@ function peindreLumieres(M, feux) {
   // ce qui arrête la lumière à hauteur d'yeux, à chaque niveau : les fenêtres la laissent sortir
   for (const e of M.bx) {
     if (!e.on || (e.porte && e.porte.o0) || (e.nom && !/armoire|etagere|cheminee|buffet/.test(e.nom))) continue;
+    const niv = niveau_(M, e.x, e.z);
     for (const k of [0, 1]) {
-      const y = 1.7 + k * 3;
+      const y = 1.7 + k * 3 + niv;
       if (e.y - e.hy > y || e.y + e.hy < y) continue;
       const r = hypot(e.hx, e.hz);
       for (let j = max(0, cas(e.z - r)); j <= min(N - 1, cas(e.z + r)); j++)
@@ -143,11 +146,12 @@ function peindreLumieres(M, feux) {
   for (const t of M.tours) remplir(t.x - t.r, t.z - t.r, t.x + t.r, t.z + t.r, (x, z) => !t.rond || hypot(x - t.x, z - t.z) < t.r);
   for (const f of feux) {
     const [force, r0, R] = SORTES_FEU[f.sorte],
-      k = f.y > 3.1 && f.sorte !== 'rue' && f.sorte !== 'fanion' ? 1 : 0,
+      fy = f.y - niveau_(M, f.x, f.z),
+      k = fy > 3.1 && f.sorte !== 'rue' && f.sorte !== 'fanion' ? 1 : 0,
       // une lampe haute éclaire par-dessus les murs bas, pas à travers les maisons
       murs = mur[k],
       ici = dedans[clamp(cas(f.z), 0, N - 1) * N + clamp(cas(f.x), 0, N - 1)],
-      haut = max(0.6, ici ? 1.2 : min(3.4, f.y - 1));
+      haut = max(0.6, ici ? 1.2 : min(3.4, fy - 1));
     for (let j = max(0, cas(f.z - R)); j <= min(N - 1, cas(f.z + R)); j++)
       for (let i = max(0, cas(f.x - R)); i <= min(N - 1, cas(f.x + R)); i++) {
         const dx = (i + 0.5) / PAS - 120 - f.x,
@@ -199,7 +203,7 @@ function clarte(p) {
   for (const f of fusees) if (sousFusee(f, {p})) return 1;
   const {data, width: N} = cur.lumieres.image,
     o = (clamp(floor((p.z + 120) * 4), 0, N - 1) * N + clamp(floor((p.x + 120) * 4), 0, N - 1)) * 4,
-    v = max(data[o + (p.y > 3 ? 1 : 0)], data[o + 3]) / 255;
+    v = max(data[o + (p.y - niveau_(cur, p.x, p.z) > 3 ? 1 : 0)], data[o + 3]) / 255;
   return min(1, v * v * 9);
 }
 /* ---- ce qui brille : verres, halos, lucioles ---- */
@@ -366,13 +370,16 @@ function eclairer(m, n) {
   [scene.fog.near, scene.fog.far] = n ? [60, 420] : m.fog;
   scene.fog.color.set(n ? '#16233c' : m.brume);
   U_CIEL.f.value.set(m.brume);
+  U_CIEL.zn.value.set(...(m.zenith || [0.25, 0.43, 0.62]));
   sky.material = n ? cielNuit : J.matiere;
   scene.environment = vs.environment = n ? nuit_.reflets : J.reflets;
-  sun.color.copy(n ? C('#8fb2ee') : J.soleil[0]);
-  sun.intensity = n ? 1.15 : J.soleil[1];
-  hemi.color.copy(n ? C('#5876b4') : J.ciel[0]);
-  hemi.groundColor.copy(n ? C('#20283c') : J.ciel[1]);
-  hemi.intensity = n ? 0.72 : J.ciel[2];
+  const soleil = m.soleil ? [C(m.soleil[0]), m.soleil[1]] : J.soleil;
+  sun.color.copy(n ? C('#8fb2ee') : soleil[0]);
+  sun.intensity = n ? 1.15 : soleil[1];
+  const ciel = m.ciel ? [C(m.ciel[0]), C(m.ciel[1]), m.ciel[2]] : J.ciel;
+  hemi.color.copy(n ? C('#5876b4') : ciel[0]);
+  hemi.groundColor.copy(n ? C(m.neige ? '#33415e' : '#20283c') : ciel[1]);
+  hemi.intensity = n ? 0.72 : ciel[2];
   vsun.color.copy(n ? C('#9dbcf2') : J.main[0]);
   vsun.intensity = n ? 1.1 : J.main[1];
   vhemi.intensity = n ? 0.3 : vhemi0;
@@ -398,8 +405,15 @@ function choisirHeure(n) {
   // allumer la carte prend un instant : autant le faire pendant qu'on est au menu
   if (n) setTimeout(() => cur.habitee && preparerNuit(cur), 400);
 }
-/* ---- la carte : le village ou la ville, choisie au même endroit et de la même façon ---- */
-// la ville se bâtit en une ou deux secondes : on le fait au menu, une fois l'affiche à l'écran, plutôt qu'au départ de la partie
+/* ---- la carte, choisie au même endroit et de la même façon ---- */
+// nom : sur le bouton ; ici : dans une phrase ; clic : la case de la partie entre amis. Une carte de plus, c'est une ligne de plus
+const CARTES = [
+  {M: MC, nom: 'village', ici: 'au village', clic: 'aVillage', batir() {}},
+  {M: MV, nom: 'ville', ici: 'en ville', clic: 'aVille', batir: batirVille},
+  {M: MS, nom: 'station de ski', ici: 'à la station de ski', clic: 'aStation', batir: batirStation}
+];
+// la ville et la station se bâtissent en une ou deux secondes : on le fait au menu, une fois l'affiche à l'écran, plutôt qu'au
+// départ de la partie
 let chantierT = 0;
 function preparerCarte() {
   clearTimeout(chantierT);
@@ -418,15 +432,15 @@ function preparerCarte() {
   }, 350);
 }
 function choisirCarte(v) {
-  if (cfg.ville !== +!!v) regler('ville', +!!v);
-  $('ville').textContent = v ? 'Jouer au village' : 'Jouer en ville';
-  $('ville').setAttribute('aria-pressed', !!v);
-  $(v ? 'aVille' : 'aVillage').checked = true;
-  $('ouJoue').textContent = `${v ? 'En ville' : 'Au village'}. La zone se referme : survivez aux quatorze autres.`;
+  if (cfg.ville !== v) regler('ville', v);
+  const c = CARTES[v];
+  $('ville').textContent = `Carte : ${c.nom}`;
+  $('ville').dataset.c = v;
+  $(c.clic).checked = true;
+  $('ouJoue').textContent = `${c.ici[0].toUpperCase() + c.ici.slice(1)}. La zone se referme : survivez aux quatorze autres.`;
   preparerCarte();
 }
-$('ville').onclick = () => choisirCarte(!cfg.ville);
-$('aVillage').onchange = () => choisirCarte(0);
-$('aVille').onchange = () => choisirCarte(1);
+$('ville').onclick = () => choisirCarte((cfg.ville + 1) % CARTES.length);
+CARTES.forEach((c, v) => ($(c.clic).onchange = () => choisirCarte(v)));
 $('heure').onclick = () => choisirHeure(!cfg.nuit);
 choisirHeure(cfg.nuit);

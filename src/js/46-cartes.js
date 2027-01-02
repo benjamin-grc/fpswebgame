@@ -1,6 +1,6 @@
 /* ---------- cartes ---------- */
 // une carte = son décor, ses collisions, ses bâtiments, son sol ; useMap change toutes les références d'un coup.
-// MA : le stand de tir ; MC : le village (465-village.js) ; MV : la ville (468-ville.js)
+// MA : le stand de tir ; MC : le village (465-village.js) ; MV : la ville (4653-ville.js) ; MS : la station de ski (4659-station.js)
 const nouvelleCarte = o => ({
   g: new T.Group(),
   bx: [],
@@ -48,7 +48,20 @@ const MA = nouvelleCarte({
 // habitee : une carte où l'on joue vraiment, avec ses portes, ses marchands, sa nuit
 const MC = nouvelleCarte({habitee: 1, nom: 'village', fond: '#8fa870', sun: [-0.8, 0.4, -0.45], fog: [136, 612]});
 const MV = nouvelleCarte({habitee: 1, nom: 'ville', fond: '#a9a294', sun: [-0.72, 0.46, 0.5], fog: [110, 560], brume: '#dcd0bd'});
-scene.add(MC.g, MV.g);
+const MS = nouvelleCarte({
+  habitee: 1,
+  nom: 'station',
+  fond: '#dfe6ee',
+  sun: [-0.66, 0.36, 0.52],
+  fog: [95, 640],
+  brume: '#d3dbe6',
+  // tout ce qui regarde le ciel est blanc, et la neige renvoie la lumière d'en bas
+  neige: 1,
+  zenith: [0.17, 0.36, 0.63],
+  ciel: ['#b9cdf0', '#a9b9d6', 0.92],
+  soleil: ['#ffe2bd', 2.15]
+});
+scene.add(MC.g, MV.g, MS.g);
 let cur = MA,
   mapS = null,
   portes = MA.portes,
@@ -57,7 +70,9 @@ let cur = MA,
 const surface = (x, z) => (cur.marche ? cur.marche(x, z) : H(x, z));
 function useMap(m) {
   cur = m;
-  for (const c of [MA, MC, MV]) c.g.visible = c === m;
+  for (const c of [MA, MC, MV, MS]) c.g.visible = c === m;
+  gNuit.ng.value = m.neige || 0;
+  gNuit.rl.value = m.relief || null;
   portes = m.portes;
   FEUX = m.feux;
   bx = m.bx;

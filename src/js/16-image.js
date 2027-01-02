@@ -29,6 +29,7 @@ const post = {
       cy: {value: 0},
       tt: {value: 0},
       nt: {value: 0}, // 1 la nuit
+      ng: gNuit.ng, // 1 dans la neige
       // fumigènes : nombre de nuages, boule qui entoure chacun, ses dix-huit bouffées, son épaisseur ; mw : œil vers monde
       nn: {value: 0},
       nb: {value: Array.from({length: 4}, () => new T.Vector4())},
@@ -37,7 +38,7 @@ const post = {
       mw: {value: new T.Matrix3()}
     },
     vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt,ne,nt;uniform int nn;uniform vec4 nb[4],np[72];uniform float nd[4];uniform mat3 mw;
+    fragmentShader: `varying vec2 u;uniform sampler2D a,d,oc;uniform vec2 px,nf,tf;uniform vec3 sv,hv;uniform float w,s,cy,tt,ne,nt,ng;uniform int nn;uniform vec4 nb[4],np[72];uniform float nd[4];uniform mat3 mw;
  float z(vec2 p){float q=texture2D(d,p).r*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-q*(nf.y-nf.x));}
  void main(){vec4 c=texture2D(a,u);float z0=z(u);vec2 e=px*w;
  // rupture de profondeur : silhouette et angles, pas les surfaces fuyantes
@@ -79,6 +80,8 @@ const post = {
  g=mix(g,g*g*(3.-2.*g),.3);g*=.965;
  // ombres vers le violet chaud, lumières vers le miel
  g=mix(g*vec3(.95,.99,1.08)+vec3(.012,.016,.034),g*vec3(1.035,1.,.93)+vec3(.012,.007,0.),smoothstep(.08,.62,l));
+ // dans la neige, les lumières restent fraîches
+ if(ng>0.)g*=mix(vec3(1.),vec3(.965,1.,1.075),smoothstep(.08,.62,l));
  // l'œil, la nuit, ne voit plus guère les couleurs : tout vire au bleu, sauf ce qu'une lampe éclaire
  if(nt>0.){float lw=dot(g,vec3(.3,.59,.11)),ch=smoothstep(.01,.10,g.g-g.b)*smoothstep(.10,.32,g.r);g=mix(g,vec3(lw)*vec3(.72,.94,1.36),.58*(1.-ch)*(1.-smoothstep(.42,.75,lw)));}
  g=mix(g,1.-exp(-g*1.65),smoothstep(.62,1.,max(g.r,max(g.g,g.b)))*.55);g+=(fract(52.98*fract(dot(gl_FragCoord.xy+fract(tt)*61.,vec2(.0671,.00584))))-.5)*.014;}

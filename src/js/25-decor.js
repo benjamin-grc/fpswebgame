@@ -14,7 +14,9 @@ const BM = {
   enduit: mat({}, 'enduit'),
   brique: mat({}, 'brique'),
   zinc: mat({roughness: 0.55, metalness: 0.3}, 'zinc'),
-  verre: mat({roughness: 0.16, metalness: 0.25, envMapIntensity: 1.3}, 'verre')
+  verre: mat({roughness: 0.16, metalness: 0.25, envMapIntensity: 1.3}, 'verre'),
+  // à la montagne
+  neige: mat({}, 'neige')
 };
 const SND = {
   wall: 'stone',
@@ -30,7 +32,8 @@ const SND = {
   enduit: 'stone',
   brique: 'stone',
   zinc: 'metal',
-  verre: 'metal'
+  verre: 'metal',
+  neige: 'dirt'
 };
 const CS = 4,
   CN = 64;

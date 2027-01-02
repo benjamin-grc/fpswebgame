@@ -8,6 +8,7 @@ import {grenades} from './grenades.mjs';
 import {touches} from './touches.mjs';
 import {marchand} from './marchand.mjs';
 import {ville} from './ville.mjs';
+import {station} from './station.mjs';
 import {skins} from './skins.mjs';
 const root = new URL('..', import.meta.url),
   rd = p => readFileSync(new URL(p, root), 'utf8');
@@ -747,6 +748,7 @@ await touches({pg, ev, run, go, snap});
 await marchand({pg, ev, run, go, snap});
 await skins({pg, ev, run, go, snap});
 await ville({pg, ev, go, snap});
+await station({pg, ev, go, snap});
 await go('loot');
 // compteur de kills
 // et le journal : les deux noms, l'arme entre les deux

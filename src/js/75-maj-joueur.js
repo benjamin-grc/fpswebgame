@@ -58,7 +58,8 @@ function upMe(dt) {
     sy = sin(me.yaw),
     tx = (cy_ * fx - sy * fz) * mv,
     tz = (-sy * fx - cy_ * fz) * mv,
-    ac = me.sl > 0 ? 2 : me.ground ? (l > 0 ? 12 : 14) : 2.2;
+    // sur la glace, on part et l'on s'arrête en glissant
+    ac = me.sl > 0 ? 2 : !me.ground ? 2.2 : surGlace(me.p) ? 2.6 : l > 0 ? 12 : 14;
   me.vel.x = damp(me.vel.x, tx, ac, dt);
   me.vel.z = damp(me.vel.z, tz, ac, dt);
   me.p.x += me.vel.x * dt;
@@ -100,6 +101,7 @@ function upMe(dt) {
   if (me.ground && !(me.sl > 0)) me.bob += v * dt * (me.co ? 3.2 : sprint ? 1.42 : 1.65);
   if (floor(ob / PI) !== floor(me.bob / PI) && v > 1 && me.ground) {
     me.co ? (A.foot(0.05), frotte(0.13)) : A.foot(sprint ? 0.34 : me.cr ? 0.09 : 0.2);
+    empreinte(me.p, me.yaw, floor(me.bob / PI) % 2 ? 1 : -1);
   }
   const mvk = me.ground && !(me.sl > 0) ? (me.co ? min(0.6, v / 1.9) : min(1, v / 6)) : 0;
   rampe(dt, v, wantF);

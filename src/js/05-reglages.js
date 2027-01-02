@@ -14,7 +14,7 @@ const BORNES = {
   out: [0, 0, 3],
   mesure: [1, 0, 1], // compter ses visites, sans nom (798-compteur.js)
   nuit: [0, 0, 1],
-  ville: [0, 0, 1] // la carte : 0 le village, 1 la ville
+  ville: [0, 0, 2] // la carte, par son rang dans CARTES (467-nuit.js) : 0 le village, 1 la ville, 2 la station
 };
 const cfg = {};
 {

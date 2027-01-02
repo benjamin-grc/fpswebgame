@@ -361,8 +361,7 @@ function loadSurv() {
       g => {
         SV = g;
         bots.forEach((b, i) => b.dress(i));
-        installerVendeurs(MC);
-        if (MV.bati) installerVendeurs(MV);
+        for (const {M} of CARTES) if (M.etals.length) installerVendeurs(M);
       },
       e => console.warn('modèle', e)
     );

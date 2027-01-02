@@ -14,7 +14,7 @@ addEventListener('resize', size);
 // densité du blé, de l'herbe (touffes au m²) et des fleurs selon la qualité
 function herbe() {
   const q = cfg.q;
-  for (const M of [MC, MV]) {
+  for (const {M} of CARTES) {
     if (M.pb) M.pb.densite = [3.5, 8, 8][q];
     if (M.pg) M.pg.densite = [1.5, 3.5, 5.6][q];
     for (const f of M.fl || []) f.count = [54, 126, 189][q];
@@ -401,6 +401,7 @@ window.__g = {
   hurt,
   MC,
   MV,
+  MS,
   quality,
   get SV() {
     return SV;

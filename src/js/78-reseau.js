@@ -15,7 +15,7 @@ const CADENCE = 50, // ms entre deux envois
     portes: new Map(), // portes touchées depuis le début de la partie
     butin: 0, // sorte de partie : 0 toutes les armes en main, 1 on fouille pour s'armer
     nuit: 0, // 1 : la partie se joue la nuit
-    ville: 0, // 1 : elle se joue en ville
+    ville: 0, // où elle se joue, par son rang dans CARTES
     semes: new Map(), // le butin du village tel qu'il a été semé : numéro → objet
     graine: 1, // d'où vient le butin du village, le même pour tous
     pris: new Set(), // objets du départ déjà ramassés
@@ -749,7 +749,7 @@ function majAmis() {
   $('aSalle').hidden = !dedans;
   $('aCreer').disabled = $('aJoindre').disabled = net.etat === 'appel';
   $('aLeCode').textContent = net.code;
-  $('aQuoi').textContent = QUOI[net.butin] + ` Elle se joue ${net.ville ? 'en ville' : 'au village'}${net.nuit ? ', de nuit' : ''}.`;
+  $('aQuoi').textContent = QUOI[net.butin] + ` Elle se joue ${CARTES[net.ville].ici}${net.nuit ? ', de nuit' : ''}.`;
   $('aEntrer').hidden = joue;
   $('aEntrer').textContent = 'Entrer dans la partie';
   $('alv').textContent = `${n} joueur${n > 1 ? 's' : ''}`;

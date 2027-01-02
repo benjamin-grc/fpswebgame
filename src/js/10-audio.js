@@ -702,7 +702,15 @@ const A = {
       this.noise(t + 0.04, 0.16, g * 0.35, 'highpass', 2600, 0, 0.6, o);
       return;
     }
-    const n = s === 'ble' ? 'herbe' : s === 'metal' ? 'pierre' : s;
+    // la neige crisse : un coup sourd, puis quatre ou cinq grains serrés
+    if (s === 'neige') {
+      this.noise(t, 0.1, g * 0.42, 'lowpass', 420, 170, 0.7, o);
+      for (let k = 0, u = 0; k < 5; k++, u += rnd(0.016, 0.03))
+        this.noise(t + u, rnd(0.025, 0.05), g * (0.3 - k * 0.04) * rnd(0.6, 1.2), 'bandpass', rnd(1500, 3300), rnd(700, 1300), 1.3, o);
+      if (v > 0.3) this.smp('tissu', o, t + 0.03, g * 0.12, rnd(1.1, 1.4), 0.3);
+      return;
+    }
+    const n = s === 'ble' ? 'herbe' : s === 'metal' || s === 'glace' ? 'pierre' : s;
     if (s === 'metal') this.smp('choc_metal', o, t, g * 0.16, rnd(0.7, 0.9), 0.25);
     this.smp(n, o, t, g * (n === 'pierre' ? 0.8 : 1), rnd(0.88, 1.08)) || this.noise(t, 0.075, v, 'lowpass', rnd(500, 800), 150, 0.8, o);
     if (s === 'herbe' || s === 'ble')

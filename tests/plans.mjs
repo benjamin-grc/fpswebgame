@@ -5,14 +5,17 @@ export const plans = () => {
     pb = [],
     // demi-largeur d'un passage où l'on court sans s'accrocher ; les épaules du joueur font 34 cm
     AISE = 0.45,
-    sol = f => (f ? f * 3 + 0.2 : 0.06),
+    sol = f => base + (f ? f * 3 + 0.2 : 0.06),
     dans = (e, x, z, r = 0) => {
       const dx = x - e.x,
         dz = z - e.z;
       return Math.abs(dx * e.c - dz * e.s) < e.hx + r && Math.abs(dx * e.s + dz * e.c) < e.hz + r;
     };
+  // à la montagne, chaque maison a son propre niveau
+  let base = 0;
   for (const b of g.blds) {
     if (!b.etages) continue;
+    base = b.base || 0;
     const {L, D} = b.etages[0],
       nb = b.F,
       cloi = [0, 1, 2, 3].map(r => b.etages.flatMap(e => g.refends({L, D, cloisons: e.cloisons})[r])),
@@ -210,7 +213,7 @@ export const plans = () => {
   // tous les bâtiments, avec ou sans plan : du mur à chaque angle, à hauteur d'œil ; une fenêtre ou une porte ne touche jamais le coin
   for (const b of g.blds)
     for (let f = 0; f < b.F; f++) {
-      const murs = b.w.filter(e => e.on && e.y - e.hy < f * 3 + 1.6 && e.y + e.hy > f * 3 + 1.6);
+      const murs = b.w.filter(e => e.on && e.y - e.hy < (b.base || 0) + f * 3 + 1.6 && e.y + e.hy > (b.base || 0) + f * 3 + 1.6);
       if (!murs.length) continue;
       for (const s of [-1, 1])
         for (const t of [-1, 1])
@@ -235,7 +238,7 @@ export const plans = () => {
               for (let e = 0; e < 3; e++) {
                 const n = r.I[k + e] * 3,
                   [x, z] = r.monde(r.P[n], r.P[n + 2]);
-                [x, r.P[n + 1], z].forEach((v, a) => {
+                [x, r.P[n + 1] + (b.base || 0), z].forEach((v, a) => {
                   q[a] = Math.min(q[a], v);
                   q[a + 3] = Math.max(q[a + 3], v);
                 });

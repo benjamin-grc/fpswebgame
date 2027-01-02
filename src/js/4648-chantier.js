@@ -15,14 +15,16 @@ function chantier(M) {
     pick = a => a[floor(R() * a.length)];
   const YAW = [0, PI / 2, PI, -PI / 2],
     BO = [],
-    FL = [
-      ['#ff5d6c', '#ff8fa0'],
-      ['#ffd23f', '#ffb52e'],
-      ['#ffffff', '#ffe9a8'],
-      ['#c77dff', '#ff8fd0'],
-      ['#ff7b3a', '#ffd23f']
-    ],
-    VE = ['#5fbf4e', '#77cf5a', '#4fae49'];
+    FL = M.neige
+      ? [['#b8433a', '#d9d3c2']]
+      : [
+          ['#ff5d6c', '#ff8fa0'],
+          ['#ffd23f', '#ffb52e'],
+          ['#ffffff', '#ffe9a8'],
+          ['#c77dff', '#ff8fd0'],
+          ['#ff7b3a', '#ffd23f']
+        ],
+    VE = M.neige ? ['#3d5f4c', '#47705a', '#355443'] : ['#5fbf4e', '#77cf5a', '#4fae49'];
   const boule = (x, y, z, sx, sy, sz, c, l) => {
     const a = [x, y, z, sx, sy, sz, C(c), 0, 0, 0];
     BO.push(a);
@@ -196,8 +198,27 @@ function chantier(M) {
   // en ville, d'autres réglages : ville, façade sans pots de fleurs ni auvent ; mit, les côtés collés à une autre maison ('seno') ;
   // toit : 'terrasse', où l'on monte par l'escalier ; 'plat', fermé ; 'aucun', quand d'autres étages viennent dessus ;
   // trous, là où le parapet s'interrompt ; solide, elle ne s'écroule pas
+  // y : la hauteur de son sol, sur une pente. On la bâtit à zéro, puis on lève d'un coup tout ce qu'elle a posé
   function maison(x, z, nx, nz, F, o = {}) {
-    const m = o.m || 'pierre',
+    const y = o.y || 0;
+    if (!y) return batirMaison(x, z, nx, nz, F, o);
+    const avant = [bx, BO, FEUX, smokes, portes].map(l => l.length),
+      orn = Object.fromEntries(Object.entries(vis).map(([k, l]) => [k, l.length])),
+      tuiles = new Map([...TOITS.values()].map(q => [q, q.P.length])),
+      b = batirMaison(x, z, nx, nz, F, o);
+    for (const [i, l] of [bx, null, FEUX, smokes, portes].entries()) if (l) for (const e of l.slice(avant[i])) e.y += y;
+    for (const a of BO.slice(avant[1])) a[1] += y;
+    for (const k in vis) for (const a of vis[k].slice(orn[k] || 0)) a[1] += y;
+    for (const q of TOITS.values()) for (let i = (tuiles.get(q) || 0) + 1; i < q.P.length; i += 3) q.P[i] += y;
+    for (const a of b.baies || []) a[1] += y;
+    b.inter.position.y = y;
+    b.y0 += y;
+    b.y1 += y;
+    b.base = y;
+    return b;
+  }
+  function batirMaison(x, z, nx, nz, F, o) {
+    const m0 = o.m || 'pierre',
       col = o.col || pick(['#fbeccb', '#f7dfae', '#fff1d6', '#f5d7a2']),
       vc = o.vol || pick(['#26b3c4', '#4cbf5a', '#f0503c', '#3f8ff0', '#ffb429']),
       fr = o.front ?? 0,
@@ -241,15 +262,20 @@ function chantier(M) {
         b.all.push(e);
         return e;
       },
-      tim = m === 'mur' && !o.hall && !o.sobre,
+      tim = m0 === 'mur' && !o.hall && !o.sobre,
       TC = ['#8a5632', '#7a4a2c', '#9c5a3a', '#6e4630'][floor(hz(x, z) * 4)],
-      FR = '#fff3dc',
+      // les menuiseries : claires au village, brunes à la montagne
+      FR = o.trait || '#fff3dc',
+      // le débord du toit : sur les côtés, aux pignons
+      [dS, dL] = o.deb || [0.45, 0.5],
       // le faîtage court le long de la rue
       ax = o.faite ? o.faite === 'x' : plan ? !(fr % 2) : nx >= nz,
       S = ax ? nz : nx,
       Lr = ax ? nx : nz,
       yT = F * 3;
-    for (let f = 0; f < F; f++)
+    for (let f = 0; f < F; f++) {
+      // bas : un rez-de-chaussée d'une autre matière, [matière, couleur]
+      const [m, col] = f || !o.bas ? [m0, b.col] : o.bas;
       for (let s = 0; s < 4; s++) {
         const n = len(s),
           L = s % 2 ? nx : nz;
@@ -504,6 +530,7 @@ function chantier(M) {
           }
         }
       }
+    }
     const fmax = b.attic ? F : F - 1,
       vol = plan && volee(b.L, plan.esc ?? 2.3);
     if (!o.dirt) deco(o.tile ? 'stone' : 'wood', x, 0.0, z, nx * 2 - 0.5, 0.12, nz * 2 - 0.5, o.tile || '#7d5c3c');
@@ -567,21 +594,21 @@ function chantier(M) {
       }
     };
     if (o.toit) {
-      if (o.toit !== 'aucun') terrasse(b, I, vol, m, o);
+      if (o.toit !== 'aucun') terrasse(b, I, vol, m0, o);
     } else {
       // toiture
-      const kn = 0.95,
+      const kn = o.comble || 0.95, // hauteur des murs sous le toit
         sl = o.sl || 0.82,
         pr = u => kn + (S - abs(u)) * sl,
-        sL = hypot(S + 0.45, (S + 0.45) * sl),
+        sL = hypot(S + dS, (S + dS) * sl),
         an = Math.atan(sl);
       const pans = new Mk(),
         pignons = new Mk();
       for (const s of [-1, 1]) {
-        const um = ((S + 0.45) / 2) * s,
+        const um = ((S + dS) / 2) * s,
           ym = yT + kn + (S - abs(um)) * sl + 0.1;
         pans.add(
-          new T.BoxGeometry(ax ? Lr * 2 + 1 : sL, 0.16, ax ? sL : Lr * 2 + 1),
+          new T.BoxGeometry(ax ? Lr * 2 + dL * 2 : sL, 0.16, ax ? sL : Lr * 2 + dL * 2),
           'x',
           ax ? x : x + um,
           ym,
@@ -607,15 +634,16 @@ function chantier(M) {
           );
         }
       }
-      pans.add(new T.CylinderGeometry(0.13, 0.13, Lr * 2 + 1, 8), 'x', x, yT + pr(0) + 0.18, z, ax ? 0 : PI / 2, 0, ax ? PI / 2 : 0);
+      pans.add(new T.CylinderGeometry(0.13, 0.13, Lr * 2 + dL * 2, 8), 'x', x, yT + pr(0) + 0.18, z, ax ? 0 : PI / 2, 0, ax ? PI / 2 : 0);
       toit(o.couv || 'tuile', b, pans, o.roof || pick(['#f0603c', '#e8503a', '#f5834a', '#d9484a']));
+      if (M.neige) manteau(toit, b, {x, z, ax, S, Lr, dS, dL, y: yT, pr, sl});
       // mur de comble sous les deux pentes
       for (const s of [-1, 1])
         for (let i = 0; i < Lr; i++) {
           const u = (i - (Lr - 1) / 2) * 2;
           b.all.push(
             box(
-              m,
+              m0,
               ax ? x + u : x + s * (S - 0.2),
               yT + kn / 2,
               ax ? z + s * (S - 0.2) : z + u,
@@ -683,7 +711,7 @@ function chantier(M) {
           c(0, 1.1, h1, pr(0) - h1);
         } else c(0, 1.1, 0, pr(0));
       }
-      toit(m, b, pignons, col);
+      toit(m0, b, pignons, col);
       // planches de rive et charpente apparente sur les pignons
       {
         const k = new Mk(),
@@ -695,8 +723,8 @@ function chantier(M) {
             P = (u, y, w, h, d, c, out, rz = 0) =>
               k.add(new T.BoxGeometry(w, h, d), 'x', ax ? x + e * (Lr + out) : x + u, y, ax ? z + u : z + e * (Lr + out), 0, yw, rz, c);
           for (const t of [-1, 1]) {
-            const u = (t * (S + 0.45)) / 2;
-            P(u, yT + kn + (S - abs(u)) * sl + 0.06, sL + 0.14, 0.32, 0.1, cF, 0.52, -an * t * lz);
+            const u = (t * (S + dS)) / 2;
+            P(u, yT + kn + (S - abs(u)) * sl + 0.06, sL + 0.14, 0.32, 0.1, cF, dL + 0.02, -an * t * lz);
             if (tim) P(t * S * 0.5, yT + kn + S * 0.5 * sl - 0.42, hypot(S, S * sl) - 0.3, 0.17, 0.1, cT, 0.03, -an * t * lz);
           }
           if (tim) {
@@ -928,7 +956,9 @@ function chantier(M) {
     {
       const im = new T.InstancedMesh(
         carGeo,
-        brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8})),
+        M.neige
+          ? mat({vertexColors: true, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8}, 'uni')
+          : brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8})),
         cars.length
       );
       cars.forEach(([x, y, z, yaw, c], i) => {

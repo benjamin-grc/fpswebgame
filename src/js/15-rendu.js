@@ -179,6 +179,30 @@ const SOL = `{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float n1=G_(wQ.xz*.045)-.5
    diffuseColor.rgb*=1.-.17*(1.-smoothstep(-ap,ap,pl-.3))*step(rd,1e3);diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-smoothstep(-ap,ap,pl));}
   // berge
   {vec3 s_=mix(${L3('#f3dca6')},${L3('#dcb877')},1.-smoothstep(-al,al,lc-1.012));diffuseColor.rgb*=1.-.15*(1.-smoothstep(-al,al,lc-1.09));diffuseColor.rgb=mix(diffuseColor.rgb,s_,1.-smoothstep(-al,al,lc-1.072));}}`;
+// sol de la station : poudreuse, piste damée, neige tassée des rues, glace, roche ; lu dans une carte de distances (4659-station.js) :
+// r, le bord des rues ; g, le bord des pistes damées ; b, le bord de la glace ; a, le bord de la place déneigée
+const SOLN = `{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float di=length(vViewPosition),pr=1.-smoothstep(18.,55.,di),n1=G_(wQ.xz*.045)-.5,n2=G_(wQ.xz*.23)-.5,n3=G_(wQ.xz*.9)-.5;
+  vec3 nn=normalize(wN);
+  float rd=so.r*4.-2.+n1*.8+n2*.3,pi_=so.g*8.-4.+n1*1.4,gl=so.b*4.-2.+n2*.25,pl=so.a*4.-2.+n1*.4+n2*.2;
+  // poudreuse : de longues vagues sculptées par le vent, des creux bleutés
+  float va=G_(vec2(wQ.x*.07+wQ.z*.02,wQ.z*.02-wQ.x*.006));
+  vec3 c=vec3(.765,.81,.885)*(.93+.12*va+.08*n3);c=mix(c,vec3(.60,.69,.84),.42*smoothstep(.52,.78,va));
+  // piste damée : velours côtelé dans le sens de la pente, traces de skis
+  {float a=1.-smoothstep(-.9,.3,pi_),s=sin(wQ.x*34.+n2*1.2);vec3 d=vec3(.80,.845,.91)*(1.+.045*s*(1.-smoothstep(5.,17.,di)));
+   for(int i=0;i<3;i++){float f=float(i),x=wQ.x*(.33+f*.05)+f*3.7+2.1*sin(wQ.z*(.10+f*.025)+f*2.),e=abs(fract(x)-.5)/(.33+f*.05),h=hp_(vec3(floor(x),f,3.)),w=max(fwidth(wQ.x),.012);if(h>.35)d*=1.-.17*pr*(1.-smoothstep(.02,.03+w,abs(e-.09)));}
+   c=mix(c,d,a);}
+  // rues : neige tassée et salie par les roues, avec deux ornières
+  {float a=1.-smoothstep(-.25,.25,rd);vec3 d=mix(vec3(.735,.765,.81),vec3(.60,.62,.655),smoothstep(-.1,.45,n1+n2*.6));float o=1.-smoothstep(.12,.34,abs(rd+1.05+n2*.3));d=mix(d,vec3(.50,.505,.52),.55*o);d*=.92+.16*n3*pr+.06;c*=1.-.12*(1.-smoothstep(-.1,.7,rd));c=mix(c,d,a);}
+  // la place : des dalles déneigées, de la neige dans les joints et par plaques
+  {float a=1.-smoothstep(-.12,.12,pl);if(a>0.){vec2 z=vec2(1.15,.78),q=wQ.xz/z;q.x+=.5*mod(floor(q.y),2.);vec2 f=(fract(q)-.5)*z,e=abs(f)-z*.5;float d=max(e.x,e.y),w=max(fwidth(wQ.x)+fwidth(wQ.z),.012),h=hp_(vec3(floor(q),4.));
+   vec3 k=mix(vec3(.37,.355,.34),vec3(.49,.465,.435),h)*(.9+.2*n3);k=mix(k,vec3(.79,.83,.90),smoothstep(-.05-w,-.02,d)*(1.-smoothstep(14.,40.,di))*.9);k=mix(k,vec3(.80,.84,.91),smoothstep(.06,.14,n1*.9+n2*.5));c=mix(c,k,a);}}
+  // glace : bleue, rayée, avec des bulles et des fissures claires
+  {float a=1.-smoothstep(-.06,.06,gl);if(a>0.){float fi=abs(G_(wQ.xz*.05+2.)-.5),f2=abs(G_(wQ.xz*.13+7.)-.5);vec3 k=mix(vec3(.36,.56,.68),vec3(.55,.73,.82),G_(wQ.xz*.08));k=mix(k,vec3(.86,.93,.97),.75*(1.-smoothstep(.002,.012,fi))+.45*pr*(1.-smoothstep(.001,.008,f2)));float ra=G_(vec2(wQ.x*.9+wQ.z*.5,wQ.z*.03))*G_(vec2(wQ.x*.05,wQ.z*1.3-wQ.x*.7));k*=1.+.28*pr*smoothstep(.30,.5,ra);k=mix(k,vec3(.83,.88,.95),smoothstep(.10,.24,n1+n2*.4));c=mix(c,k,a);}}
+  // là où c'est trop raide, la neige ne tient pas
+  {float r_=smoothstep(.70,.60,nn.y+n2*.1+n3*.08);vec3 k=mix(vec3(.17,.18,.21),vec3(.33,.345,.38),G_(vec2(wQ.x*.1+wQ.z*.1,wQ.y*.55)))*(.85+.3*n3);c=mix(c,k,r_);}
+  // paillettes au soleil, de près
+  {vec2 g=wQ.xz*26.;float h=hp_(vec3(floor(g),7.)),l=length(fract(g)-.5);c+=vec3(.5)*step(.985,h)*(1.-smoothstep(.1,.3,l))*(1.-smoothstep(5.,13.,di))*(.35+.65*fract(h*91.+dot(cameraPosition.xz,vec2(1.7,2.3))));}
+  diffuseColor.rgb=c;}`;
 // les matières de la ville : uv_ est la position sur la face, a_ dit de quel côté elle regarde, g1 à g3 du bruit doux.
 // de loin, les joints s'effacent (pv_) : trop fins, ils scintilleraient
 const JOINT = `float pv_=1.-smoothstep(12.,46.,length(vViewPosition));`;
@@ -192,7 +216,10 @@ const SOLV = {
   brique: `${JOINT}{vec2 b=uv_/vec2(.44,.145);b.x+=.5*mod(floor(b.y),2.);vec2 f=fract(b);float w=max(fwidth(b.x)+fwidth(b.y),.02),j=smoothstep(.0,.05+w*.4,f.x)*smoothstep(.0,.13+w*.4,f.y),h=hp_(vec3(floor(b),5.));diffuseColor.rgb*=mix(.93,mix(1.,.72+.5*h,j),pv_*.8);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.30),(1.-j)*pv_*.55);diffuseColor.rgb*=.86+.2*g1;}`,
   zinc: `${JOINT}if(a_.y<.98){float h=a_.x>a_.z?wQ.z:wQ.x,f=abs(fract(h/.62)-.5)*.62,w=max(fwidth(h),.01);diffuseColor.rgb*=1.+.22*pv_*(smoothstep(.27-w,.285,f)-1.6*smoothstep(.293-w,.302,f));}diffuseColor.rgb*=.82+.3*G_(uv_*vec2(.3,.12))+.06*g2;`,
   ardoise: `${JOINT}{float hx=a_.x>a_.z?wQ.z:wQ.x,rw=floor(wQ.y/.2),f=fract(wQ.y/.2),cx=hx/.3+mod(rw,2.)*.5,h=hp_(vec3(floor(cx),rw,1.)),u=fract(cx);diffuseColor.rgb*=mix(.95,(.78+.36*h)*(1.-.34*smoothstep(.8,1.,1.-f)*1.)*(1.-.25*(1.-smoothstep(.0,.07,u))),pv_);diffuseColor.rgb*=.86+.24*g1;}`,
-  verre: `diffuseColor.rgb*=.72+.5*G_(vec2(uv_.x*.13+uv_.y*.09,uv_.y*.05));`
+  verre: `diffuseColor.rgb*=.72+.5*G_(vec2(uv_.x*.13+uv_.y*.09,uv_.y*.05));`,
+  neige: `diffuseColor.rgb*=.90+.10*G_(uv_*.6)+.06*g1;`,
+  solneige: ` `,
+  sapin: `diffuseColor.rgb*=.80+.34*G_(wP.xz*1.3+wP.y*.9);`
 };
 // abri : sous terre, où le soleil n'entre pas ; sans cela, il passerait par les coutures des ombres
 function mat(o, kind) {
@@ -311,7 +338,17 @@ function mat(o, kind) {
   }
   `
         )
-        .replace('#include <color_fragment>', '#include <color_fragment>\n' + (kind === 'sol' ? SOL : ''));
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\n' +
+            (kind === 'sol'
+              ? SOL
+              : kind === 'solneige'
+                ? SOLN
+                : kind === 'neige' || kind === 'sapin'
+                  ? ''
+                  : POUDRE('wP', 'normalize(wN)', 'G_(wP.xz*.7+wP.y*.4)'))
+        );
     if (abri)
       s.fragmentShader = s.fragmentShader.replace(
         '#include <lights_fragment_begin>',

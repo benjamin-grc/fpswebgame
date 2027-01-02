@@ -335,7 +335,9 @@ class Bot {
     s = min(s, 6);
     const o = this.ph;
     this.ph += s * dt * 2.3;
-    if (floor(o / PI) !== floor(this.ph / PI) && this.p.distanceTo(cam.position) < 24 && s > 1)
+    const pas = s > 1 && floor(o / PI) !== floor(this.ph / PI);
+    if (pas) empreinte(this.p, this.yaw, floor(this.ph / PI) % 2 ? 1 : -1);
+    if (pas && this.p.distanceTo(cam.position) < 24)
       A.foot(!this.net ? (s > 4 ? 0.24 : 0.15) : this.ca > 0.5 ? 0.05 : this.cr ? 0.08 : s > 5.4 ? 0.32 : 0.2, this.p, this);
     const a = min(1, s / 3.5) * 0.75,
       c = (this.kc = damp(this.kc || 0, this.cr ? 1 : 0, 9, dt));

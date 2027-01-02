@@ -247,7 +247,7 @@ function coin(b, f) {
           )
         : free(x, z) &&
           !cells[cid(x, z)].some(
-            e => e.on && abs(e.x - x) < e.hx + 0.2 && abs(e.z - z) < e.hz + 0.2 && e.y + e.hy > y + 0.12 && e.y - e.hy < 1
+            e => e.on && abs(e.x - x) < e.hx + 0.2 && abs(e.z - z) < e.hz + 0.2 && e.y + e.hy > y + 0.12 && e.y - e.hy < (b.base || 0) + 1
           )
     )
       return [x, z];
