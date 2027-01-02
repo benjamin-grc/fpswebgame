@@ -1,7 +1,8 @@
 /* ---------- le compte ---------- */
 // Facultatif : il relie une adresse mail à un niveau et à un nom. Pas de mot de passe, un code arrive par mail (serveur/compte.js).
 // La connexion tient dans un cookie que le jeu ne voit pas : on demande au serveur qui on est.
-const cpt = {ouvert: false, moi: null, mail: '', occupe: false};
+// su : le serveur a dit qui l'on est ; non : ce serveur n'a pas de comptes ; cherche : on est en train de le demander
+const cpt = {su: false, non: false, cherche: false, moi: null, mail: '', occupe: false};
 const NON_C = {
   mail: 'Cette adresse n’est pas complète.',
   code: 'Ce code n’est pas le bon, ou il a expiré.',
@@ -31,7 +32,8 @@ async function auCompte(quoi, corps = {}) {
 }
 function majCompte() {
   const m = cpt.moi;
-  $('compte').hidden = !cpt.ouvert;
+  // le bouton est toujours là, même si le serveur tarde : il ne s'efface que si l'on sait qu'il n'y a pas de comptes ici
+  $('compte').hidden = !enLigne || cpt.non;
   $('cHors').hidden = !!m;
   $('cDans').hidden = !m;
   $('cDemande').hidden = !!cpt.mail;
@@ -47,7 +49,7 @@ function changerNiveau(code) {
   carnet.lu = false;
   memoire('ldr-reserve', code);
   lireColl();
-  allerAuCarnet({}).catch(() => {});
+  insister(() => allerAuCarnet({})).catch(() => {});
 }
 function connecter(m) {
   cpt.moi = m;
@@ -173,12 +175,46 @@ $('sEffacer').onclick = async () => {
     direC(NON_C.panne);
   }
 };
-if (enLigne)
-  auCompte('moi').then(r => {
-    direC('');
-    if (!r || !r.ouvert) return;
-    cpt.ouvert = true;
-    if (r.compte && state === 'menu') connecter(r.compte);
-    else cpt.moi = r.compte;
-    majCompte();
-  });
+// qui est-on ? demandé au chargement, et de nouveau à l'ouverture de la page Compte si le serveur n'a jamais répondu
+const CHERCHE = 'Un instant, on cherche votre compte…';
+function quiSuisJe() {
+  if (!enLigne || cpt.su || cpt.non || cpt.cherche) return;
+  cpt.cherche = true;
+  insister(async () => {
+    const c = new AbortController(),
+      t = setTimeout(() => c.abort(), 15000);
+    try {
+      const r = await fetch('/compte/moi', {method: 'POST', body: '{}', signal: c.signal});
+      // pas de serveur derrière cette page
+      if (r.status === 404 || r.status === 405) return {ouvert: false};
+      if (!r.ok) throw new Error('compte : ' + r.status);
+      return await r.json();
+    } finally {
+      clearTimeout(t);
+    }
+  })
+    .then(r => {
+      cpt.non = !r.ouvert;
+      cpt.su = !cpt.non;
+      // connecté entre-temps avec un code : c'est plus frais que cette réponse
+      if (cpt.moi) return;
+      if (r.compte && state === 'menu') connecter(r.compte);
+      else cpt.moi = r.compte || null;
+      if ($('cDit').textContent === CHERCHE) direC('');
+    })
+    .catch(() => {
+      if ($('cDit').textContent === CHERCHE) direC(NON_C.panne);
+    })
+    .finally(() => {
+      cpt.cherche = false;
+      majCompte();
+    });
+}
+$('compte').addEventListener('toggle', () => {
+  if (!$('compte').open || cpt.su || cpt.moi) return;
+  quiSuisJe();
+  if (cpt.cherche && !$('cDit').textContent) direC(CHERCHE);
+});
+addEventListener('online', quiSuisJe);
+majCompte();
+quiSuisJe();

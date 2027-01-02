@@ -274,6 +274,30 @@ await B.click('#cEnvoyer');
 await B.dit('/ne répond pas/');
 assert.equal((await poste(A, 'moi'))[1].compte.nom, 'Léo');
 panne = false;
+// le serveur ne répond pas du premier coup : le bouton est là tout de suite, et le jeu redemande jusqu'à retrouver le compte
+{
+  const pg = await A.c.newPage(),
+    rates = {compte: 2, reserve: 1};
+  for (const quoi in rates)
+    await pg.route('**/' + quoi + '/*', r =>
+      rates[quoi]-- > 0 ? (rates[quoi] ? r.abort() : r.fulfill({status: 503, body: 'en panne'})) : r.continue()
+    );
+  await pg.addInitScript('window.requestAnimationFrame=()=>1');
+  await pg.goto(SITE, {waitUntil: 'domcontentloaded', timeout: 180000});
+  await pg.waitForFunction('window.__g', null, {timeout: 180000, polling: 100});
+  const ou = () => pg.evaluate("['compte','cDans','mProfil'].map(i=>!document.getElementById(i).hidden)");
+  assert.deepEqual(await ou(), [true, false, false], 'le bouton Compte attend le serveur');
+  await pg.evaluate("document.getElementById('compte').open=true");
+  await dors(200);
+  assert.match(await pg.evaluate("document.getElementById('cDit').textContent"), /^Un instant/);
+  for (let i = 0; i < 200 && !(await ou()).every(Boolean); i++) await dors(100);
+  assert.deepEqual(await ou(), [true, true, true], 'le compte n’est pas retrouvé après une coupure');
+  assert.equal(
+    await pg.evaluate("document.getElementById('cQui').textContent+document.getElementById('cDit').textContent"),
+    'ben@exemple.fr'
+  );
+  await pg.close();
+}
 // supprimer son compte : il faut un code, et il ne reste rien
 await A.ev("document.getElementById('compte').open=true");
 await A.click('#cEffacer');

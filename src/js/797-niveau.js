@@ -46,6 +46,17 @@ async function allerAuCarnet(corps, code = carnet.code) {
     clearTimeout(t);
   }
 }
+// redemande jusqu'à ce que le serveur réponde : au chargement, un téléphone est si occupé à bâtir la carte qu'il entend la réponse
+// trop tard, et une coupure arrive à tout le monde. Un refus net (e.refus) ne se redemande pas
+async function insister(f) {
+  for (const s of [2, 4, 8, 20, 45, 90, 0])
+    try {
+      return await f();
+    } catch (e) {
+      if (e.refus || !s) throw e;
+      await new Promise(r => setTimeout(r, s * 1000));
+    }
+}
 // ce qu'on a gagné est noté ici tant que le serveur ne l'a pas : ni coupure ni page fermée ne le fait perdre
 let vidage = null;
 const noterAttente = () => memoire('ldr-a-ranger', JSON.stringify(carnet.attente));
@@ -88,6 +99,7 @@ function majProfil() {
   majAmis();
 }
 if (enLigne)
-  viderAttente()
-    .then(() => allerAuCarnet({g: coll}))
-    .catch(() => {});
+  insister(async () => {
+    await viderAttente();
+    await allerAuCarnet({g: coll});
+  }).catch(() => {});

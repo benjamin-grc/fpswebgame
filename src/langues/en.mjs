@@ -566,6 +566,7 @@ export default {
       'Niveau ${1}, ${2}': 'Level ${1}, ${2}'
     },
     '799-compte.js': {
+      'Un instant, on cherche votre compte…': 'One moment, looking for your account…',
       'Cette adresse n’est pas complète.': 'This address isn’t complete.',
       'Ce code n’est pas le bon, ou il a expiré.': 'That’s not the right code, or it has expired.',
       'Trop de demandes : réessayez dans quelques minutes.': 'Too many requests: try again in a few minutes.',
