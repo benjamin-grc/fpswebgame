@@ -95,7 +95,6 @@ for (const [w, h] of tailles) {
   await T.pas(3);
   assert.ok(await T.ev("!document.getElementById('tLecon').hidden"), T.nom + ' : la première fois, on explique');
   const depart = await T.ev(ENCOMBRE);
-  await T.ev("__g.tact.lecon=0;document.getElementById('tLecon').hidden=true");
   // tout ce qui peut s'afficher à la fois : blessé, des soins, des grenades, une arme aux pieds, de l'argent
   await T.ev(
     `(()=>{const g=__g,m=g.me;m.hp=40;m.ar=50;m.med=2;m.fric=1250;m.sac.push({id:'gren',n:0});m.inv=[0,2];m.am[0]={m:24,r:190};m.wi=0;g.addW(5,m.p.x-Math.sin(m.yaw)*1.2,m.p.z-Math.cos(m.yaw)*1.2,2,{y:m.p.y})})()`

@@ -340,7 +340,7 @@ function doigts(dt) {
   // chaque explication s'en va quand le geste est fait
   if (tact.lecon) {
     const [g, r] = $('tLecon').children;
-    montre($('tLecon'), true);
+    montre($('tLecon'), !jeu.multi);
     if (tact.m >= 0 && inp.jy > 0.3) g.className = 'fait';
     if (bouge && (tact.lecon += dt) > 1.5) r.className = 'fait';
     if (g.className && r.className) {
