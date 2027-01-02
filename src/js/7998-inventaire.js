@@ -40,7 +40,7 @@ function ouvrirInventaire() {
   if (!restantes(inven.k)) inven.k = Object.keys(CAISSES).find(restantes) || 'v';
   $('casier').hidden = false;
   $('casier').classList.toggle('nuit', !!cfg.nuit);
-  vit.u.nu.value = cfg.nuit ? 1 : 0;
+  planterBle(!!cfg.nuit);
   dresserInventaire();
   const b = $('casier').querySelector(inven.page === 'skins' ? '.ka.on' : '#kActes .go') || $('kFermer');
   b.focus({focusVisible: pad.on, preventScroll: true});
@@ -348,14 +348,6 @@ function finirOuverture() {
   inven.page = aOuvrir() ? 'caisses' : 'skins';
   dresserInventaire();
   ($('casier').querySelector('#kActes .go') || $('kFermer')).focus({focusVisible: pad.on, preventScroll: true});
-}
-// le blé frémit quand la caisse tombe
-function bleSecoue() {
-  for (const b of document.querySelectorAll('#kScene .kb')) {
-    b.classList.remove('sec');
-    void b.offsetWidth;
-    b.classList.add('sec');
-  }
 }
 $('inven').onclick = ouvrirInventaire;
 $('kFermer').onclick = fermerInventaire;

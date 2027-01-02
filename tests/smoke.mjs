@@ -16,7 +16,7 @@ const html = rd('dist/index.html');
 const out = new URL('tests/captures/', root);
 mkdirSync(out, {recursive: true});
 const b = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--expose-gc']
 });
 const pg = await b.newPage({viewport: {width: 1120, height: 630}}),
   errs = [];
@@ -50,11 +50,22 @@ const run = (n, js = '') =>
     [n, js]
   );
 const snap = n => pg.screenshot({path: new URL(n + '.png', out).pathname, timeout: 90000});
-// On simule des minutes de jeu d'un bloc : le navigateur, qui fait son ménage entre deux images, n'en a jamais l'occasion
-// et finit par manquer de mémoire. On le lui demande à chaque nouvelle partie.
-const outil = await pg.context().newCDPSession(pg),
-  menage = () => outil.send('HeapProfiler.collectGarbage');
-const ev = js => pg.evaluate(js),
+// Sans carte graphique, chaque image affichée laisse des restes, et l'on simule des minutes de jeu d'un bloc :
+// le navigateur n'a jamais l'occasion de faire son ménage et finit par manquer de mémoire. On le lui demande souvent.
+const outil = await pg.context().newCDPSession(pg);
+let occupe = false;
+const menage = async () => {
+  if (occupe) return;
+  occupe = true;
+  await outil.send('HeapProfiler.collectGarbage').catch(() => {});
+  occupe = false;
+};
+setInterval(menage, 2000).unref();
+const ev = async js => {
+    const o = await pg.evaluate(js);
+    if ((await outil.send('Runtime.getHeapUsage')).embedderHeapUsedSize > 2e8) await menage();
+    return o;
+  },
   go = async m => {
     await menage();
     await ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);

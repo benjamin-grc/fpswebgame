@@ -110,7 +110,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/165-oculaire.js` | **lunettes** : quand on épaule, le monde est dessiné une seconde fois, en petit et de très près, et posé sur le verre de l'oculaire ; tout autour, la vue reste entière. Réticules (`RETI`). La balle part au milieu de cette image (`axeLunette`) |
 | `src/js/446-motifs.js`, `456-skins.js` | **skins** : les motifs (tableau `MOTIFS`), des carreaux qui se raccordent, dessinés au pinceau du navigateur ; la matière qui les pose sur une arme (`etoffe`, `vetir`), la même pour tous : en changer ne fige pas l'image |
 | `src/js/7995-collection.js` | **caisses** : ce qu'on gagne en jouant, chances (`CAISSES`), copeaux, tirage |
-| `src/js/7997-vitrine.js`, `7998-inventaire.js`, `125-audio-caisse.js` | **menu Inventaire** : la scène où l'on fait tourner une arme et où l'on casse une caisse, les pages Skins et Caisses, leurs sons |
+| `src/js/7997-vitrine.js`, `79975-ouverture.js`, `7998-inventaire.js`, `125-audio-caisse.js` | **menu Inventaire** : la scène (trois feuilles de papier : le ciel, le blé à l'horizon, le champ où la caisse est posée), l'ouverture d'une caisse, les pages Skins et Caisses, leurs sons (rien que des enregistrements ralentis, aucune note de synthèse) |
 | `src/js/74-inventaire.js` | **sac** : sac en grille, armes et leurs emplacements, objets à terre, glisser-déposer, manette ; `jauges` : dégâts, recul, chargeur |
 | `src/js/48-pencher.js` | inclinaison automatique en visant près d'un bord |
 | `src/js/52-allonge.js` | s'allonger, ramper, plonger ; place au-dessus de la tête ; discrétion face aux ennemis |

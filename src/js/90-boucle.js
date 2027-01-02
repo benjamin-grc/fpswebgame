@@ -434,6 +434,7 @@ window.__g = {
   porte_de,
   fabriquer,
   frapper,
+  preparerArme,
   tickVitrine,
   dessinerVitrine,
   recevoirColl,

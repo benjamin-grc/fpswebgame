@@ -1,4 +1,4 @@
-/* ---------- la vitrine : une arme ou une caisse en grand, et l'ouverture des caisses ---------- */
+/* ---------- la vitrine : une arme ou une caisse en grand ; l'ouverture est dans 79975-ouverture.js ---------- */
 // Un petit monde à part, dessiné à la place du jeu pendant que l'inventaire est ouvert. Il a les mêmes lumières que l'arme en main,
 // et la caméra reste à l'origine : les matières y sont donc les mêmes, et déjà prêtes.
 const vit = {
@@ -14,7 +14,10 @@ const vit = {
   t: 0,
   choc: new Sp(260, 13), // la scène tremble
   ecrase: new Sp(300, 11),
-  penche: new Sp(190, 9)
+  penche: new Sp(190, 9),
+  zoom: new Sp(170, 12),
+  ble: new Sp(38, 3.2), // le blé couché par un choc
+  base: -0.66 // où est le sol, sous l'objet
 };
 const LOIN = 4; // distance de l'objet
 {
@@ -31,33 +34,113 @@ const LOIN = 4; // distance de l'objet
       ray: {value: 0.35},
       nu: {value: 0},
       c: {value: new T.Color('#c9a45a')},
-      ec: {value: 0} // l'éclair
+      ec: {value: 0}, // l'éclair
+      sol: {value: -0.4}, // hauteur de l'horizon, et du pied de la caisse, entre -1 et 1
+      pied: {value: -0.66},
+      feu: {value: 0}, // la lumière qui sort de la caisse
+      va: {value: 0}, // le blé qui se couche
+      vue: {value: new T.Vector2(0, 1)}, // de combien la caméra s'est levée, et son grossissement
+      im: {value: noir_}
     }),
-    f = new T.Mesh(
-      new T.PlaneGeometry(2, 2),
-      new T.ShaderMaterial({
-        depthTest: false,
-        depthWrite: false,
-        toneMapped: false,
-        uniforms: u,
-        vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=vec4(position.xy,1.,1.);}',
-        // un ciel d'affiche, un soleil découpé aux ciseaux, et ses rayons
-        fragmentShader: `varying vec2 p;uniform float t,k,ray,nu,ec;uniform vec3 c;
+    commun = `varying vec2 p;uniform float t,k,ray,nu,ec,sol,pied,feu,va;uniform vec3 c;uniform sampler2D im;
  float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}
- void main(){vec2 q=vec2(p.x*k,p.y+.02)/min(1.,k*1.12);float r=length(q),a=atan(q.y,q.x),w=fwidth(r)*1.2;
+ // le haut du champ, coupé aux ciseaux
+ float bord(float x){return sol+.016*sin(x*2.3+.8)+.010*sin(x*5.9+2.)+.004*sin(x*17.);}\n`,
+    // ce qui laisse voir dessous, mais se dessine avant les objets : three.js garderait le transparent pour la fin
+    sous = (de, sur) => ({blending: T.CustomBlending, blendSrc: de, blendDst: sur}),
+    // trois feuilles de papier l'une sur l'autre, derrière tout le reste
+    feuille = (rang, f) => {
+      const m = new T.Mesh(
+        new T.PlaneGeometry(2, 2),
+        new T.ShaderMaterial({
+          depthTest: false,
+          depthWrite: false,
+          toneMapped: false,
+          ...sous(T.OneFactor, T.OneMinusSrcAlphaFactor),
+          uniforms: u,
+          // le décor suit la caméra : il tremble et s'approche avec elle
+          vertexShader:
+            'varying vec2 p;uniform vec2 vue;void main(){p=position.xy/vue.y+vec2(0.,vue.x);gl_Position=vec4(position.xy,1.,1.);}',
+          fragmentShader: commun + f
+        })
+      );
+      m.frustumCulled = false;
+      m.renderOrder = rang;
+      vit.s.add(m);
+    };
+  // le ciel, le soleil et ses rayons ; puis les faisceaux qui sortent de la caisse
+  feuille(
+    -12,
+    `void main(){vec2 q=vec2(p.x*k,p.y+.02)/min(1.,k*1.12);float r=length(q),a=atan(q.y,q.x),w=fwidth(r)*1.2;
   vec3 ciel=mix(vec3(.576,.678,.655),vec3(.095,.125,.215),nu),s=mix(ciel,c,mix(.30,.34,nu));
   float n=14.,x=fract(a/6.28318*n+t*.022),b=fwidth(a)*n*.17,ra=smoothstep(.5-b,.5,x)-smoothstep(1.-b,1.,x);
   ra*=smoothstep(3.1,.55,r);vec3 o=mix(ciel,s,ra*ray);
+  // quand la caisse s'ouvre, deux ronds de lumière derrière l'arme, pour que son ombre se détache
+  if(feu>.3){vec3 lu=mix(c,vec3(1.,.95,.85),.35);float z=feu*1.5+.03*sin(a*5.+1.);o=mix(o,lu,(.20+.16*nu)*(1.-smoothstep(z-w,z,r)));z*=.74;o=mix(o,lu,(.16+.20*nu)*(1.-smoothstep(z-w,z,r)));}
   float bo=.735+.018*sin(a*3.+.6)+.012*sin(a*7.+2.)+.008*sin(a*11.);
   vec3 so=mix(mix(vec3(.88,.80,.63),vec3(.72,.76,.84),nu),c,.20+.45*clamp(ray-.35,0.,1.));
   o=mix(o,o*.90,(1.-smoothstep(bo,bo+.05,length(q-vec2(-.02,-.03))))*.8);
   o=mix(o,so,1.-smoothstep(bo-w,bo,r));o=mix(o,so*1.045,1.-smoothstep(bo*.72-w,bo*.72,length(q-vec2(.01,.015))));
+  if(feu>.01){vec2 d=vec2(p.x*k,p.y-pied-.16);float l=length(d),g=atan(d.y,d.x),m=0.;
+   for(int i=0;i<11;i++){float f=float(i),z=h(vec2(f,3.)),e=.30+f*.254+.05*(z-.5)+.03*sin(t*(.6+z)+f*2.),y=(.028+.05*h(vec2(f,7.)))*(.8+.2*sin(t*3.+f)),n=feu*(.95+1.1*h(vec2(f,11.)));
+    float v=abs(g-e)*l;m=max(m,(1.-smoothstep(y*l-.006,y*l,v))*(1.-smoothstep(n-.01,n,l+.1*sin(g*30.)*.2)));}
+   o=mix(o,mix(c,vec3(1.,.95,.82),.55),m*min(.72,.35+feu*.3));}
   o+=(h(gl_FragCoord.xy)-.5)*.035;o=mix(o,vec3(.99,.95,.86),ec);gl_FragColor=vec4(o,1.);}`
-      })
-    );
-  f.frustumCulled = false;
-  f.renderOrder = -10;
-  vit.s.add(f);
+  );
+  // le blé, debout sur l'horizon : trois rangs, le plus loin est le plus petit et le plus pâle
+  feuille(
+    -11,
+    `vec4 rang(float ta,float de,float pale,float f){float y=(p.y-bord(p.x*k)+.02)/ta+.33;if(y<0.||y>1.)return vec4(0.);
+   float x=p.x*k/ta/4.958+de-(.020*sin(t*1.1+p.x*2.+f)+.012*sin(t*2.3+p.x*5.+f)+va*.05)*y*y;
+   vec4 q=texture2D(im,vec2(x,y));q.rgb=mix(q.rgb,mix(vec3(.80,.74,.56)*q.a,vec3(.20,.25,.38)*q.a,nu),pale);return q;}
+  void main(){float e=clamp(k,.75,1.6)/1.6;vec4 o=rang(.34*e,.13,.55,0.),q=rang(.42*e,.47,.25,1.7);o=q+o*(1.-q.a);q=rang(.52*e,.81,0.,3.1);o=q+o*(1.-q.a);
+   if(o.a<.004)discard;o.rgb=mix(o.rgb,vec3(.99,.95,.86)*o.a,ec);gl_FragColor=o;}`
+  );
+  // le champ fauché, où la caisse est posée
+  feuille(
+    -10,
+    `void main(){float x=p.x*k,g=bord(x),w=fwidth(p.y)*1.2,a=smoothstep(g+w,g,p.y);if(a<=0.)discard;
+   float u=g-.11+.03*sin(x*1.3+2.)+.008*sin(x*7.),v=g-.34-.035*sin(x*1.1+.4)+.009*sin(x*6.+1.);
+   vec3 A=mix(vec3(.776,.632,.372),vec3(.165,.205,.315),nu),B=mix(vec3(.822,.692,.440),vec3(.195,.238,.355),nu),D=mix(vec3(.745,.598,.345),vec3(.145,.180,.285),nu);
+   vec3 o=mix(A,B,smoothstep(u+w,u,p.y));o=mix(o,D,smoothstep(v+w,v,p.y));
+   // les lignes du chaume, serrées au loin
+   float z=(g-p.y)*3.,li=fract(log(z+.16)*5.5+.05*sin(x*9.)),ch=step(.80,li)*step(.42,h(floor(vec2(x*(9.-min(z,1.)*4.)+floor(log(z+.16)*5.5)*3.7,log(z+.16)*5.5))));o*=1.-.075*ch;
+   float l=length(vec2(x,(p.y-pied)*2.9));o=mix(o,mix(o,mix(c,vec3(1.,.93,.76),.5),.62),feu*(.55*(1.-smoothstep(.985,1.,l/.74))+.45*(1.-smoothstep(.985,1.,l/1.05))));
+   o+=(h(gl_FragCoord.xy)-.5)*.035;o=mix(o,vec3(.99,.95,.86),ec*.85);gl_FragColor=vec4(o*a,a);}`
+  );
+  // l'ombre de la caisse sur le chaume
+  const f = new T.Shape(
+    [
+      [-0.52, -0.5],
+      [0.5, -0.53],
+      [0.66, 0.1],
+      [0.55, 0.56],
+      [-0.5, 0.58],
+      [-0.57, 0.05]
+    ].map(q => new T.Vector2(...q))
+  );
+  vit.ombre = new T.Mesh(
+    new T.ShapeGeometry(f).rotateX(-PI / 2),
+    new T.MeshBasicMaterial({
+      // elle assombrit ce qu'il y a dessous
+      ...sous(T.ZeroFactor, T.SrcColorFactor),
+      depthWrite: false,
+      depthTest: false,
+      toneMapped: false
+    })
+  );
+  vit.ombre.renderOrder = -9;
+  vit.ombre.rotation.order = 'XYZ';
+  vit.s.add(vit.ombre);
+}
+// le blé de l'accueil, chargé quand on ouvre l'inventaire
+const bles_ = {};
+function planterBle(nuit) {
+  const t = (bles_[+nuit] ||= new T.TextureLoader().load(nuit ? 'IMAGE(ble3-nuit.webp)' : 'IMAGE(ble3.webp)'));
+  t.wrapS = T.RepeatWrapping;
+  t.premultiplyAlpha = true;
+  vit.u.im.value = t;
+  vit.u.nu.value = +nuit;
 }
 /* éclats de bois et confettis de papier */
 const miettes = {
@@ -104,6 +187,45 @@ function volerMiettes(dt) {
     miettes.im.setMatrixAt(i, _o.matrix);
   });
   miettes.im.instanceMatrix.needsUpdate = true;
+}
+/* la poussière : des ronds de papier qui gonflent et s'en vont */
+const bouffees = {
+  n: 34,
+  l: [],
+  i: 0,
+  im: new T.InstancedMesh(new T.CircleGeometry(1, 11), new T.MeshBasicMaterial({toneMapped: false, depthWrite: false}), 34)
+};
+for (let i = 0; i < bouffees.n; i++) {
+  bouffees.im.setColorAt(i, new T.Color(1, 1, 1));
+  bouffees.l.push({v: 0, d: 1, p: V(), u: V(), r: 0});
+}
+bouffees.im.frustumCulled = false;
+vit.s.add(bouffees.im);
+function bouffee(x, y, z, vx, vy, vz, r, vie, coul) {
+  const q = bouffees.l[(bouffees.i = (bouffees.i + 1) % bouffees.n)];
+  q.v = q.d = vie;
+  q.p.set(x, y, z);
+  q.u.set(vx, vy, vz);
+  q.r = r;
+  bouffees.im.setColorAt(bouffees.i, C(coul || (vit.u.nu.value ? ['#4a587e', '#5a6a94'] : ['#f0dfb4', '#e6cd95'])[bouffees.i % 2]));
+  bouffees.im.instanceColor.needsUpdate = true;
+}
+function soufflerBouffees(dt) {
+  bouffees.l.forEach((q, i) => {
+    if (q.v > 0) {
+      q.v -= dt;
+      q.u.multiplyScalar(exp(-3.2 * dt));
+      q.p.addScaledVector(q.u, dt);
+    }
+    const k = clamp(1 - q.v / q.d, 0, 1);
+    _o.position.copy(q.p);
+    _o.rotation.set(0, 0, i * 1.7);
+    // gonfle vite, puis se vide
+    _o.scale.setScalar(q.v > 0 ? q.r * (1 - (1 - k) ** 4) * (1 - k ** 3) : 0);
+    _o.updateMatrix();
+    bouffees.im.setMatrixAt(i, _o.matrix);
+  });
+  bouffees.im.instanceMatrix.needsUpdate = true;
 }
 /* ---------- les trois caisses, en morceaux qui se détachent ---------- */
 // en millimètres, comme les armes ; chaque morceau : [modèle, place, d'où il part quand la caisse cède]
@@ -323,7 +445,7 @@ function construireCaisse(k) {
     new T.MeshBasicMaterial({color: '#1a1310', toneMapped: false})
   );
   g.add(coeur);
-  g.userData = {bouts, coeur, h: H_ / 1e3};
+  g.userData = {bouts, coeur, h: H_ / 1e3, l: L / 1e3, p: P / 1e3};
   return g;
 }
 // la voile du largage : des fuseaux crème et brique, et ses suspentes
@@ -419,193 +541,7 @@ function remonter_(g) {
   }
   g.userData.coeur.material.color.set('#1a1310');
   g.userData.coeur.visible = true;
-}
-/* ---------- ouvrir ---------- */
-const DURE = {tombe: 0.5, largue: 1.5, casse: 1.35};
-function commencer(r) {
-  vit.cle = 'ouvre';
-  for (const o of [...vit.objet.children]) vit.objet.remove(o);
-  const g = (caisses_[r.k] ||= construireCaisse(r.k));
-  remonter_(g);
-  vit.q = new T.Group().add(g);
-  vit.objet.add(vit.q);
-  vit.ouv = {...r, g, ph: 'tombe', t: 0, coups: 0, arme: null, vu: 0, y: 3};
-  vit.tourne = 0.55;
-  vit.va = 0;
-  vit.u.ec.value = 0;
-  if (r.k === 'l') {
-    vit.ouv.voile = vit.voile || (vit.voile = parachute());
-    vit.ouv.voile.visible = true;
-    vit.ouv.voile.scale.setScalar(1);
-    vit.ouv.voile.position.set(0, 0.41, 0);
-    vit.q.add(vit.ouv.voile);
-  }
-  for (const q of miettes.l) q.v = 0;
-}
-// un coup sur la caisse : au troisième, elle cède
-function frapper() {
-  const o = vit.ouv;
-  if (!o || o.ph !== 'attend') return;
-  const n = ++o.coups,
-    s = n % 2 ? 1 : -1;
-  vit.penche.v += s * 5.2;
-  vit.ecrase.v -= 2.6;
-  vit.choc.v += 1.5 + n;
-  A.coupCaisse(n, o.r, o.k);
-  rumble(0.5 + n * 0.15, 0.6, 80 + n * 30);
-  for (const b of o.g.userData.bouts) {
-    const u = b.userData;
-    b.position.copy(u.p).addScaledVector(u.n, n * rnd(0.003, 0.011));
-    b.rotation.set((u.r0 || 0) + sr() * 0.035 * n, sr() * 0.03 * n, sr() * 0.035 * n);
-  }
-  for (let i = 0; i < 9 + n * 4; i++)
-    miette(
-      sr() * 0.4,
-      sr() * 0.25 - 0.3,
-      -LOIN + 0.5,
-      sr() * 2.2,
-      rnd(0.4, 2.2),
-      rnd(0.2, 1),
-      rnd(0.03, 0.09),
-      rnd(0.012, 0.03),
-      ['#b08a57', '#7d5b37', '#d6b67d'][i % 3],
-      0.6,
-      rnd(0.5, 1)
-    );
-  if (n < 3) return;
-  // elle éclate
-  o.ph = 'casse';
-  o.t = 0;
-  acter('', []);
-  vit.u.ec.value = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 0.75;
-  for (const b of o.g.userData.bouts) {
-    const u = b.userData,
-      f = rnd(1.5, 3.2);
-    u.v.set(u.n.x * f + sr() * 0.7, u.n.y * f * 0.8 + rnd(0.8, 2.6), u.n.z * f + sr() * 0.5);
-    u.w.set(sr() * 9, sr() * 9, sr() * 9);
-  }
-  o.g.userData.coeur.visible = false;
-  const m = MOTIF[o.id],
-    teintes = [RARETES[o.r].c, RARETES[o.r].c, '#e6decb', '#c9a45a', m.t[1], '#f1e3bd'];
-  for (let i = 0; i < 60 + o.r * 35; i++) {
-    const a = rnd(6.28),
-      f = rnd(0.5, 3.4);
-    miette(
-      cos(a) * 0.15,
-      sr() * 0.2 - 0.25,
-      -LOIN + sin(a) * 0.15,
-      cos(a) * f,
-      rnd(1.2, 4.4),
-      sin(a) * f * 0.5 + 0.5,
-      rnd(0.03, 0.075),
-      rnd(0.03, 0.06),
-      teintes[i % 6],
-      rnd(1.4, 2.6),
-      rnd(1.6, 3.2)
-    );
-  }
-  o.arme = armeEnVitrine(o.i, o.id);
-  vit.objet.add(o.arme);
-  A.eclatCaisse(o.r, o.k);
-  rumble(1, 1, 260);
-}
-function tickOuverture(dt) {
-  const o = vit.ouv,
-    c = RARETES[o.r].c,
-    g = o.g;
-  o.t += dt;
-  if (o.ph === 'tombe') {
-    const d = o.voile ? DURE.largue : DURE.tombe,
-      u = min(1, o.t / d);
-    o.y = o.voile ? 1.9 * (1 - u) ** 1.25 : 2.3 * (1 - u * u);
-    vit.q.rotation.z = o.voile ? sin(o.t * 4.2) * 0.13 * (1 - u) : (1 - u) * 0.5;
-    if (u < 1) return;
-    o.ph = 'attend';
-    o.t = 0;
-    o.y = vit.q.rotation.z = 0;
-    vit.ecrase.v -= 4.6;
-    vit.choc.v += 3;
-    A.poseCaisse(o.k);
-    rumble(0.7, 0.3, 120);
-    for (let i = 0; i < 22; i++)
-      miette(
-        sr() * 0.5,
-        -0.66,
-        -LOIN + 0.3,
-        sr() * 2.4,
-        rnd(0.3, 1.5),
-        0.4,
-        rnd(0.02, 0.06),
-        0.012,
-        i % 2 ? '#e2c27c' : '#c9a45a',
-        1.4,
-        rnd(0.5, 1.1)
-      );
-    bleSecoue();
-    dirOuverture();
-  }
-  if (o.voile && o.ph !== 'tombe' && o.voile.visible) {
-    // la voile se vide et glisse derrière
-    o.vu += dt;
-    const k = min(1, o.vu / 0.8);
-    o.voile.scale.set(1 + k * 0.5, max(0.02, 1 - k), 1 + k * 0.3);
-    o.voile.position.set(-0.4 * k, 0.41 - k * 0.5, -0.5 * k);
-    o.voile.visible = k < 1;
-  }
-  if (o.ph === 'attend') {
-    // elle remue toute seule, de plus en plus
-    if (o.t > 1.5) {
-      o.t = 0;
-      vit.penche.v += sr() * (0.7 + o.coups * 0.9);
-    }
-    const k = o.coups / 3,
-      pu = 0.85 + 0.15 * sin(vit.t * 5);
-    // la couleur de ce qu'elle contient ne se devine qu'au deuxième coup
-    g.userData.coeur.material.color.set(o.coups > 1 ? c : '#ffe2a8').multiplyScalar(0.08 + k * 1.5 * pu);
-    vit.u.ray.value = damp(vit.u.ray.value, 0.35 + k * 0.5, 6, dt);
-    vit.u.c.value.lerp(_coul.set(o.coups > 1 ? c : '#c9a45a'), 1 - exp(-6 * dt));
-    vit.lampe.intensity = damp(vit.lampe.intensity, k * 5, 8, dt);
-    vit.lampe.color.set(o.coups > 1 ? c : '#ffc070');
-  }
-  if (o.ph === 'casse' || o.ph === 'montre') {
-    for (const b of g.userData.bouts) {
-      const u = b.userData;
-      if (!b.visible) continue;
-      u.v.y -= 7.5 * dt;
-      b.position.addScaledVector(u.v, dt * 0.62);
-      b.rotation.x += u.w.x * dt;
-      b.rotation.y += u.w.y * dt;
-      b.rotation.z += u.w.z * dt;
-      if (b.position.y < -2) b.visible = false;
-    }
-    vit.u.ec.value *= exp(-7 * dt);
-    vit.u.c.value.lerp(_coul.set(c), 1 - exp(-9 * dt));
-    vit.u.ray.value = damp(vit.u.ray.value, 1.05 + o.r * 0.13, 7, dt);
-    vit.lampe.intensity = damp(vit.lampe.intensity, 0, 2, dt);
-    // l'arme jaillit, tourne, et se pose de profil
-    const u = min(1, o.t / DURE.casse),
-      e = 1 - (1 - u) ** 3,
-      s = ajuster(o.arme);
-    if (o.ph === 'casse') {
-      o.arme.scale.setScalar(s * (0.25 + 0.75 * retourSouple(min(1, o.t / 0.7))));
-      o.arme.rotation.set(0, (1 - e) * -11, (1 - e) * 0.5);
-      o.arme.position.set(0, lerp(-0.3, 0.14, retourSouple(min(1, o.t / 0.8))), -LOIN);
-      vit.tourne = vit.va = 0;
-      if (o.t > 0.62 && !o.dit) {
-        o.dit = 1;
-        A.carton(o.r);
-        direResultat(o);
-      }
-      if (u >= 1) {
-        o.ph = 'montre';
-        vit.t0 = vit.t;
-      }
-    } else {
-      o.arme.scale.setScalar(s);
-      o.arme.position.set(0, 0.14 + sin((vit.t - vit.t0) * 1.3) * 0.018, -LOIN);
-      o.arme.rotation.set(sin((vit.t - vit.t0) * 0.7) * 0.05, vit.tourne + sin((vit.t - vit.t0) * 0.55) * 0.3, 0);
-    }
-  }
+  if (g.userData.nid) g.userData.nid.visible = false;
 }
 const _coul = new T.Color();
 function tickVitrine(dt) {
@@ -618,7 +554,10 @@ function tickVitrine(dt) {
   vit.choc.up(dt);
   vit.ecrase.up(dt);
   vit.penche.up(dt);
+  vit.c.zoom = 1 + vit.zoom.up(dt);
+  u.va.value = vit.ble.up(dt);
   volerMiettes(dt);
+  soufflerBouffees(dt);
   // on fait tourner l'arme avec la souris ; lâchée, elle finit sa course puis reprend son tour
   if (!vit.tenu) {
     vit.tourne += vit.va * dt;
@@ -629,27 +568,51 @@ function tickVitrine(dt) {
   else {
     u.ray.value = damp(u.ray.value, 0.35, 5, dt);
     u.ec.value = 0;
+    u.feu.value = damp(u.feu.value, 0, 6, dt);
     vit.lampe.intensity = 0;
     const r = vit.rar === undefined ? '#c9a45a' : RARETES[vit.rar].c;
     u.c.value.lerp(_coul.set(r), 1 - exp(-7 * dt));
   }
   const q = vit.q;
   if (!q) return;
-  const e = vit.ecrase.x,
-    caisse = vit.cle.startsWith('caisse') || (o && o.ph !== 'casse' && o.ph !== 'montre');
-  if (caisse) {
-    vit.pop = min(1, (vit.pop ?? 1) + dt * 4);
-    const s = min(o ? 2.25 : 1.95, 3.2 * vit.c.aspect) * (o ? 1 : 0.85 + 0.15 * retourSouple(vit.pop));
-    q.scale.set(s * (1 - e * 0.5), s * (1 + e), s * (1 - e * 0.5));
-    q.position.set(0, (o ? o.y - 0.36 : -0.1) + e * 0.12, -LOIN);
-    q.rotation.set(0.2, vit.tourne, (o && o.ph === 'tombe' ? q.rotation.z : 0) + vit.penche.x * 0.35);
-  } else if (!o) {
+  // le sol : plus haut sur un écran étroit, où tout est plus petit ; et sous une arme seule, juste un horizon
+  const caisse = o || vit.cle.startsWith('caisse'),
+    a = vit.c.aspect,
+    large = clamp((a - 0.6) / 0.6, 0, 1);
+  vit.base = o ? -0.36 - 0.27 * large : -0.3 - 0.13 * large;
+  const pied = vit.base / (LOIN * tan((vit.c.fov * deg) / 2));
+  u.pied.value = pied;
+  u.sol.value = damp(u.sol.value, caisse ? pied + 0.13 + 0.1 * large : -0.5 + 0.12 * (1 - large), 9, dt);
+  vit.ombre.visible = !!caisse;
+  if (caisse) poserCaisse(o, a, dt);
+  else {
     vit.pop = min(1, vit.pop + dt * 3.4);
     q.scale.setScalar(ajuster(q) * (0.9 + 0.1 * retourSouple(vit.pop)));
-    q.position.set(0, sin(vit.t * 1.3) * 0.015, -LOIN);
+    q.position.set(0, 0.04 + sin(vit.t * 1.3) * 0.015, -LOIN);
     q.rotation.set(0.04 + sin(vit.t * 0.7) * 0.03, vit.tourne + sin(vit.t * 0.45) * 0.26, 0);
   }
-  if (q.userData.l && !caisse) q.visible = true;
+}
+// la caisse, le fond posé sur le sol, et son ombre
+function poserCaisse(o, a, dt) {
+  const q = o ? o.q : vit.q,
+    e = vit.ecrase.x,
+    ouverte = o && (o.ph === 'casse' || o.ph === 'montre'),
+    {l, h, p} = q.children[0].userData,
+    P = 0.2; // on la voit d'un peu au-dessus
+  vit.pop = min(1, (vit.pop ?? 1) + dt * 4);
+  const s = (vit.q0s = min(o ? 2.2 : 1.66, 2.75 * a) * (o ? 1 : 0.85 + 0.15 * retourSouple(vit.pop))),
+    m = (h / 2) * s * (1 + e),
+    y = o ? max(0, o.y) : 0,
+    tour = ouverte ? o.yaw : vit.tourne;
+  q.scale.set(s * (1 - e * 0.5), s * (1 + e), s * (1 - e * 0.5));
+  q.position.set(0, vit.base + m * cos(P) + y, -LOIN + m * sin(P));
+  q.rotation.set(P, tour, (o && o.ph === 'tombe' ? q.rotation.z : 0) + (ouverte ? 0 : vit.penche.x * 0.35));
+  // de haut, l'ombre est petite et pâle
+  const k = min(1, y / 2);
+  vit.ombre.position.set(0, vit.base, -LOIN);
+  vit.ombre.rotation.set(P, tour, 0);
+  vit.ombre.scale.set(l * s * 1.2 * (1 - k * 0.45), 1, p * s * 1.25 * (1 - k * 0.45));
+  vit.ombre.material.color.setRGB(1, 1, 1).lerp(C('#a58a6c'), (ouverte ? 0.5 : 1) * (1 - k * 0.8));
 }
 // la scène occupe la place que lui laisse la page
 function dessinerVitrine() {
@@ -660,6 +623,7 @@ function dessinerVitrine() {
     oeil = gOeil.oeil.value.clone();
   vit.c.position.set(0, 0, 0);
   vit.c.rotation.set(vit.choc.x * 0.006, 0, vit.choc.x * 0.008);
+  vit.u.vue.value.set((vit.choc.x * 0.006) / tan((vit.c.fov * deg) / 2), vit.c.zoom);
   // la lumière du lieu où l'on a laissé sa partie n'a rien à faire ici
   gNuit.nt.value = 0;
   ren.setRenderTarget(null);
