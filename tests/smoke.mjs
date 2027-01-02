@@ -164,7 +164,8 @@ const para = await ev(
  for(const k in o)o[k]=+o[k].toFixed(2);return o})()`
 );
 console.log('parallaxe (pixels)', JSON.stringify(para));
-assert.ok(para.bouge > para.pose + 2.5 && para.apres < 5 && para.loin < 0.3, 'parallaxe fausse');
+// un peu, mais pas plus : au-delà, elle agace
+assert.ok(para.bouge > para.pose + 0.8 && para.bouge < 3.2 && para.apres < 2 && para.loin < 0.3, 'parallaxe fausse');
 console.log('justesse à 47 m :', just, '/ 16');
 assert.ok(just >= 10, 'la visée ne tombe pas juste');
 // impacts : l'acier sonne, l'ennemi encaisse puis tombe, le mur cède
