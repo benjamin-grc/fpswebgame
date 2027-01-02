@@ -166,6 +166,11 @@ function toutPreparer() {
   scene.remove(f, c);
   vs.remove(...l);
   c.geometry.dispose();
+  // et la lunette, pour que la première visée ne bute pas
+  tailleOculaire();
+  ren.setRenderTarget(lun.im);
+  ren.render(post.s, post.c);
+  ren.setRenderTarget(null);
 }
 /* ---------- cadence : la taille du décor suit la machine, pour que l'image ne saccade jamais ---------- */
 // une demi-seconde de mesure à la fois. Trop lent : un cran de moins, et si cela n'y change rien c'est que la carte
@@ -394,6 +399,8 @@ window.__g = {
     return SV;
   },
   lean,
+  lun,
+  axeLunette,
   castWorld,
   hitR,
   bullet,

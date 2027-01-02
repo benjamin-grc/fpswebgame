@@ -8,7 +8,7 @@ export const DUEL = `(o)=>{const g=__g,m=g.me,b=g.bots[0],V=THREE.Vector3,D=Math
   while(t<o.max&&!b.dead){
    if((sw-=1/60)<0){sw=R(.5,1.4);vx=o.v*[-1,0,1][Math.random()*3|0]}b.p.x=Math.max(82,Math.min(90,b.p.x+vx/60));b.v.set(vx,0,0);
    // où pointe vraiment l'arme, comme le joueur le voit dans son viseur
-   const q=new V(0,0,-1).transformDirection(w.g.matrixWorld),kk=Math.tan(g.cam.fov*D/2)/Math.tan(26*D),sc=w.scope&&m.ads>.86,d=new V(sc?0:-q.x/q.z*kk,sc?0:-q.y/q.z*kk,-1).normalize().transformDirection(g.cam.matrixWorld),c=g.cam.position;
+   const sc=w.scope&&m.ads>.86,q=sc?g.axeLunette(new V()):new V(0,0,-1).transformDirection(w.g.matrixWorld),kk=sc?1:Math.tan(g.cam.fov*D/2)/Math.tan(26*D),d=new V(-q.x/q.z*kk,-q.y/q.z*kk,-1).normalize().transformDirection(g.cam.matrixWorld),c=g.cam.position;
    const ex=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z))-Math.atan2(-d.x,-d.z),ey=Math.atan2(b.p.y+o.y-c.y,Math.hypot(b.p.x-c.x,b.p.z-c.z))-Math.asin(d.y);
    const dir=Math.atan2(-(b.p.x-c.x),-(b.p.z-c.z));seen.push([Math.atan2(Math.sin(ex),Math.cos(ex)),ey,dir]);const iL=Math.max(0,seen.length-12),s0=seen[iL],vb=(s0[2]-seen[Math.max(0,iL-8)][2])*60/8*.85,s=[s0[0]+vb*.18,s0[1]];
    nx+=(R(-1,1)*.02-nx)*.1;ny+=(R(-1,1)*.02-ny)*.1;uX+=((s0[0]*4.6+vb+nx)-uX)*.35;uY+=((s[1]*4.6+ny)-uY)*.35;

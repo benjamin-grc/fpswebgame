@@ -174,7 +174,8 @@ assert.equal(st.b, 14);
 // le halo de chaque arme au sol : un seul par objet visible, refait à chaque image, là où est l'objet
 await run(260);
 {
-  const h = await ev(`(()=>{const g=__g,L=g.items.filter(i=>i.g.visible&&i.rar!==undefined&&(i.k==='w'||i.k==='x')),M=new THREE.Matrix4(),p=new THREE.Vector3();let n=0,loin=0;
+  const h =
+    await ev(`(()=>{const g=__g,L=g.items.filter(i=>i.g.visible&&i.rar!==undefined&&(i.k==='w'||i.k==='x')),M=new THREE.Matrix4(),p=new THREE.Vector3();let n=0,loin=0;
 g.scene.traverse(o=>{if(!o.isInstancedMesh||o.geometry.type!=='PlaneGeometry'||o.instanceMatrix.count!==200)return;for(let k=0;k<o.count;k++){n++;o.getMatrixAt(k,M);p.setFromMatrixPosition(M);if(!L.some(i=>Math.hypot(i.g.position.x-p.x,i.g.position.z-p.z)<.01))loin++}});return{n,objets:L.length,loin}})()`);
   console.log('halos', h);
   assert.equal(h.n, h.objets);
@@ -436,7 +437,7 @@ assert.ok(fat[1] > fat[0] * 1.5 && fat[2] > 0.9);
 await go('range');
 const tombe = JSON.parse(
   await ev(`(()=>{const g=__g,m=g.me,l=[],f=(n)=>{for(let k=0;k<n;k++)g.step(1/60)},
-    vu=()=>[!document.getElementById('scope').hidden,Math.round(g.cam.fov),!document.getElementById('cross').hidden];
+    vu=()=>[g.lun.al>.5,Math.round(g.cam.fov),!document.getElementById('cross').hidden];
     const lunettes=g.W.map((w,i)=>i).filter(i=>g.W[i].scope);
     for(const i of [0,lunettes[0]]){m.wi=i;m.sw=0;m.rel=0;m.dead=false;m.hp=100;g.inp.ads=true;f(90);const a=vu();
       g.hurt(m,5000,m,m.p,false,'',null,0);f(20);const b=vu();f(300);l.push([a,b,m.dead,m.ads,vu()])}
@@ -444,11 +445,25 @@ const tombe = JSON.parse(
 );
 console.log('tomber en visant', JSON.stringify(tombe));
 for (const [avant, apres, mort, ads, retour] of tombe[1]) {
-  assert.ok(avant[1] < tombe[0] - 8, 'il ne visait pas : ' + avant);
+  assert.ok(avant[1] < tombe[0] - 5, 'il ne visait pas : ' + avant);
   assert.ok(!apres[0] && !apres[2] && apres[1] >= tombe[0] - 2, 'mort, on reste l’œil au viseur : ' + apres);
   assert.deepEqual([mort, ads, retour[0]], [false, 0, false]);
 }
 assert.ok(tombe[1][1][0][0], 'la lunette ne s’affichait pas');
+// la lunette : seul son verre grossit, et la balle part au milieu de son image
+await go('range');
+const verre = JSON.parse(
+  await ev(`(()=>{const g=__g,m=g.me,i=1,w=g.W[i];g.monter(i,{vis:'x6'});m.wi=i;m.sw=0;m.rel=0;m.yaw=0;m.pitch=0;g.inp.ads=true;
+    for(let k=0;k<160;k++)g.step(1/60);g.draw();
+    const q=new THREE.Vector3().copy(w.ocu).applyMatrix4(w.g.matrixWorld).project(g.vc),n=g.bul.length,c=g.cam.rotation;
+    const avant=[c.x,c.y,c.z,g.cam.aspect];g.draw();const apres=[c.x,c.y,c.z,g.cam.aspect],a=g.axeLunette(new THREE.Vector3()).transformDirection(g.cam.matrixWorld);
+    g.inp.q=.1;g.step(1/240);const b=g.bul[g.bul.length-1],o=g.cam.position,but=o.clone().addScaledVector(a,100),d=(b.v||b.d).clone().normalize(),p=b.p.clone().addScaledVector(d,but.clone().sub(b.p).dot(d));
+    return JSON.stringify({fov:Math.round(g.cam.fov),zoom:g.lun.zoom,verre:[q.x,q.y].map(v=>+v.toFixed(2)),pareil:avant.every((v,k)=>Math.abs(v-apres[k])<1e-6),ecart:+p.distanceTo(but).toFixed(2),image:g.lun.im.width})})()`)
+);
+console.log('lunette', JSON.stringify(verre));
+assert.ok(verre.fov > 65 && verre.zoom === 6 && verre.pareil && verre.image >= 192, 'la vue autour doit rester large');
+assert.ok(Math.abs(verre.verre[0]) < 0.2 && Math.abs(verre.verre[1]) < 0.2, 'le verre n’est pas devant l’œil');
+assert.ok(verre.ecart < 0.6, 'la balle ne part pas où l’on vise dans le verre');
 
 // ralenti au kill : le temps chute puis revient, sans toucher à la visée ni rester bloqué
 await go('loot');

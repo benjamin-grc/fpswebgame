@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,.seg input:focus-
 #tue.va .tn{animation:claque .24s cubic-bezier(.2,1.5,.4,1)}#tue.va :is(span,em){animation:venir .16s .1s backwards ease-out}#tue.va{animation:partir 1.9s forwards}
 @keyframes claque{0%{transform:scale(1.9) rotate(5deg);opacity:0}45%{opacity:1}}
 @keyframes partir{0%,82%{opacity:1}100%{opacity:0;transform:translate(-50%,14px) rotate(-1.6deg)}}
-#tip{position:absolute;left:50%;top:73%;transform:translateX(-50%);white-space:nowrap;padding:7px 17px 6px}#tip:empty{display:none}@media(max-width:1250px){#tip{top:62%}}
+#tip{position:absolute;left:50%;top:73%;transform:translateX(-50%);white-space:nowrap;padding:7px 17px 6px}#tip:empty{display:none}@media(max-width:1250px){#tip{top:62%}}#tip.bas{top:84%}
 kbd{font:600 14px/1 var(--jo);display:inline-block;min-width:24px;text-align:center;padding:5px 7px 4px;margin-right:4px;background:var(--cre);color:var(--mar);clip-path:polygon(0 2px,calc(100% - 2px) 0,100% calc(100% - 2px),3px 100%)}
 /* la carte : un rond taillé à la main, posé sur un papier clair */
 #carte{--d:168px;position:absolute;left:max(18px,env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:var(--d);height:var(--d)}
@@ -80,12 +80,6 @@ kbd{font:600 14px/1 var(--jo);display:inline-block;min-width:24px;text-align:cen
 #cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:8px;margin-left:-1px}
 #cross i:nth-child(3),#cross i:nth-child(4){width:8px;height:2px;margin-top:-1px}
 #cross i:nth-child(5){width:2px;height:2px;margin:-1px}
-/* lunette : le réticule ne bouge pas, le tube glisse un peu, l'ombre du bord glisse beaucoup */
-#scope{position:absolute;inset:0;overflow:hidden}
-#scope i{position:absolute;left:50%;top:50%;width:300vmax;height:300vmax;margin:-150vmax;will-change:transform}
-#omb{background:radial-gradient(circle at center,transparent 0 33vmin,rgba(12,13,17,.5) 37.5vmin,rgba(12,13,17,.96) 42vmin)}
-#tub{background:radial-gradient(circle at center,transparent 0 39.6vmin,#24272e 40vmin 40.7vmin,#0b0c10 41.2vmin)}
-#scope svg{overflow:visible;position:absolute;left:50%;top:50%;width:80vmin;height:80vmin;transform:translate(-50%,-50%)}
 /* roue des grenades */
 #roue{position:absolute;left:50%;top:50%;width:min(72vmin,380px);height:min(72vmin,380px);transform:translate(-50%,-50%);animation:apparait .12s ease-out;text-align:center;text-shadow:none}
 #roue svg{position:absolute;inset:0;width:100%;height:100%}

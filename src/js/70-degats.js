@@ -210,7 +210,6 @@ function astuce(t) {
   const m = !isT && /^(Maintenir )?([^:]{1,16}?)( pour .*)$/.exec(t);
   e.replaceChildren(...(m ? [m[1] || '', el('kbd', '', m[2]), m[3]] : [t]));
 }
-$('mil').setAttribute('d', [5, 10, 15, 20, 25, 30, 35].map(i => `M-1.6 ${i}h3.2M${i} -1.6v3.2M${-i} -1.6v3.2`).join(''));
 /* carte */
 MA.map = (() => {
   const mapS = document.createElement('canvas');

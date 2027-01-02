@@ -751,44 +751,102 @@ function fondre(modele, m) {
   o.castShadow = true;
   return g.add(o);
 }
-// organes de visée : deux plots carrés et une perle vive. [recul du cran, perle, écart, rayon du plot, rayon de la perle, base]
-const perleM = new T.MeshBasicMaterial({color: C('#f07a3a'), toneMapped: false});
+// organes de visée, fins : t : œilleton (o), grand anneau (f), cran (c) ou cran de pistolet à deux points clairs (p) ;
+// ar, av : recul du cran et du guidon ; b : là où ils sont posés ; an : anneau fin autour du guidon ; l : perle de laiton
+const perleM = new T.MeshBasicMaterial({color: C('#f5793b'), toneMapped: false}),
+  laitonM = new T.MeshBasicMaterial({color: C('#f0bd62'), toneMapped: false}),
+  ivoireM = new T.MeshBasicMaterial({color: C('#f1e9d4'), toneMapped: false});
 const MIRE = {
-  0: [0.03, -0.455, 0.0092, 0.0034, 0.0036, 0.079],
-  1: [0.03, -0.8, 0.0095, 0.0036, 0.0046, 0.05],
-  7: [0.03, -0.52, 0.0092, 0.0034, 0.0038, 0.0745],
-  8: [0.02, -0.5, 0.0092, 0.0034, 0.004, 0.053],
-  2: [0.018, -0.148, 0.0088, 0.0033, 0.0026, 0.04],
-  3: [0.02, -0.64, 0.0095, 0.0036, 0.0046, 0.046],
-  4: [0, -0.31, 0, 0, 0.0034, 0.05],
-  5: [-0.17, -0.59, 0.0098, 0.0038, 0.004, 0.05],
-  6: [0.025, -0.62, 0.0105, 0.004, 0.0046, 0.07],
-  9: [0.004, -0.236, 0.0088, 0.0033, 0.003, 0.044],
-  10: [-0.035, -0.42, 0.0098, 0.0036, 0.0042, 0.04],
-  11: [0.045, -0.165, 0.0095, 0.0036, 0.0038, 0.125],
-  12: [0.045, -0.125, 0.0092, 0.0034, 0.0032, 0.055],
-  13: [-0.13, -0.625, 0.0098, 0.0036, 0.0044, 0.048],
-  14: [0.03, -0.49, 0.0098, 0.0038, 0.0044, 0.078],
-  15: [-0.0, -0.62, 0.0105, 0.004, 0.0046, 0.064],
-  16: [0.034, -0.178, 0.0088, 0.0033, 0.0029, 0.06]
+  0: {t: 'o', ar: 0.03, av: -0.455, b: 0.079, an: 1},
+  1: {t: 'c', ar: 0.03, av: -0.8, b: 0.05, an: 1},
+  7: {t: 'o', ar: 0.03, av: -0.52, b: 0.0745, an: 1},
+  8: {t: 'c', ar: 0.02, av: -0.5, b: 0.053},
+  2: {t: 'p', ar: 0.018, av: -0.148, b: 0.04},
+  3: {t: 'f', ar: 0.02, av: -0.64, b: 0.046, l: 1},
+  4: {ar: 0, av: -0.31, b: 0.05},
+  5: {t: 'c', ar: -0.17, av: -0.59, b: 0.05},
+  6: {t: 'o', ar: 0.025, av: -0.62, b: 0.07, an: 1},
+  9: {t: 'p', ar: 0.004, av: -0.236, b: 0.044},
+  10: {t: 'c', ar: -0.035, av: -0.42, b: 0.04, l: 1},
+  11: {t: 'o', ar: 0.045, av: -0.165, b: 0.125},
+  12: {t: 'p', ar: 0.045, av: -0.125, b: 0.055},
+  13: {t: 'c', ar: -0.13, av: -0.625, b: 0.048, l: 1},
+  14: {t: 'o', ar: 0.03, av: -0.49, b: 0.078, an: 1},
+  15: {t: 'f', ar: 0, av: -0.62, b: 0.064},
+  16: {t: 'p', ar: 0.034, av: -0.178, b: 0.06}
 };
+// plaque mince, dessinée de face (x, y en millimètres) ; e : épaisseur
+function plaque(l, e) {
+  const s = new T.Shape(l.map(([x, y]) => new T.Vector2(x / 1e3, y / 1e3)));
+  return new T.ExtrudeGeometry(s, {depth: e / 1e3, bevelEnabled: false}).translate(0, 0, -e / 2e3);
+}
+// un pied qui s'affine de bas en haut
+const pied = (lb, lh, b, h, e) =>
+  plaque(
+    [
+      [-lb / 2, b],
+      [lb / 2, b],
+      [lh / 2, h],
+      [-lh / 2, h]
+    ],
+    e
+  );
 function mire(g, i) {
   const m = MIRE[i];
   if (!m) return;
-  const [zr, zf, e, r, p, b] = m,
-    k = new Mk(),
-    y = g.sy,
+  const k = new Mk(),
     dk_ = teinte(dk, i),
-    h = max(0.003, y + 0.0012 - b),
-    ht = max(0.012, y - p - b - 0.004);
-  if (e) for (const s of [-1, 1]) k.add(new T.BoxGeometry(r * 1.75, h, r * 2.6), dk_, s * e, b + h / 2, zr);
-  k.add(new T.BoxGeometry(p * 1.7, p * 1.7, p * 1.7), perleM, 0, y - 0.0008, zf).add(
-    new T.BoxGeometry(p * 0.9, ht, p * 1.3),
-    dk_,
-    0,
-    y - 0.0008 - p * 0.85 - ht / 2,
-    zf
-  );
+    y = g.sy * 1e3,
+    b = m.b * 1e3,
+    bille = (r, mt, x, h, z) => k.add(new T.SphereGeometry(r / 1e3, 12, 8), mt, x / 1e3, h / 1e3, z),
+    // l'anneau et son pied
+    anneau = (r, e, z, lb = 9) =>
+      k
+        .add(new T.TorusGeometry(r / 1e3, e / 1e3, 8, 40), dk_, 0, g.sy, z)
+        .add(pied(lb, 2.4, b - 1, y - r, 2.6), dk_, 0, 0, z)
+        .add(pied(lb + 2, lb, b - 1, min(b + 4, y - r), 7), dk_, 0, 0, z);
+  if (m.t === 'o') anneau(5.9, 0.6, m.ar);
+  else if (m.t === 'f') anneau(7.6, 0.7, m.ar, 11);
+  else if (m.t) {
+    // cran en U, le haut de la plaque juste sous la ligne de mire
+    const pis = m.t === 'p',
+      L = pis ? 8.6 : 7.2,
+      n = pis ? 2.5 : 2.1,
+      h = y - (pis ? 0.5 : 0.9),
+      c = h - 2.6,
+      u = [];
+    for (let a = 0; a <= 8; a++) u.push([n * cos((a / 8) * PI), c - n * 0.55 * sin((a / 8) * PI)]);
+    // haut perchée, la plaque tient sur un pied étroit
+    const bas = max(b - 1, h - 6.4);
+    if (bas > b) k.add(pied(9, 4.6, b - 1, bas + 0.5, 2.2), dk_, 0, 0, m.ar).add(pied(11, 9, b - 1, b + 3, 7), dk_, 0, 0, m.ar);
+    k.add(
+      plaque(
+        [
+          [0.8 - L, bas],
+          [L - 0.8, bas],
+          [L, bas + 0.8],
+          [L, h - 0.8],
+          [L - 0.8, h],
+          [n, h],
+          ...u,
+          [-n, h],
+          [0.8 - L, h],
+          [-L, h - 0.8],
+          [-L, bas + 0.8]
+        ],
+        2.4
+      ),
+      dk_,
+      0,
+      0,
+      m.ar
+    );
+    if (pis) for (const x of [-1, 1]) bille(0.72, ivoireM, x * 5.1, c, m.ar + 0.0011);
+  }
+  // guidon : une lame et sa perle, que l'on pose sur la cible
+  k.add(pied(4.2, 1.7, b - 1, y - 0.8, 4.5), dk_, 0, 0, m.av);
+  bille(m.av < -0.3 ? 1.7 : 1.3, m.l ? laitonM : perleM, 0, y, m.av + 0.0012);
+  if (m.an) k.add(new T.TorusGeometry(0.0092, 0.0007, 8, 40), dk_, 0, g.sy, m.av).add(pied(7, 2.6, b - 1, y - 9, 4.5), dk_, 0, 0, m.av);
   const o = k.out();
   o.userData.mire = 1;
   // sur le canon scié, la perle bascule avec les canons
@@ -807,7 +865,7 @@ function mire(g, i) {
 }
 // trait d'encre autour de l'arme tenue en main, un par groupe mobile
 function encrer(g) {
-  const nu = [HOLO, dotM, perleM],
+  const nu = [HOLO, dotM, perleM, laitonM, ivoireM],
     f = o => {
       const l = [];
       for (const c of [...o.children]) {

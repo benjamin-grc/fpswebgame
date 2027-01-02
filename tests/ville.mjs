@@ -51,7 +51,8 @@ export async function ville({pg, ev, go, snap}) {
  ]){V_.pose(x,y,z);for(const [i,[X,Z,h]] of l.entries())if(!V_.va(X,Z,600)||Math.abs(m.p.y-h)>.45){bad.push([nom,i,V_.at(),X+' '+h+' '+Z]);break}}return bad})()`);
   assert.deepEqual(chemins, [], 'chemins de la ville');
   // un corps reste là où il tombe : toit du tram, toit des halles, rue au-dessus du parking, parking
-  const corps = await ev(`(()=>{const g=__g,V=(x,y,z)=>new THREE.Vector3(x,y,z),ko=[],autre=g.bots[13];autre.dead=false;autre.off=1; // quelqu'un reste en vie, sinon la partie est gagnée
+  const corps =
+    await ev(`(()=>{const g=__g,V=(x,y,z)=>new THREE.Vector3(x,y,z),ko=[],autre=g.bots[13];autre.dead=false;autre.off=1; // quelqu'un reste en vie, sinon la partie est gagnée
  for(const [n,x,y,z] of [['tram',1.75,3.4,-16],['halles',-28,5.4,2],['rue',-8.6,.2,-7],['parking',0,-2.9,4]]){const b=g.bots[0];b.off=0;b.dead=false;b.spawn(x,z);b.p.set(x,y,z);b.think=()=>{};b.roam=()=>0;b.tg=null;
  for(let i=0;i<30;i++){g.me.hp=100;g.zone.r=400;g.step(1/60)}const h=b.p.y;g.hurt(b,500,g.me,V(x+3,y+1,z),false,'essai',V(0,0,0));
  for(let i=0;i<90;i++){g.me.hp=100;g.step(1/60)}if(!b.dead||Math.abs(b.p.y-h)>.35||Math.abs(h-y)>.6)ko.push([n,h,b.p.y,b.dead])}

@@ -1,6 +1,7 @@
 /* ---------- accessoires : viseurs, poignées, lasers, bouches, chargeurs ---------- */
 // s : emplacement ; r : rareté 0 à 2 ; w, h : cases dans le sac ; t : nom court ; d : ce que ça change
-// viseurs : zoom, scope (image de lunette), cy : hauteur de l'œil au-dessus du rail, lz : place de la vitre ou de l'oculaire
+// viseurs : zoom, cy : hauteur de l'œil au-dessus du rail, lz : place de la vitre ou de l'oculaire
+// scope : l'image grossie est dans le verre (165-oculaire.js) ; rv : son rayon ; osc : balancement du regard
 const EMPL = {vis: 'Viseur', poi: 'Poignée', las: 'Laser', bou: 'Canon', cha: 'Chargeur'};
 const PIECES = {
   rouge: {
@@ -37,12 +38,14 @@ const PIECES = {
     h: 1,
     n: 'Viseur à prisme ×2',
     t: '×2',
-    d: 'Grossit deux fois et garde la vue autour',
+    d: 'Grossit deux fois, presque aussi rapide qu’un point rouge',
     zoom: 2,
-    fixe: 1,
+    scope: 1,
+    osc: 0.4,
     ads: 1.02,
     cy: 0.037,
-    lz: -0.03
+    lz: 0.0377,
+    rv: 0.0219
   },
   x3: {
     s: 'vis',
@@ -54,9 +57,11 @@ const PIECES = {
     d: 'Moyenne distance ; plus lente à épauler',
     zoom: 3,
     scope: 1,
+    osc: 0.8,
     ads: 1.2,
     cy: 0.0385,
-    lz: 0.118
+    lz: 0.1186,
+    rv: 0.0196
   },
   x6: {
     s: 'vis',
@@ -70,7 +75,8 @@ const PIECES = {
     scope: 1,
     ads: 1.38,
     cy: 0.0415,
-    lz: 0.178
+    lz: 0.1686,
+    rv: 0.0216
   },
   vari: {
     s: 'vis',
@@ -85,9 +91,11 @@ const PIECES = {
     zoom: 2.2,
     zooms: [2.2, 5],
     scope: 1,
+    osc: 0.9,
     ads: 1.28,
     cy: 0.04,
-    lz: 0.15
+    lz: 0.1456,
+    rv: 0.0211
   },
   vert: {
     s: 'poi',
@@ -339,31 +347,13 @@ const reti = (dess, t) =>
     })
   });
 const ptM = reti(g => {
-    const q = g.createRadialGradient(64, 64, 8, 64, 64, 54);
-    q.addColorStop(0, '#ff4a2c');
-    q.addColorStop(0.42, '#ff3a20');
-    q.addColorStop(1, 'rgba(255,40,20,0)');
-    g.fillStyle = q;
-    g.fillRect(0, 0, 128, 128);
-  }, '#ff3a20'),
-  chM = reti(g => {
-    g.lineWidth = 11;
-    g.lineJoin = 'round';
-    g.beginPath();
-    g.moveTo(34, 96);
-    g.lineTo(64, 62);
-    g.lineTo(94, 96);
-    g.stroke();
-    g.lineWidth = 5;
-    g.beginPath();
-    g.moveTo(64, 100);
-    g.lineTo(64, 124);
-    g.moveTo(4, 64);
-    g.lineTo(24, 64);
-    g.moveTo(104, 64);
-    g.lineTo(124, 64);
-    g.stroke();
-  }, '#ff4a26');
+  const q = g.createRadialGradient(64, 64, 8, 64, 64, 54);
+  q.addColorStop(0, '#ff4a2c');
+  q.addColorStop(0.42, '#ff3a20');
+  q.addColorStop(1, 'rgba(255,40,20,0)');
+  g.fillStyle = q;
+  g.fillRect(0, 0, 128, 128);
+}, '#ff3a20');
 const LASM = {};
 // verres des lunettes : un fond sombre, un halo et deux reflets, en aplats
 const VERRE = ['#171a22', '#262a3d', '#3b3d5c', '#9a94c4'].map(q => new T.MeshBasicMaterial({color: C(q), toneMapped: false}));
@@ -383,6 +373,25 @@ const oeilleton = (f, r, z0, z1, y) => {
     );
   for (const z of [z0, z1]) f.k.add(new T.TorusGeometry((r + 1) / 1e3, 0.0026, 8, 26), dk, 0, y / 1e3, z / 1e3);
 };
+// verre peint : un fond sombre et deux reflets ; s : vers l'arrière (1) ou l'avant (-1)
+function vitre(f, y, r, z, s) {
+  for (const [m, q, x, h] of [
+    [0, 1, 0, 0],
+    [1, 0.82, 0, 0],
+    [2, 0.5, -0.2, 0.22],
+    [3, 0.17, -0.42, 0.44],
+    [3, 0.07, -0.2, 0.62]
+  ])
+    f.k.add(
+      new T.CircleGeometry((r * q) / 1e3, 24),
+      VERRE[m],
+      (x * r) / 1e3,
+      (y + h * r) / 1e3,
+      (z + s * (0.1 + 0.15 * (1 - q))) / 1e3,
+      0,
+      s < 0 ? PI : 0
+    );
+}
 // une lunette : objectif, corps, oculaire, tourelles et colliers. o : rayon de l'objectif, c : corps, e : oculaire
 function lunette(f, y, {o, c, e, za, zo, zc, ze, tour = 0, bague}) {
   f.t(dk, c, zc, za, y, c, 0, 18)
@@ -390,8 +399,8 @@ function lunette(f, y, {o, c, e, za, zo, zc, ze, tour = 0, bague}) {
     .t(dk, o, za - 4, za + 34, y, c, 0, 22)
     .t(gm, o + 1.2, zo + 3, zo + 9, y, o + 1.2, 0, 22)
     .t(dk, c, zc - 26, zc, y, e, 0, 22)
-    .t(dk, e, zc - 2, ze, y, e, 0, 22)
-    .t(gm, e + 1.2, ze - 9, ze - 3, y, e + 1.2, 0, 22);
+    .t(dk, e, zc - 2, ze, y, e, 0, 48)
+    .t(gm, e + 1.2, ze - 9, ze - 3, y, e + 1.2, 0, 48);
   // bague crantée de l'oculaire
   for (let i = 0; i < 14; i++) {
     const a = (i / 14) * PI * 2;
@@ -452,26 +461,8 @@ function lunette(f, y, {o, c, e, za, zo, zc, ze, tour = 0, bague}) {
     miroir(s => f.a(dk, 2.6, 4, y - 2, z + 4.5, s * (c + 3.6), 8).a(dk, 2.6, 4, y - 2, z - 4.5, s * (c + 3.6), 8));
     f.a(dk, 5, 34, 5, z, 0, 8);
   }
-  const V_ = (r, z, s) => {
-    for (const [m, q, x, h] of [
-      [0, 1, 0, 0],
-      [1, 0.82, 0, 0],
-      [2, 0.5, -0.2, 0.22],
-      [3, 0.17, -0.42, 0.44],
-      [3, 0.07, -0.2, 0.62]
-    ])
-      f.k.add(
-        new T.CircleGeometry((r * q) / 1e3, 24),
-        VERRE[m],
-        (x * r) / 1e3,
-        (y + h * r) / 1e3,
-        (z + s * (0.1 + 0.15 * (1 - q))) / 1e3,
-        0,
-        s < 0 ? PI : 0
-      );
-  };
-  V_(o - 2.4, zo, -1);
-  V_(e - 2.6, ze, 1);
+  vitre(f, y, o - 2.4, zo, -1);
+  vitre(f, y, e - 2.6, ze, 1);
 }
 // une pièce déjà montée, versée dans une autre
 function verser(k, g, y) {
@@ -565,20 +556,23 @@ const FAB = {
       .a(dk, 4, 48, 5, -20, 0, 8)
       .b(py, 20, 1.6, 22, 0, 18.2, 34);
   },
+  // prisme : un tube court, le verre presque au ras du bord
   x2: k => {
     const f = etabli(k);
-    oeilleton(f, 22.5, 38, -47, 37);
-    f.p(
-      tn,
-      [
-        [32, 0],
-        [30, 17],
-        [-32, 17],
-        [-36, 0]
-      ],
-      33,
-      3
-    )
+    f.t(dk, 23.4, 37, -44, 37, 23.4, 0, 48)
+      .t(gm, 24.6, 31, 24, 37, 24.6, 0, 48)
+      .t(gm, 25, -36, -45, 37, 25, 0, 40)
+      .p(
+        tn,
+        [
+          [32, 0],
+          [30, 17],
+          [-32, 17],
+          [-36, 0]
+        ],
+        33,
+        3
+      )
       .p(
         dk,
         [
@@ -593,7 +587,8 @@ const FAB = {
       .a(gm, 9, 15, 37, 6, 30, 12)
       .a(gm, 4, 36, 7, 18, 0, 8)
       .a(gm, 4, 36, 7, -18, 0, 8);
-    f.k.add(new T.TorusGeometry(0.0258, 0.0022, 8, 26), gm, 0, 0.037, -0.02);
+    vitre(f, 37, 21, -45, -1);
+    vitre(f, 37, 21.6, 37, 1);
   },
   x3: k => lunette(etabli(k), 38.5, {o: 23.5, c: 15.5, e: 21, za: -120, zo: -194, zc: 62, ze: 118, tour: -18}),
   x6: k => lunette(etabli(k), 41.5, {o: 27.5, c: 16, e: 23, za: -150, zo: -254, zc: 96, ze: 168, tour: -8}),
@@ -810,10 +805,16 @@ function proto(id) {
   }
   finir(g, FIST);
   encrer(g);
-  if (p.s === 'vis' && !p.scope) {
-    const lr = id === 'holo' ? new T.PlaneGeometry(0.046, 0.044) : new T.CircleGeometry(id === 'x2' ? 0.0218 : 0.0208, 26),
+  if (p.scope) {
+    const ln = new T.Mesh(new T.CircleGeometry(p.rv, 64), oculM);
+    ln.position.set(0, p.cy, p.lz);
+    ln.renderOrder = 5;
+    ln.userData.nu = 1;
+    g.add(ln);
+  } else if (p.s === 'vis') {
+    const lr = id === 'holo' ? new T.PlaneGeometry(0.046, 0.044) : new T.CircleGeometry(0.0208, 26),
       ln = new T.Mesh(lr, HOLO),
-      q = id === 'holo' ? [dotM, 2.5] : id === 'x2' ? [chM, 3.4] : [ptM, 0.95],
+      q = id === 'holo' ? [dotM, 2.5] : [ptM, 0.95],
       dt = new T.Mesh(new T.PlaneGeometry(q[1], q[1]), q[0]);
     ln.position.set(0, p.cy, p.lz);
     ln.renderOrder = 5;
@@ -878,7 +879,7 @@ function monter(i, at) {
   if (w.melee || !m) return;
   at = at || {};
   w.at = at;
-  Object.assign(w, {zoom: B.zoom, scope: 0, fixe: 0, zooms: null, ads: B.ads, mag: B.mag, rt: B.rt, vel: B.vel, sil: B.sil});
+  Object.assign(w, {zoom: B.zoom, scope: 0, osc: 1, zooms: null, ads: B.ads, mag: B.mag, rt: B.rt, vel: B.vel, sil: B.sil});
   const mo = (w.mo = {...NEUTRE});
   for (const o of w.pos || []) o.parent && o.parent.remove(o);
   w.pos = garnir(g, i, at, 1);
@@ -904,7 +905,7 @@ function monter(i, at) {
     if (s === 'vis') {
       w.zoom = p.zoom;
       w.scope = p.scope || 0;
-      w.fixe = p.fixe || 0;
+      w.osc = p.osc || 1;
       if (p.zooms) {
         w.zooms = p.zooms;
         w.zoom = p.zooms[w.zi || 0];
@@ -912,7 +913,14 @@ function monter(i, at) {
       const q = reduit(i),
         z = m.vis[1];
       g.sy = m.vis[0] + p.cy * q;
-      g.sz = p.scope ? -0.0625 - (z + p.lz) : w.pis ? B.sz : -0.36 - (z + p.lz);
+      // à l'oculaire, l'œil est à sept centimètres ; au bout des bras, un pistolet reste plus loin
+      const re = w.pis ? 0.17 : 0.074;
+      g.sz = p.scope ? -re - (z + p.lz * q) : w.pis ? B.sz : -0.36 - (z + p.lz);
+      if (p.scope) {
+        w.ocu = V(0, g.sy, z + p.lz * q);
+        w.ocu.r = p.rv * q;
+        w.ocu.f = w.ocu.r / re / tan((vc.fov * deg) / 2);
+      }
     }
     if (s === 'las') {
       mo.las = at[s];

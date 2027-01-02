@@ -855,7 +855,7 @@ const priseRepos = w => {
 // la dernière pose de chaque main : d'un geste à l'autre, on y glisse au lieu de sauter
 const suite_ = {G: null, D: null};
 const COUDES = {D: V(0.33, -0.5, 0.06), G: V(-0.36, -0.52, -0.2)};
-function placerMains(dt, w, ges, P, hors) {
+function placerMains(dt, w, ges, P) {
   const pr = priseRepos(w),
     pose = {},
     tir = clamp(1 - me.since / 0.09, 0, 1) * (w.melee ? 0 : 1);
@@ -925,7 +925,6 @@ function placerMains(dt, w, ges, P, hors) {
     _v.x *= 1 - 0.35 * ss(me.ads);
     poserMain(MAIN[k], q.p, q.q, q.prise, _v);
   }
-  MAIN.D.visible = MAIN.G.visible = !hors;
   return pose;
 }
 // au creux des doigts, vu du poignet

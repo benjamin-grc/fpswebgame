@@ -28,9 +28,8 @@ function upMe(dt) {
     cam.position.set(me.p.x, me.p.y + lerp(1.6, 0.3, ss(me.dy)), me.p.z);
     cam.rotation.set(me.pitch * 0.5, me.yaw, ss(me.dy) * 0.9);
     rig.visible = false;
-    // on lâche l'arme : la lunette s'efface et la vue reprend sa largeur, sinon on resterait l'œil au viseur jusqu'au retour
-    me.ads = 0;
-    montre($('scope'), false);
+    // on lâche l'arme : la vue reprend sa largeur, sinon on resterait l'œil au viseur jusqu'au retour
+    me.ads = lun.al = 0;
     montre($('cross'), false);
     cam.fov = damp(cam.fov, cfg.fov, 14, dt);
     cam.updateProjectionMatrix();
@@ -188,7 +187,7 @@ function upMe(dt) {
   }
   /* caméra */
   const zz = lerp(1, zoomR(w), ad),
-    bf = (2 * Math.atan(tan(((cfg.fov + me.spr * 5) * deg) / 2) / (w.scope ? lerp(1, w.zoom, ad ** 3) : zz))) / deg;
+    bf = (2 * Math.atan(tan(((cfg.fov + me.spr * 5) * deg) / 2) / (w.scope ? lerp(1, 1.12, ad) : zz))) / deg;
   me.punch = damp(me.punch || 0, 0, 16, dt);
   cam.fov = bf * (1 - me.punch * 0.012 - slo.a * slo.i * 0.09);
   cam.updateProjectionMatrix();
@@ -206,6 +205,7 @@ function upMe(dt) {
     me.br = damp(me.br ?? 1, hb ? 0.08 : 1, 6, dt);
     const q =
       (me.co ? 0.25 : me.cr ? 0.55 : 1) *
+      w.osc *
       me.br *
       (1 + v * 0.8) *
       (1 + me.sup) *
@@ -229,8 +229,7 @@ function upMe(dt) {
   );
   cam.updateMatrixWorld(true);
   /* arme à l'écran */
-  for (const q of W) q.g.visible = q === w && !(w.scope && ad > 0.86);
-  montre($('scope'), w.scope && ad > 0.86);
+  for (const q of W) q.g.visible = q === w;
   if (w.bip) w.bip.rotation.x = damp(w.bip.rotation.x, w.mo.bip && me.cr && ad > 0.2 ? -1.45 : 0, 9, dt);
   const rd = (dt / slo.f) * 60 + 0.01,
     ix = clamp(inp.mx / rd, -40, 40),
@@ -275,14 +274,6 @@ function upMe(dt) {
   if (vide && !w.rev && !w.lev && !w.brk && (w.pis || (rl && w.auto && !w.nh))) bo = max(bo, w.pis && w.make !== gVX ? 0.034 : 0.05);
   if (rl) gunTick(dt, w, v, ad, ix, iy);
   parallaxe(dt, w, v, ad, ix, iy);
-  if (w.scope && ad > 0.86) {
-    const k = innerHeight * 7.4,
-      z = clamp(sp.z.x / 0.07, 0, 1),
-      X = oeil.x.x * k,
-      Y = -oeil.y.x * k;
-    $('omb').style.transform = `translate(${X}px,${Y}px) scale(${1 - z * 0.34})`;
-    $('tub').style.transform = `translate(${X * 0.3}px,${Y * 0.3}px)`;
-  }
   me.bt = max(0, me.bt - dt * (w.auto ? 22 : 15));
   bo = max(bo, sin(min(1, me.bt) * PI * 0.5) * (w.pis ? 0.038 : 0.05));
   // pompe ou levier entre deux tirs
@@ -329,12 +320,14 @@ function upMe(dt) {
     bw = mvk * lerp(1, 0.07, ad),
     h = w.hip,
     // la course : l'arme se couche sur le côté et balance à chaque foulée
-    foul = S1 * mvk;
+    foul = S1 * mvk,
+    // l'œil collé à l'oculaire : les mouvements de l'arme y paraissent bien plus grands, on les retient
+    pres = w.scope ? lerp(1, w.pis ? 0.7 : 0.42, ad) : 1;
   const px =
       lerp(h[0], 0, ad) +
       sin(me.bob) * lerp(0.011, 0.024, foul) * bw +
       sp.sx.x * 0.16 +
-      oeil.x.x * ad +
+      oeil.x.x * ad * pres +
       rr[0] -
       0.045 * S1 +
       0.02 * s0 -
@@ -344,7 +337,7 @@ function upMe(dt) {
       abs(cos(me.bob)) * lerp(0.014, 0.026, foul) * bw +
       br1 +
       sp.sy.x * 0.14 +
-      oeil.y.x * ad +
+      oeil.y.x * ad * pres +
       rr[1] -
       0.055 * S1 -
       0.33 * s0 -
@@ -354,10 +347,10 @@ function upMe(dt) {
       sp.dip.x * 0.12 * (1 - ad) -
       me.vy * 0.0035 * (1 - ad) * (me.ground ? 0 : 1) -
       me.cw * (0.035 + abs(sin(me.bob)) * 0.014),
-    pz = lerp(h[2], g.sz, ad) + sp.z.x + rr[2] + 0.03 * S1 + 0.05 * (s0 + s1);
+    pz = lerp(h[2], g.sz, ad) + (pres < 1 ? min(sp.z.x * pres, 0.026) : sp.z.x) + rr[2] + 0.03 * S1 + 0.05 * (s0 + s1);
   const co = rl ? gun.col : 0,
-    rX = rl ? gun.x.x + gun.sy + gun.ly.x : 0,
-    rY = rl ? gun.y.x + gun.sx + gun.lx.x : 0;
+    rX = rl ? (gun.x.x + gun.sy + gun.ly.x) * pres : 0,
+    rY = rl ? (gun.y.x + gun.sx + gun.lx.x) * pres : 0;
   // l'arme pivote autour de l'épaule, 28 cm derrière la poignée
   g.position.set(px - 0.28 * rY - 0.02 * co, pyy + 0.28 * rX - 0.05 * co, pz + 0.1 * co);
   const rx =
@@ -395,12 +388,28 @@ function upMe(dt) {
       sp.lean.x * 3 +
       me.cw * (0.3 + sin(me.bob) * 0.07);
   g.rotation.set(rx, ry, rz, 'YXZ');
+  lun.al = w.scope ? smooth(0.5, 0.86, ad) : 0;
+  if (lun.al) {
+    // où est le verre devant l'œil : décentré, un croissant d'ombre en mange le bord
+    const o = oculM.uniforms;
+    _v.copy(w.ocu).applyEuler(g.rotation).add(g.position);
+    lun.f = w.ocu.f;
+    lun.zoom = w.zoom;
+    lun.ex = -rY * 0.3 * ad;
+    lun.ey = rX * 0.3 * ad;
+    o.al.value = lun.al;
+    o.re.value = reticule(w.at.vis);
+    o.om.value
+      .set(-_v.x, -_v.y)
+      .multiplyScalar(0.55 / w.ocu.r)
+      .clampLength(0, 0.6);
+  }
   if (!ges && s1) {
     // la main gauche rejoint l'arme qui monte
     ges = MONTEE;
     P = (sU - 0.5) / 0.5;
   }
-  placerMains(dt, w, ges, P, w.scope && ad > 0.86);
+  placerMains(dt, w, ges, P);
   placerTenus(w, rP ? me.ges : null, P);
   if (me.fT > 0) {
     me.fT -= dt;
@@ -427,7 +436,7 @@ function upMe(dt) {
   const mal = centi(clamp((100 - me.hp) / 110, 0, 0.9) + max(0, 0.35 - me.lastHit) * 0.8);
   montre($('hurt'), mal > 0);
   styler($('hurt'), 'opacity', mal);
-  styler($('vig'), 'opacity', centi(0.55 + me.sup * 0.45 + ad * 0.25));
+  styler($('vig'), 'opacity', centi(0.55 + me.sup * 0.45 + (w.scope ? 0 : ad * 0.25)));
   styler($('hpb').firstChild, 'width', Math.ceil(me.hp) + '%');
   montre($('arb'), !!jeu.butin || me.ar > 0);
   styler($('arb').firstChild, 'width', Math.ceil(me.ar) + '%');
@@ -436,6 +445,8 @@ function upMe(dt) {
     const p = posture();
     if (me.pI !== p) $('pos').className.baseVal = 'p' + (me.pI = p);
   }
+  // sous l'oculaire, pour ne rien cacher de ce qu'on vise
+  habit_($('tip'), lun.al > 0.5 && !w.pis ? 'bas' : '');
   astuce(
     (jeu.butin ? lootTip() : jeu.multi ? multiTip() : aideRoue()) ||
       (rl && gun.mc > 0 && gun.mc < 1.7

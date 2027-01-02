@@ -123,9 +123,11 @@ function shoot() {
   // la balle part là où pointe réellement l'arme en visée
   _q.set(0, 0, -1).transformDirection(w.g.matrixWorld);
   const kk = tan((cam.fov * deg) / 2) / tan((vc.fov * deg) / 2);
-  const sc = w.scope && ad > 0.86,
-    gx = sc ? 0 : (-_q.x / _q.z) * kk,
-    gy = sc ? 0 : (-_q.y / _q.z) * kk;
+  // dans une lunette, elle part au milieu de l'image
+  const sc = w.scope && ad > 0.86;
+  if (sc) axeLunette(_q);
+  const gx = (-_q.x / _q.z) * (sc ? 1 : kk),
+    gy = (-_q.y / _q.z) * (sc ? 1 : kk);
   const sd = RL[me.wi].mo * deg,
     rar = me.rar[me.wi];
   const mz = vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));

@@ -127,16 +127,10 @@ function postSize() {
     post.rt.depthTexture.dispose();
     post.rt.dispose();
   }
-  const r = (post.rt = new T.WebGLRenderTarget(v.x, v.y, {
+  const r = (post.rt = toile(v.x, v.y, {
     samples: cfg.q ? 4 : 0,
     depthTexture: new T.DepthTexture(v.x, v.y, T.UnsignedIntType)
   }));
-  r.texture.generateMipmaps = false;
-  ren.setRenderTarget(r);
-  ren.clear();
-  ren.setRenderTarget(null); // mémoire réservée en linéaire, puis les matières y écrivent en sRGB
-  r.isXRRenderTarget = true;
-  r.texture.encoding = T.sRGBEncoding;
   post.m.uniforms.a.value = r.texture;
   post.m.uniforms.d.value = r.depthTexture;
   post.m.uniforms.px.value.set(1 / v.x, 1 / v.y);
@@ -169,10 +163,12 @@ function drawWorld() {
   if (!post.rt) postSize();
   post.m.uniforms.s.value = slo.a * slo.i;
   post.m.uniforms.nf.value.set(cam.near, cam.far);
-  atmos();
   ren.setRenderTarget(post.rt);
   ren.clear();
   ren.render(scene, cam);
+  // après le décor, pour que les ombres du grand champ soient déjà faites
+  if (lun.al > 0.01) imageOculaire();
+  atmos();
   {
     ren.setRenderTarget(occ_.rt);
     ren.render(occ_.s, post.c);

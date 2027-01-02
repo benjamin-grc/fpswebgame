@@ -55,10 +55,10 @@ me.las = true;
 // ligne de tir réelle : même calcul que la balle, sans la dispersion
 function ligne(w, ad) {
   _q.set(0, 0, -1).transformDirection(w.g.matrixWorld);
-  const kk = tan((cam.fov * deg) / 2) / tan((vc.fov * deg) / 2),
-    sc = w.scope && ad > 0.86,
-    k = sc ? 0 : 1,
-    d = V((-_q.x / _q.z) * kk * k, (-_q.y / _q.z) * kk * k, -1)
+  const sc = w.scope && ad > 0.86,
+    kk = sc ? 1 : tan((cam.fov * deg) / 2) / tan((vc.fov * deg) / 2);
+  if (sc) axeLunette(_q);
+  const d = V((-_q.x / _q.z) * kk, (-_q.y / _q.z) * kk, -1)
       .normalize()
       .transformDirection(cam.matrixWorld),
     mz = vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));

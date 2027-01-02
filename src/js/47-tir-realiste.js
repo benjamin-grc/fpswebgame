@@ -47,7 +47,7 @@ const TIR = {
   paral: 0.85
 };
 // un viseur sans lunette ne grossit presque pas
-const zoomR = w => (!w.scope && !w.fixe ? 1 + (w.zoom - 1) * TIR.zoom : w.zoom);
+const zoomR = w => (!w.scope ? 1 + (w.zoom - 1) * TIR.zoom : w.zoom);
 // poids de l'arme en main
 const heft = () => (RL[me.wi] || {w: 0.4}).w;
 const gun = {
@@ -72,7 +72,7 @@ const gun = {
 // une arme à feu en main, et non les poings
 const real = () => !w_().melee;
 // ce que l'œil ressent du départ grandit avec le grossissement : ×1 sans lunette, ×1,4 à ×3,6, ×1,75 à ×6
-const loupe = w => 1 + (w.scope || w.fixe ? 0.15 : 0.3) * (w.zoom - 1) * ss(me.ads);
+const loupe = w => 1 + (w.scope ? 0.15 : 0.3) * (w.zoom - 1) * ss(me.ads);
 // appui : un bipied posé, accroupi ou allongé
 const appui = (w, a, b) => (w.mo.bip && me.cr ? (me.co ? a : b) : 1);
 function kick(w) {
@@ -87,8 +87,8 @@ function kick(w) {
   gun.x.v += sr() * TIR.hasard * gr * 0.75 * fv;
   gun.y.v += sr() * TIR.hasard * gr * fl;
   if (w.scope) {
-    me.tp += rnd(0.4, 1) * TIR.hasard * gr * 0.055;
-    me.ty += sr() * TIR.hasard * gr * 0.05;
+    me.tp += rnd(0.4, 1) * TIR.hasard * gr * 0.055 * w.osc;
+    me.ty += sr() * TIR.hasard * gr * 0.05 * w.osc;
   }
   const q =
     (1 + TIR.serie * gr) *
@@ -181,7 +181,7 @@ function gunTick(dt, w, v, ad, ix, iy) {
 
   // fumée qui s'échappe du canon après une rafale
   gun.heat = max(0, gun.heat - dt * 0.42);
-  if (gun.heat > 0.25 && me.since > 0.09 && me.since < 1.8 && !$('scope').hidden === false && random() < gun.heat * dt * 34) {
+  if (gun.heat > 0.25 && me.since > 0.09 && me.since < 1.8 && !(w.scope && ad > 0.4) && random() < gun.heat * dt * 34) {
     const p = vm2w(w.g.mz.clone().applyMatrix4(w.g.matrixWorld));
     smoke.add(
       p,
