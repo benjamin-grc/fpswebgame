@@ -108,7 +108,7 @@ function planter(M) {
     g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
     g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(K, 3));
-    return g;
+    return souder(g);
   };
   const fC = mat({vertexColors: true, side: T.DoubleSide}, 'feuille'),
     chene = [

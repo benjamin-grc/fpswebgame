@@ -751,7 +751,7 @@ function fondre(modele, m) {
       K.push(c.r * e, c.g * e, c.b * e);
     }
   });
-  const o = new T.Mesh(geom(P, N, K), m),
+  const o = new T.Mesh(souder(geom(P, N, K)), m),
     g = new T.Group();
   o.castShadow = true;
   return g.add(o);

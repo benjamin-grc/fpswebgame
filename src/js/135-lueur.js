@@ -30,6 +30,6 @@ const LUEUR = `uniform float nt,ng;uniform sampler2D lu,rl;uniform vec4 fz[3];
   PALE = 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(.74,.68,.50),.62*nt);',
   // la neige, sur tout ce qui regarde le ciel et n'est pas sous un toit ; b : un bruit entre 0 et 1, en GLSL
   POUDRE = (p, n, b) =>
-    `if(ng>0.){float s_=smoothstep(.42,.72,${n}.y+(${b}-.5)*.5);if(s_>0.){s_*=step(texture2D(rl,(${p}.xz+120.)/240.).r*63.75-10.,${p}.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.755,.80,.875)*(.9+.16*${b}),s_);}}`,
+    `if(ng>0.){float s_=smoothstep(.46,.70,${n}.y+(${b}-.5)*.3);if(s_>0.){s_*=step(texture2D(rl,(${p}.xz+120.)/240.).r*63.75-10.,${p}.y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.755,.80,.875)*(.9+.16*${b}),s_);}}`,
   // à ajouter dans une matière : p, position dans le monde ; n, sa normale
   ECLAT = (p, n) => `#include <emissivemap_fragment>\nif(nt>0.)totalEmissiveRadiance+=diffuseColor.rgb*lueur_(${p},${n});`;

@@ -118,8 +118,10 @@ function draw() {
     s = (104 / 2048) * 4,
     x = Math.round((c.x + (state === 'play' ? fx : 0)) / s) * s,
     z = Math.round((c.z + (state === 'play' ? fz : 0)) / s) * s;
+  // à la montagne, le carré des ombres monte avec nous, par marches
+  const y = cur.neige ? Math.round((c.y - 1.7) / 4) * 4 : 0;
   if (state === 'menu') sun.target.position.set(4, 0, -4);
-  else sun.target.position.set(x, 0, z);
+  else sun.target.position.set(x, y, z);
   sun.position.copy(sun.target.position).addScaledVector(SUN, 130);
   sky.position.copy(c);
   gOeil.oeil.value.copy(c);
@@ -164,6 +166,10 @@ function toutPreparer() {
     s = enLigne && armePeinte(0, 'vic');
   if (s) scene.add(s);
   vs.add(...l);
+  if (!cur.jumele) {
+    cur.jumele = 1;
+    jumeler(cur.g);
+  }
   ren.compile(scene, cam);
   ren.compile(vs, vc);
   scene.remove(f, c, ...(s ? [s] : []));

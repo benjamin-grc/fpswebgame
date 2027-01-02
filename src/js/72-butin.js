@@ -379,8 +379,11 @@ Bot.prototype.roam = function (dt) {
   const danger =
     hypot(this.p.x - zone.x, this.p.z - zone.z) > zone.r - 3 ||
     ((zone.mv || zone.t < 14) && hypot(this.p.x - zone.nx, this.p.z - zone.nz) > zone.nr * 0.85);
+  const {x: px, z: pz} = this.p;
   for (const it of items) {
-    if (it.roof || hypot(it.x - this.p.x, it.z - this.p.z) > 1.4) continue;
+    const ix = it.x - px,
+      iz = it.z - pz;
+    if (ix * ix + iz * iz > 1.96 || it.roof) continue;
     if (it.k === 'w') {
       if (RANK[it.i] > RANK[this.w]) {
         if (this.w !== FIST) addW(this.w, this.p.x, this.p.z, this.rar);

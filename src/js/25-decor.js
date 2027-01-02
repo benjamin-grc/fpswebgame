@@ -67,16 +67,22 @@ function finish() {
     const l = bx.filter(b => b.m === k && !b.ghost);
     if (!l.length) continue;
     const g = k === 'bag' ? bagGeo() : new T.BoxGeometry(1, 1, 1),
-      im = new T.InstancedMesh(g, BM[k], l.length);
-    im.castShadow = im.receiveShadow = true;
-    im.frustumCulled = im.matrixAutoUpdate = false;
-    l.forEach((b, i) => {
-      b.im = im;
-      b.i = i;
-      place(b);
-      im.setColorAt(i, b.col);
-    });
-    WG.add(im);
+      poser = (im, b, i) => {
+        b.im = im;
+        b.i = i;
+        place(b);
+        im.setColorAt(i, b.col);
+      };
+    for (const im of paquets(
+      l,
+      120,
+      g,
+      BM[k],
+      poser,
+      b => ombreux(b.hx * 2, b.hy * 2, b.hz * 2),
+      b => [b.x, b.z]
+    ))
+      WG.add(im);
   }
   for (const b of bx) {
     // une porte est inscrite partout où son battant peut aller

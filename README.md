@@ -89,7 +89,7 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/63-survivant.js`, `assets/` | personnage animé, crédits des modèles |
 | `src/js/13-eclairage.js` | **calcul de la lumière** allégé, à image égale : ombres lues par la carte graphique, rien à calculer dos au soleil, lampes éteintes ignorées |
 | `src/js/14-matieres.js`, `15-rendu.js`, `16-image.js`, `17-encre.js` | **image** : matières usées, ciel, lumière en aplats, trait d'encre, ombres de contact, brume et rais de lumière |
-| `src/js/26-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde |
+| `src/js/245-lots.js` | **vitesse d'affichage** : objets détaillés de près et simples au loin (`Lot`), herbe et blé posés autour de la caméra (`Tapis`), sols découpés pour ne dessiner que ce qu'on regarde |
 | `src/js/466-arbres.js`, `64-corps.js` | feuillages du village ; tenue et chapeau des soldats, cousus en un seul maillage |
 | `src/js/73-armes-bots.js`, `89-parade.js` | vraie arme dans les mains des bots ; vignettes d'armes, tirées dans les encres des menus (`ENCRES`) ; derrière l'affiche, quelques secondes de rendu qui préparent la carte graphique |
 | `src/js/30-navigation.js`, `35-physique.js` | trajets des bots, collisions, rayons |
@@ -144,7 +144,7 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`), et le nombre de sortes accepté par `serveur/index.js`.
 - **Ce que voient les ennemis** passe par `los` (murs) et `voile` (fumée) : toute nouvelle façon de repérer quelqu'un doit demander les deux.
 - **Un nouveau meuble** : une fonction dans `MEUBLES` ; `so(…)` pose la boîte qui arrête les balles, le reste n'est que dessin.
-- **Budget d'une image** : moins de 700 objets et 1,5 million de triangles, vérifié par `npm test`. Ce qui se répète plus de cent fois passe par `26-lots.js`.
+- **Budget d'une image** : moins de 700 objets et 1,5 million de triangles, vérifié par `npm test`. Ce qui se répète plus de cent fois passe par `245-lots.js`.
 
 ## Branches
 `main` reste jouable. Une branche par fonctionnalité, fusionnée quand `npm test` passe, puis une étiquette de version.

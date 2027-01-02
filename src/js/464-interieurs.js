@@ -359,11 +359,15 @@ class Interieur {
     if (!this.I.length) return null;
     const g = geom(this.P, this.N, this.K);
     g.setIndex(this.P.length / 3 > 65535 ? new T.Uint32BufferAttribute(this.I, 1) : new T.Uint16BufferAttribute(this.I, 1));
-    const m = new T.Mesh(g, meubleM);
-    m.position.set(this.b.x, 0, this.b.z);
-    m.rotation.y = this.a;
-    m.receiveShadow = true;
-    groupe.add(m);
+    let m;
+    // le mobilier de la rue s'étend sur toute la carte : un morceau par quartier, qui disparaît hors champ
+    for (const q of this.b.L ? [g] : quartiers(g, 60)) {
+      m = new T.Mesh(q, meubleM);
+      m.position.set(this.b.x, 0, this.b.z);
+      m.rotation.y = this.a;
+      m.receiveShadow = true;
+      groupe.add(m);
+    }
     for (const [e, a, n] of this.liens) (e.mg || (e.mg = [])).push({g, a, n});
     this.b.inter = m;
     return m;

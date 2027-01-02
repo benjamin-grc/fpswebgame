@@ -167,18 +167,18 @@ const SOL = `{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float n1=G_(wQ.xz*.045)-.5
   // herbe : grandes taches et petites touffes dessinées
   {float se=G_(wQ.xz*.019+2.)*.6+G_(wQ.xz*.09)*.4,fi=G_(wQ.xz*.6);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.29,.115),.55*smoothstep(.5,.72,se)*(1.-so.a));diffuseColor.rgb*=(.80+.22*fi)*(1.-.12*smoothstep(.55,.8,G_(wQ.xz*.05+7.)));}
   {float ta=smoothstep(.02,.05,G_(wQ.xz*.03)-.56);diffuseColor.rgb*=1.+.09*ta*(1.-so.a);vec2 c=wQ.xz/.8,i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,2.));vec2 o=(vec2(hp_(vec3(i,4.)),hp_(vec3(i,6.)))-.5)*.5;vec2 p=f-o;float an=h*6.28,q=1e3;for(int k=-1;k<2;k++){float b=an+float(k)*.55;vec2 d=vec2(cos(b),sin(b)),r=vec2(dot(p,d)-.12,dot(p,vec2(-d.y,d.x)));q=min(q,length(r*vec2(1.,3.4))-.13);}float tw=max(fwidth(c.x),.01);diffuseColor.rgb*=1.-(h>.45?.13:-.1)*(1.-smoothstep(-tw*2.,tw*2.,q))*step(.3,h)*aw*(1.-so.a);}
-  // chemin : liseré d'herbe foncée, terre, milieu tassé plus clair, cailloux
-  diffuseColor.rgb*=1.-.17*(1.-smoothstep(-aa,aa,rd-.34));
+  // chemin : liseré d'herbe foncée, terre, milieu tassé plus clair, cailloux ; rien à calculer là où il n'y en a pas
+  if(rd<.36+aa){diffuseColor.rgb*=1.-.17*(1.-smoothstep(-aa,aa,rd-.34));
   vec3 t_=mix(${L3('#e3b676')},${L3('#f0cd92')},1.-smoothstep(-aa,aa,rd+.62+n2*.5));t_*=.97+.06*g3;
   t_*=vec3(.80,.765,.71);t_*=.84+.24*G_(wQ.xz*.21)+.08*G_(wQ.xz*1.1);t_*=1.-.2*(1.-smoothstep(.05,.16,abs(rd+.95+n2*.25)));t_=mix(t_,vec3(.17,.12,.07),.5*smoothstep(.68,.8,G_(wQ.xz*.12+4.)));
   {vec2 c=wQ.xz/1.25,i=floor(c),f=fract(c)-.5;float h=hp_(vec3(i,3.));if(h>.55){vec2 o=(vec2(hp_(vec3(i,5.)),hp_(vec3(i,9.)))-.5)*.6,p=(f-o)*vec2(1.,1.45);float d=length(p)-.085*h,w=max(fwidth(c.x),.008);t_=mix(t_,t_*.8,(1.-smoothstep(-w,w,length(p-vec2(.015,.03))-.09*h))*aw);t_=mix(t_,mix(${L3('#f7ead0')},${L3('#d9c3a0')},fract(h*17.)),(1.-smoothstep(-w,w,d))*aw);}}
-  diffuseColor.rgb=mix(diffuseColor.rgb,t_,1.-smoothstep(-aa,aa,rd));
+  diffuseColor.rgb=mix(diffuseColor.rgb,t_,1.-smoothstep(-aa,aa,rd));}
   // place : pavés arrondis en rangs décalés
-  {float a1=.26;vec2 p=mat2(cos(a1),sin(a1),-sin(a1),cos(a1))*wQ.xz,z=vec2(1.05,.78),q=p/z;q.x+=.5*mod(floor(q.y),2.)+.12*sin(floor(q.y)*2.3);vec2 id=floor(q),f=(fract(q)-.5)*z,e=abs(f)-z*.5+vec2(.21);float d=length(max(e,0.))-.165,w=max(fwidth(p.x)+fwidth(p.y),.015)*.8,h=hp_(vec3(id,8.));
+  if(pl<.32+ap){float a1=.26;vec2 p=mat2(cos(a1),sin(a1),-sin(a1),cos(a1))*wQ.xz,z=vec2(1.05,.78),q=p/z;q.x+=.5*mod(floor(q.y),2.)+.12*sin(floor(q.y)*2.3);vec2 id=floor(q),f=(fract(q)-.5)*z,e=abs(f)-z*.5+vec2(.21);float d=length(max(e,0.))-.165,w=max(fwidth(p.x)+fwidth(p.y),.015)*.8,h=hp_(vec3(id,8.));
    vec3 pv=mix(${L3('#e6d8bb')},${L3('#cbbb9c')},h);pv=mix(pv,${L3('#e9bfa0')},step(.86,h));pv=mix(pv,${L3('#b9c6cc')},step(h,.12));pv*=1.05-.12*smoothstep(-.12,0.,d);vec3 jo=${L3('#a48f70')};vec3 c=mix(jo,pv,1.-smoothstep(-w,w,d));c=mix(mix(jo,${L3('#dccdb0')},.72),c,clamp(1.6-w*7.,0.,1.));
    diffuseColor.rgb*=1.-.17*(1.-smoothstep(-ap,ap,pl-.3))*step(rd,1e3);diffuseColor.rgb=mix(diffuseColor.rgb,c,1.-smoothstep(-ap,ap,pl));}
   // berge
-  {vec3 s_=mix(${L3('#f3dca6')},${L3('#dcb877')},1.-smoothstep(-al,al,lc-1.012));diffuseColor.rgb*=1.-.15*(1.-smoothstep(-al,al,lc-1.09));diffuseColor.rgb=mix(diffuseColor.rgb,s_,1.-smoothstep(-al,al,lc-1.072));}}`;
+  if(lc<1.1+al){vec3 s_=mix(${L3('#f3dca6')},${L3('#dcb877')},1.-smoothstep(-al,al,lc-1.012));diffuseColor.rgb*=1.-.15*(1.-smoothstep(-al,al,lc-1.09));diffuseColor.rgb=mix(diffuseColor.rgb,s_,1.-smoothstep(-al,al,lc-1.072));}}`;
 // sol de la station : poudreuse, piste damée, neige tassée des rues, glace, roche ; lu dans une carte de distances (4659-station.js) :
 // r, le bord des rues ; g, le bord des pistes damées ; b, le bord de la glace ; a, le bord de la place déneigée
 const SOLN = `{vec4 so=texture2D(sm,(wQ.xz+120.)/240.);float di=length(vViewPosition),pr=1.-smoothstep(18.,55.,di),n1=G_(wQ.xz*.045)-.5,n2=G_(wQ.xz*.23)-.5,n3=G_(wQ.xz*.9)-.5;
@@ -347,7 +347,7 @@ function mat(o, kind) {
                 ? SOLN
                 : kind === 'neige' || kind === 'sapin'
                   ? ''
-                  : POUDRE('wP', 'normalize(wN)', 'G_(wP.xz*.7+wP.y*.4)'))
+                  : POUDRE('wP', 'normalize(wN)', 'G_(uv_*.7)'))
         );
     if (abri)
       s.fragmentShader = s.fragmentShader.replace(
@@ -356,6 +356,7 @@ function mat(o, kind) {
       );
   };
   m.customProgramCacheKey = () => 'k' + kind + (abri ? 'a' : '');
+  m.name = kind;
   return m;
 }
 let WG = new T.Group();

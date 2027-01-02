@@ -92,6 +92,28 @@ function decoupe(geo, cote, garder = () => true) {
   }
   return sortie;
 }
+// la même coupe, sans recopier les sommets : chaque morceau a sa liste de triangles, et partage le reste avec les autres
+function quartiers(geo, cote) {
+  const p = geo.attributes.position.array,
+    ix = geo.index.array,
+    tas = new Map(),
+    a = V();
+  for (let i = 0; i < ix.length; i += 3) {
+    const q = ix[i] * 3,
+      cle = floor(p[q] / cote) * 1000 + floor(p[q + 2] / cote);
+    tas.has(cle) || tas.set(cle, []);
+    tas.get(cle).push(ix[i], ix[i + 1], ix[i + 2]);
+  }
+  return [...tas.values()].map(l => {
+    const g = new T.BufferGeometry(),
+      b = new T.Box3();
+    for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]);
+    g.setIndex(new T.BufferAttribute(new ix.constructor(l), 1));
+    for (const i of l) b.expandByPoint(a.fromArray(p, i * 3));
+    g.boundingSphere = b.getBoundingSphere(new T.Sphere());
+    return g;
+  });
+}
 // la boule qui contient tous les objets d'un lot : three.js ne la calcule pas et dessinerait le lot même dans notre dos
 const _m4 = new T.Matrix4();
 function etendue(im) {
@@ -107,12 +129,24 @@ function etendue(im) {
   im.frustumCulled = true;
   im.matrixAutoUpdate = false;
 }
-// range des objets instanciés par carrés ; chaque paquet connaît sa vraie étendue et disparaît hors champ
-function paquets(liste, cote, geo, matiere, poser) {
+// pendant qu'on dessine les ombres, certains objets se montrent autrement : moins nombreux, ou plus simples
+let passeOmbre = false;
+{
+  const s = ren.shadowMap,
+    f = s.render;
+  s.render = (...a) => {
+    passeOmbre = true;
+    f.apply(s, a);
+    passeOmbre = false;
+  };
+}
+// range des objets instanciés par carrés ; chaque paquet connaît sa vraie étendue et disparaît hors champ.
+// ombre(o) : cet objet est-il assez gros pour que son ombre se voie ? Les autres passent à la fin, et l'ombre s'arrête avant eux
+function paquets(liste, cote, geo, matiere, poser, ombre, ou = o => [o[0], o[2]]) {
   const tas = new Map(),
     sortie = [];
   for (const o of liste) {
-    const [x, , z] = o,
+    const [x, z] = ou(o),
       cle = floor(x / cote) * 1000 + floor(z / cote);
     tas.has(cle) ? tas.get(cle).push(o) : tas.set(cle, [o]);
   }
@@ -121,12 +155,137 @@ function paquets(liste, cote, geo, matiere, poser) {
     g.setIndex(geo.index);
     for (const n in geo.attributes) g.setAttribute(n, geo.attributes[n]);
     const im = new T.InstancedMesh(g, matiere, l.length);
+    if (ombre) {
+      const gros = l.filter(ombre),
+        tous = l.length;
+      l.splice(0, tous, ...gros, ...l.filter(o => !ombre(o)));
+      Object.defineProperty(im, 'count', {get: () => (passeOmbre ? gros.length : tous)});
+    }
     l.forEach((o, i) => poser(im, o, i));
     etendue(im);
     im.castShadow = im.receiveShadow = true;
     sortie.push(im);
   }
   return sortie;
+}
+// un bloc de w × h × d mètres : plus fin que dix centimètres dans deux directions, son ombre ne se voit pas
+const ombreux = (w, h, d) => (w > 0.1) + (h > 0.1) + (d > 0.1) > 1 && max(w, h, d) > 0.3;
+/* ---- des matières jumelles ---- */
+// une même matière qui habille tantôt un objet seul, tantôt un lot, oblige three.js à rechercher son programme à chaque passage.
+// Les lots reçoivent donc la leur, réglée pareil ; de même pour les ombres
+const JUMELLES = new WeakMap(),
+  profondeur = () => new T.MeshDepthMaterial({depthPacking: T.RGBADepthPacking}),
+  OMBRE_LOT = profondeur(),
+  OMBRE_PEAU = profondeur();
+function jumeler(g) {
+  const seuls = new Set(),
+    lots = [];
+  g.traverse(o => {
+    if (o.isInstancedMesh) lots.push(o);
+    else if (o.material) seuls.add(o.material);
+  });
+  for (const o of lots) {
+    o.customDepthMaterial ||= OMBRE_LOT;
+    const m = o.material;
+    if (!seuls.has(m) || !m.isMeshStandardMaterial) continue;
+    if (!JUMELLES.has(m))
+      JUMELLES.set(m, Object.assign(m.clone(), {onBeforeCompile: m.onBeforeCompile, customProgramCacheKey: m.customProgramCacheKey}));
+    o.material = JUMELLES.get(m);
+  }
+}
+/* ---- des modèles plus légers ---- */
+// réunit les sommets identiques : la carte graphique les calcule une fois au lieu de quatre ou cinq
+function souder(g) {
+  if (g.index) return g;
+  const A = Object.entries(g.attributes),
+    n = g.attributes.position.count,
+    M = new Map(),
+    I = new Uint32Array(n),
+    gardes = [];
+  for (let i = 0; i < n; i++) {
+    let a = 0x811c9dc5,
+      b = 0x1b873593;
+    for (const [, {array: q, itemSize: s}] of A)
+      for (let k = i * s; k < i * s + s; k++) {
+        const v = Math.round(q[k] * 20000) | 0;
+        a = Math.imul(a ^ v, 0x01000193);
+        a ^= a >>> 15;
+        b = Math.imul(b ^ v, 0x5bd1e995);
+        b ^= b >>> 13;
+      }
+    const c = (a >>> 0) * 2097152 + (b >>> 11);
+    let j = M.get(c);
+    if (j === undefined) {
+      M.set(c, (j = gardes.length));
+      gardes.push(i);
+    }
+    I[i] = j;
+  }
+  for (const [nom, {array: q, itemSize: s, normalized}] of A) {
+    const o = new q.constructor(gardes.length * s);
+    gardes.forEach((i, j) => {
+      for (let k = 0; k < s; k++) o[j * s + k] = q[i * s + k];
+    });
+    g.setAttribute(nom, new T.BufferAttribute(o, s, normalized));
+  }
+  g.setIndex(new T.BufferAttribute(gardes.length > 65535 ? I : Uint16Array.from(I), 1));
+  return g;
+}
+// la même forme vue de loin : les sommets d'une même case de c mètres et d'une même couleur n'en font plus qu'un. Seule la liste
+// des triangles est nouvelle, les sommets sont partagés
+function alleger(g, c) {
+  const p = g.attributes.position.array,
+    k = g.attributes.color.array,
+    ix = g.index.array,
+    M = new Map(),
+    R_ = new Int32Array(p.length / 3),
+    vus = new Set(),
+    o = [];
+  for (let i = 0; i < R_.length; i++) {
+    const q = i * 3,
+      cle = [0, 1, 2].map(e => Math.round(p[q + e] / c)).join() + '|' + [0, 1, 2].map(e => floor(k[q + e] * 7)).join();
+    if (!M.has(cle)) M.set(cle, i);
+    R_[i] = M.get(cle);
+  }
+  for (let i = 0; i < ix.length; i += 3) {
+    const [a, b, d] = [R_[ix[i]], R_[ix[i + 1]], R_[ix[i + 2]]];
+    if (a === b || b === d || a === d) continue;
+    const m = min(a, b, d),
+      // le même triangle, deux fois : un seul suffit
+      cle = m === a ? a * 4294967296 + b * 65536 + d : m === b ? b * 4294967296 + d * 65536 + a : d * 4294967296 + a * 65536 + b;
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    o.push(a, b, d);
+  }
+  const l = new T.BufferGeometry();
+  for (const n in g.attributes) l.setAttribute(n, g.attributes[n]);
+  l.setIndex(o);
+  l.boundingSphere = g.boundingSphere;
+  return l;
+}
+// un objet qui a deux modèles : le fin de près, le léger au-delà de d mètres (une lunette rapproche), et toujours le léger pour son ombre
+const DEUX = new WeakMap(),
+  deuxModeles = (fin, c) => {
+    if (!DEUX.has(fin)) DEUX.set(fin, alleger(fin, c));
+    return DEUX.get(fin);
+  };
+function aDistance(o, c, d) {
+  let fin = o.geometry,
+    leger = deuxModeles(fin, c);
+  const m = V(),
+    loin2 = d * d;
+  Object.defineProperty(o, 'geometry', {
+    configurable: true,
+    get() {
+      if (passeOmbre) return leger;
+      m.setFromMatrixPosition(o.matrixWorld);
+      return m.distanceToSquared(cam.position) > loin2 * (78 / cam.fov) ** 2 ? leger : fin;
+    },
+    set(g) {
+      fin = g;
+      leger = deuxModeles(g, c);
+    }
+  });
 }
 // tapis d'herbe ou de blé : des carrés identiques posés autour de la caméra, seulement là où il en pousse et là où l'on regarde
 const TAPIS = [],
@@ -138,6 +297,7 @@ class Tapis {
   // pousse(x, z, cote) : hauteur du sol si quelque chose pousse dans ce carré, sinon null
   constructor(carte, {rayon, cote, max, geo, matiere, alea, pousse, haut}) {
     Object.assign(this, {carte, rayon, cote, haut, pousse, sait: new Map(), carres: []});
+    souder(geo);
     const m = new T.InstancedBufferAttribute(new Float32Array(max * 16), 16),
       n = Math.ceil((2 * rayon) / cote) + 1;
     for (let i = 0; i < max; i++) {
@@ -148,7 +308,11 @@ class Tapis {
       _o.matrix.toArray(m.array, i * 16);
     }
     for (let i = 0; i < n * n; i++) {
-      const im = new T.InstancedMesh(geo, matiere, 0);
+      // à chaque carré sa géométrie, faite des mêmes sommets : la carte graphique garde ses réglages d'une image à l'autre
+      const g = new T.BufferGeometry();
+      g.setIndex(geo.index);
+      for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]);
+      const im = new T.InstancedMesh(g, matiere, 0);
       im.instanceMatrix = m;
       im.frustumCulled = false;
       im.receiveShadow = true;

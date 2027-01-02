@@ -258,7 +258,7 @@ function sapin(n, p, fin) {
     v.multiplyScalar(0.55).addScaledVector(_tx, 0.6).normalize();
     N.setXYZ(i, v.x, v.y, v.z);
   }
-  return g;
+  return souder(g);
 }
 let matSapin_ = null;
 const MATIERE_SAPIN = () => (matSapin_ ||= mat({vertexColors: true, side: T.DoubleSide}, 'sapin'));

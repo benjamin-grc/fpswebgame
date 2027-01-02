@@ -139,7 +139,7 @@ function viserPorte() {
   const fx = -sin(me.yaw),
     fz = -cos(me.yaw);
   for (const p of portes) {
-    if (abs(p.y - me.p.y) > 1) continue;
+    if (abs(p.x - me.p.x) > 5 || abs(p.z - me.p.z) > 5 || abs(p.y - me.p.y) > 1) continue;
     // ouverte, on vise aussi bien l'embrasure que le battant
     for (const [x, z] of p.o > 0.5 ? [[p.x, p.z], ...p.v.map(e => [e.x, e.z])] : [[p.x, p.z]]) {
       const dx = x - me.p.x,

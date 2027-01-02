@@ -210,6 +210,9 @@ function tenue(i, o, rigides, vendeur) {
     }
     g.setAttribute(nom, new T.BufferAttribute(v, t));
   }
+  souder(g);
+  // de quoi savoir si on le voit, dans toutes ses poses, même à terre
+  g.boundingSphere = new T.Sphere(V(0, 0, 0), 2.6);
   return (TENUES[c] = g);
 }
 Bot.prototype.habille = function () {
@@ -222,6 +225,9 @@ Bot.prototype.habille = function () {
   if (this.vendeur) this.vest.geometry = this.vendeur.tablier;
   o.geometry = tenue(this.vi, o, [this.vest, this.yeux], !!this.vendeur);
   o.material = chairM;
+  o.frustumCulled = true;
+  o.customDepthMaterial = OMBRE_PEAU;
+  aDistance(o, 0.034, 24);
   for (const q of [this.vest, this.yeux]) q.parent.remove(q);
   this.vest = this.yeux = null;
   this.hel.geometry = this.vendeur ? this.vendeur.chapeau : chac(this.vi * 5 + 3);

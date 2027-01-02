@@ -878,18 +878,16 @@ function chantier(M) {
     // deux listes : chênes et arbres ronds, puis peupliers
     const bark = mat({color: C('#6b5743')}, 'wood');
     [tk(4.4, 0.13, 0.27), tk(7, 0.05, 0.2)].forEach((g, k) => {
-      const l = L[k],
-        a = new T.InstancedMesh(g, bark, l.length);
-      l.forEach(([x, z, s], i) => {
-        _o.position.set(x, surface(x, z) - 0.1, z);
-        _o.rotation.set(0, R() * 6.28, 0);
-        _o.scale.set(s, s * rr(0.9, 1.12), s);
+      // R() dans l'ordre de la liste : le hasard du village ne doit pas dépendre des paquets
+      const l = L[k].map(([x, z, s]) => [x, surface(x, z) - 0.1, z, s, R() * 6.28, s * rr(0.9, 1.12)]);
+      for (const a of paquets(l, 60, souder(g), bark, (a, [x, y, z, s, q, h], i) => {
+        _o.position.set(x, y, z);
+        _o.rotation.set(0, q, 0);
+        _o.scale.set(s, h, s);
         _o.updateMatrix();
         a.setMatrixAt(i, _o.matrix);
-      });
-      a.castShadow = a.receiveShadow = true;
-      a.frustumCulled = false;
-      G.add(a);
+      }))
+        G.add(a);
     });
   }
   function poserToits() {
@@ -929,7 +927,10 @@ function chantier(M) {
     const mince = a => (a[3] < 0.061) + (a[4] < 0.061) + (a[5] < 0.061) > 1;
     for (const k in vis) {
       const cube = new T.BoxGeometry(1, 1, 1);
-      for (const im of paquets(M.fins ? vis[k].filter(a => !mince(a)) : vis[k], M.fins ? 62 : 1e4, cube, BM[k], poserDeco)) G.add(im);
+      for (const im of paquets(M.fins ? vis[k].filter(a => !mince(a)) : vis[k], M.fins ? 62 : 120, cube, BM[k], poserDeco, a =>
+        ombreux(a[3], a[4], a[5])
+      ))
+        G.add(im);
       if (M.fins)
         for (const im of paquets(vis[k].filter(mince), 32, cube, BM[k], poserDeco)) {
           im.castShadow = false;
@@ -953,26 +954,15 @@ function chantier(M) {
           G.add(im);
         }
     }
-    {
-      const im = new T.InstancedMesh(
-        carGeo,
+    if (cars.length)
+      new Lot(
+        M,
         M.neige
           ? mat({vertexColors: true, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8}, 'uni')
           : brut(new T.MeshStandardMaterial({vertexColors: true, roughness: 0.5, metalness: 0.2, envMapIntensity: 0.8})),
-        cars.length
+        [{geo: carGeo(), max: 30}, {geo: carGeo(1)}],
+        cars.map(([x, y, z, yaw, c]) => [x, y, z, 1, 1, 1, yaw, C(c)])
       );
-      cars.forEach(([x, y, z, yaw, c], i) => {
-        _o.position.set(x, y, z);
-        _o.rotation.set(0, yaw, 0);
-        _o.scale.setScalar(1);
-        _o.updateMatrix();
-        im.setMatrixAt(i, _o.matrix);
-        im.setColorAt(i, C(c));
-      });
-      im.castShadow = im.receiveShadow = true;
-      im.frustumCulled = false;
-      G.add(im);
-    }
   }
   return {
     G,
