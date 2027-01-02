@@ -203,11 +203,13 @@ function hud() {
       .map(t => el('span', '', t))
   );
 }
-// l'aide du moment ; la touche dont elle parle est dessinée comme une touche
+// l'aide du moment ; la touche dont elle parle est dessinée comme une touche. Une chaîne, et non une expression /…/, pour que la
+// version anglaise ait la sienne (src/langues/en.mjs)
+const TOUCHE_DITE = new RegExp('^(Maintenir )?([^:]{1,16}?)( pour .*)$');
 function astuce(t) {
   const e = $('tip');
   if (e.textContent === t) return;
-  const m = !isT && /^(Maintenir )?([^:]{1,16}?)( pour .*)$/.exec(t);
+  const m = !isT && TOUCHE_DITE.exec(t);
   e.replaceChildren(...(m ? [m[1] || '', el('kbd', '', m[2]), m[3]] : [t]));
 }
 /* carte */

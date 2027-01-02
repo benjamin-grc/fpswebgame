@@ -522,6 +522,12 @@ window.__g = {
 };
 // les polices sont dans la page : on les ouvre tout de suite, pour qu'aucun texte ne change d'allure en route
 for (const f of ['600 15px Jost', '15px Gasoek']) document.fonts && document.fonts.load(f).catch(() => {});
+// l'autre langue : on s'en souvient, et l'on y retrouve la partie de ses amis
+$('langue').onclick = e => {
+  const a = e.currentTarget;
+  memoire('ldr-langue', a.hreflang);
+  a.hash = net.etat === 'salle' ? net.code : '';
+};
 useMap(MC);
 nav();
 quality();

@@ -58,6 +58,10 @@ const b = await chromium.launch({
     ['a-propos', 200],
     ['mentions-legales', 200],
     ['vie-privee', 200],
+    ['en/about', 200],
+    ['en/legal', 200],
+    ['en/privacy', 200],
+    ['en/nothing/here', 404],
     ['rien/du/tout', 404]
   ]) {
     assert.equal((await p.goto(SITE + n)).status(), code, n);
@@ -67,7 +71,7 @@ const b = await chromium.launch({
       document.body.innerText
     ]);
     assert.ok(large <= 360, `${n} déborde : ${large}`);
-    assert.match(texte, /© 2026 Tetrazz/);
+    assert.match(texte, /© 2026-2027 Tetrazz/);
     assert.doesNotMatch(texte, /CONTACT|BASE|undefined/);
     for (const u of new Set(liens.filter(u => u.startsWith(SITE)))) assert.ok((await fetch(u)).ok, `${n} : lien mort, ${u}`);
   }
@@ -899,6 +903,36 @@ await pareil([A, P], 'en ville');
   await A.attend(`!__g.bx[${i}].on`, 'le bois de la ville résiste');
   await P.attend(`!__g.bx[${i}].on`, 'cassé en ville chez l’un, entier chez l’autre');
 }
+
+// la station de ski, avec un ami qui joue en anglais : chacun lit sa langue, dans la même partie, et voit les traces de l'autre
+await A.ev("document.getElementById('aQuitter').click()");
+await P.ev("document.getElementById('aQuitter').click();document.getElementById('amis').open=true");
+await P.click('label:has(#aStation)');
+await P.click('#aCreer');
+await P.attend("__g.net.etat==='salle'", 'la partie à la station ne s’ouvre pas');
+await A.close();
+const E = await page('E', 'en/#' + (await P.ev('__g.net.code')));
+assert.match(await E.ev("document.getElementById('aPhrase').textContent"), /waiting for you in game/);
+await E.click('#aJoindre');
+await E.attend("__g.net.etat==='salle'", 'l’ami anglais n’entre pas');
+assert.match(await E.ev("document.getElementById('aQuoi').textContent"), /ski resort/);
+assert.match(await P.ev("document.getElementById('aQuoi').textContent"), /station de ski/);
+await P.entrer();
+await E.entrer();
+const station_ = p =>
+    p.ev(
+      '[__g.cur===__g.MS,__g.MS.portes.length,__g.MS.bx.length,__g.MS.bx.reduce((h,b)=>(h*33+Math.round(b.x*100)*7+Math.round(b.y*100)*13+Math.round(b.z*100)*3+(b.br?1:0))%1e9,7),__g.MS.vendeurs.length]'
+    ),
+  [sP, sE] = [await station_(P), await station_(E)];
+assert.equal(sP[0], true, 'on ne joue pas à la station');
+assert.deepEqual(sP, sE, 'la station n’est pas la même chez les deux');
+await pareil([E, P], 'à la station');
+await P.ev(
+  '(()=>{const g=__g,m=g.me,e=[...g.net.gens.values()][0];m.hp=100;m.p.set(6,g.H(6,-30)+.05,-30);m.vel.set(0,0,0);m.yaw=0;g.key.avance=1})()'
+);
+await E.ev('(()=>{const g=__g,m=g.me;m.p.set(9,g.H(9,-26)+.05,-26);m.vel.set(0,0,0)})()');
+await E.attend('__g.MS.traces.n>4', 'les pas de l’ami ne laissent pas de traces');
+await P.ev('__g.key.avance=0');
 
 // hors du site, on dit où aller
 const D = await page('D');

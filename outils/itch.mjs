@@ -15,6 +15,7 @@ for (const d of ['img', 'lib', 'polices', 'icone.svg', 'icone.png']) cpSync(ici(
 // les pages du site restent sur le site, et s'ouvrent dans un autre onglet
 const page = readFileSync(ici('dist/index.html'), 'utf8')
   .replace(/<script>if \(location\.hostname[^\n]*\n/, '')
+  .replace('href="en/"', `href="${SITE}en/" target="_blank" rel="noopener"`)
   .replace(/href="([a-z-]+)\.html"( target="_blank" rel="noopener")?/g, `href="${SITE}$1" target="_blank" rel="noopener"`);
 writeFileSync(ici('itch/jeu/index.html'), page);
 copyFileSync(ici('outils/itch-page.txt'), ici('itch/page.txt'));

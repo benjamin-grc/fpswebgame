@@ -108,7 +108,8 @@ function prendre(it) {
     A.click(700, 0.25, 0.05);
   }
 }
-const court = i => W[i].name.split(' ').pop();
+// son numéro seul : « MR-7 »
+const court = i => W[i].name.split(' ').find(m => /\d/.test(m)) || W[i].name;
 /* écran */
 let sacO = false,
   tire = null,

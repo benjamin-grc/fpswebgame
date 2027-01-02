@@ -5,16 +5,18 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "format": "prettier --write \"src/js/*.js\" \"tests/*.mjs\" \"outils/*.mjs\" \"serveur/*.js\" build.mjs",
+    "format": "prettier --write \"src/js/*.js\" \"tests/*.mjs\" \"outils/*.mjs\" \"src/langues/*.mjs\" \"serveur/*.js\" build.mjs",
     "serveur": "wrangler dev",
     "verifie": "node outils/verifie.mjs",
-    "test": "npm run verifie && npm run build && node tests/smoke.mjs && node tests/multi.mjs && node tests/compte.mjs",
+    "test": "npm run verifie && npm run build && node tests/smoke.mjs && node tests/multi.mjs && node tests/compte.mjs && node tests/anglais.mjs",
     "itch": "npm run build && node outils/itch.mjs",
     "test:multi": "npm run build && node tests/multi.mjs",
+    "test:anglais": "npm run build && node tests/anglais.mjs",
     "test:compte": "npm run build && node tests/compte.mjs",
     "test:son": "npm run build && node tests/son.mjs"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "globals": "^17.15.1",

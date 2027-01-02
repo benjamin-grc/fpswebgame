@@ -4,6 +4,8 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {Linter} from 'eslint';
 import globals from 'globals';
 import prettier from 'prettier';
+import {bilan} from './langue.mjs';
+import en from '../src/langues/en.mjs';
 
 const dir = new URL('../src/js/', import.meta.url);
 const noms = readdirSync(dir)
@@ -53,6 +55,17 @@ const messages = new Linter().verify(code, {
   rules: regles
 });
 for (const m of messages) dire(`${ou(m.line)} ${m.message}`);
+// la version anglaise : rien d'oublié, rien de trop
+{
+  const lire = p => readFileSync(new URL('../src/' + p, import.meta.url), 'utf8');
+  for (const t of bilan(
+    en,
+    lire('page.html'),
+    lire('style.css'),
+    noms.map(n => [n, readFileSync(new URL(n, dir), 'utf8')])
+  ))
+    dire(t);
+}
 // le serveur, lui, est fait de modules à part
 for (const n of readdirSync(new URL('../serveur/', import.meta.url))) {
   const s = readFileSync(new URL('../serveur/' + n, import.meta.url), 'utf8');
