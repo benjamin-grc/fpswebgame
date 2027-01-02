@@ -260,7 +260,7 @@ function loop(t) {
 cv.addEventListener('webglcontextlost', e => {
   e.preventDefault();
   pause();
-  $('sub').textContent = "La carte graphique a lâché le jeu. Recharge la page si l'image ne revient pas.";
+  $('sub').textContent = "La carte graphique a lâché le jeu. Rechargez la page si l'image ne revient pas.";
 });
 function image(t) {
   const raw = (t - last) / 1000;
@@ -436,6 +436,7 @@ window.__g = {
   armePeinte,
   castWorld,
   hitR,
+  traces: [holes, stain, scorch],
   bullet,
   useMap,
   MA,

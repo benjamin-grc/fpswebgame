@@ -295,7 +295,7 @@ function fiche(b) {
       : !jeu.butin
         ? 'Choisissez un accessoire : il se monte sur votre arme.'
         : isT
-          ? 'Touche un objet pour le monter, le prendre ou l’utiliser. Glisse-le à terre pour le jeter.'
+          ? 'Touchez un objet pour le monter, le prendre ou l’utiliser. Glissez-le à terre pour le jeter.'
           : pad.on
             ? 'Croix : monter, prendre ou utiliser. Carré : jeter. Rond : refermer.'
             : 'Glissez un objet où vous voulez. Un clic le monte, le prend ou l’utilise ; clic droit pour le jeter.';

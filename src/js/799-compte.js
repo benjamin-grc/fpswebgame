@@ -121,6 +121,8 @@ $('cGarder').onclick = async () => {
   direC('Nom enregistré.');
 };
 $('cSortir').onclick = async () => {
+  // une caisse ouverte à l'instant n'est peut-être pas encore partie, et cet appareil va l'oublier
+  await allerAuCarnet({g: coll}).catch(() => {});
   if (!(await auCompte('sortir'))) return;
   deconnecter();
   direC('Vous êtes déconnecté.');

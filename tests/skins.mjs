@@ -54,7 +54,9 @@ export async function skins({pg, ev, run, go, snap}) {
   );
   assert.ok(gains[1] === '' && /^2 caisses gagnées/.test(gains[3]), gains[3]);
   // le menu : on ouvre une caisse en trois coups, ce qu'elle contient est à nous tout de suite, et on le met sur l'arme
-  await ev('__g.state="menu";document.getElementById("menu").hidden=false;document.getElementById("hud").hidden=true');
+  await go('range');
+  await run(4);
+  await ev('__g.press("pause");document.querySelectorAll("#menu details").forEach(d=>(d.open=false))');
   const tic = n => ev(`(()=>{for(let i=0;i<${n};i++)__g.tickVitrine(1/30);__g.dessinerVitrine()})()`),
     texte = id => ev(`document.getElementById('${id}').textContent`);
   assert.equal(await texte('kNb'), '3');
@@ -111,6 +113,18 @@ export async function skins({pg, ev, run, go, snap}) {
   await go('range');
   await run(4, `g.me.wi=${i};g.me.sw=0`);
   assert.equal(await ev(`__g.W[${i}].hab`), id);
+  // en pause, la touche Pause reprend la partie même au milieu d'une caisse : l'inventaire ne doit pas rester devant
+  await ev('__g.coll.w=9;__g.press("pause")');
+  await pg.click('#inven');
+  await pg.click('#kCaisses');
+  await pg.click('#kActes .go');
+  await tic(4);
+  await pg.keyboard.press('KeyP');
+  assert.deepEqual(
+    JSON.parse(await ev("JSON.stringify([__g.state,__g.vit.on,!!__g.vit.ouv,document.getElementById('casier').hidden])")),
+    ['play', false, false, true],
+    'l’inventaire reste ouvert quand la partie reprend'
+  );
   await ev('__g.coll=__g.reunir();__g.vetir(' + i + ',"");localStorage.clear()');
   console.log('skins et caisses : bon', JSON.stringify({motifs: m.length, sort, trouve: [i, id, r]}));
 }

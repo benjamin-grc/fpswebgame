@@ -177,8 +177,6 @@ function gunTick(dt, w, v, ad, ix, iy) {
     d = _v.set(0, 0, -1).transformDirection(cam.matrixWorld),
     h = castWorld(cam.position, d, L) ? clamp((L - hitR.t) / (L * 0.55), 0, 1) : 0;
   gun.col = damp(gun.col, h, h > gun.col ? 16 : 9, dt);
-  // plafond au-dessus ? le son change
-
   // fumée qui s'échappe du canon après une rafale
   gun.heat = max(0, gun.heat - dt * 0.42);
   if (gun.heat > 0.25 && me.since > 0.09 && me.since < 1.8 && !(w.scope && ad > 0.4) && random() < gun.heat * dt * 34) {

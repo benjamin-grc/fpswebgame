@@ -206,6 +206,11 @@ const r = await p0.evaluate(async () => {
   // une salle vide se rouvre un moment, avec un village rangé
   const nouveau = await va('BCDFG', {mode: 'rejoindre'});
   o.revenu = nouveau.lu[0];
+  // celui qui a créé la partie envoie le lien et ne touche plus à rien : Cloudflare endort la salle, qui doit se réveiller la même
+  const hote = await va('WXZBC', {mode: 'creer', butin: '1', nuit: '1', ville: '1'});
+  await dors(13000);
+  o.reveil = [hote.lu[0][6], (await va('WXZBC', {mode: 'rejoindre'})).lu[0][6]];
+  hote.close();
   // l'expérience d'un joueur : lue, augmentée, effacée ; une demande répétée ne compte qu'une fois
   {
     const url = '/reserve/' + Array.from({length: 16}, () => 'BCDFGHJK'[Math.floor(Math.random() * 8)]).join(''),
@@ -264,7 +269,7 @@ assert.deepEqual(sansGraine(r.a), ['bienvenue', 0, [], [], [], [0, 0, 100, 0, 0]
 assert.deepEqual(sansGraine(r.b), [
   'bienvenue',
   1,
-  [[0, '<b>Benjamin</b', [12, 1, 2, 3, 0.5, 0.1, 0, 4, 1, 1], 0, 0, 0, 0]],
+  [[0, '<b>Benjamin</b', [12, 1, 2, 3, 0.5, 0.1, 0, 4, 1, 1], 0, 0, 0, 0, []]],
   [[3, 1]],
   [],
   [0, 0, 100, 0, 0],
@@ -272,6 +277,7 @@ assert.deepEqual(sansGraine(r.b), [
   [[], []]
 ]);
 assert.deepEqual(r.noms, ['Léo', 'Léo 2', 'Léo 3', 'Léo 4', 'Léo 5']);
+assert.deepEqual(r.reveil[1], r.reveil[0], 'la salle a oublié sa partie pendant son sommeil');
 assert.deepEqual([r.retour[0], r.retour[1]], [0, ['fermé', 4001]]);
 assert.deepEqual(r.touche, [['v', 1, 60, 0, 0, 0, 0]], 'un seul de ces coups est honnête');
 assert.deepEqual(r.mort, [[['m', 1, 0, 1, 4, 33, 1, 1]], [['m', 1, 0, 1, 4, 33, 1, 1]]]);
@@ -735,10 +741,10 @@ const sol = p =>
     p.ev(
       `(i=>{const m=__g.me;m.p.set(i.x,i.y,i.z+${d});m.vel.set(0,0,0);m.yaw=0;m.pitch=-.4;for(const k in __g.key)__g.key[k]=0})(__g.items.find(i=>i.n===${n}))`
     ),
-  // l'objet de cette sorte le plus à l'écart des autres, au rez-de-chaussée et loin des portes
+  // l'objet d'une de ces sortes le plus à l'écart des autres, au rez-de-chaussée et loin des portes
   choix = (p, k) =>
     p.ev(
-      `(()=>{const I=__g.items,e=i=>I.reduce((m,j)=>j===i?m:Math.min(m,Math.hypot(i.x-j.x,i.z-j.z)),99)-(__g.portes.some(p=>Math.hypot(p.x-i.x,p.z-i.z)<3.5)?100:0);return I.filter(i=>i.k==='${k}'&&!i.roof&&i.n<1e4&&i.i!==2&&Math.abs(i.y-__g.H(i.x,i.z))<.2).sort((a,b)=>e(b)-e(a))[0].n})()`
+      `(()=>{const I=__g.items,e=i=>I.reduce((m,j)=>j===i?m:Math.min(m,Math.hypot(i.x-j.x,i.z-j.z)),99)-(__g.portes.some(p=>Math.hypot(p.x-i.x,p.z-i.z)<3.5)?100:0);return I.filter(i=>'${k}'.includes(i.k)&&!i.roof&&i.n<1e4&&i.i!==2&&Math.abs(i.y-__g.H(i.x,i.z))<.2).sort((a,b)=>e(b)-e(a))[0].n})()`
     ),
   porte = p => p.ev('[__g.me.inv.join(),__g.me.sac.map(o=>o.id).sort().join()]');
 const total = await pareil([B, C], 'au départ');
@@ -821,7 +827,8 @@ assert.match([...(await porte(P)), await P.ev('__g.me.hp')].join(' '), /^2,-1 .*
 // une coupure : ce qui a changé pendant ce temps-là est rattrapé, et ce qu'on a posé est dit au retour
 await P.ev('__g.net.ws.onclose();__g.net.ws=null;__g.press("sac")');
 await P.ev("document.querySelector('[data-poser]').click();__g.press('sac')");
-const pris = await choix(N, 'g');
+// (le village est tiré au hasard : il arrive qu'aucune grenade explosive ne soit en bas)
+const pris = await choix(N, 'gfl');
 await devant(N, pris, 0);
 await N.attend(`!__g.items.some(i=>i.n===${pris})`, 'la grenade ne se ramasse pas');
 await P.attend("__g.net.etat==='salle'", 'la connexion ne revient pas');

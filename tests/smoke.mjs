@@ -718,13 +718,17 @@ assert.equal(vil.length, 0);
  g.actionner(p,false);pas(40);o.vueFermee=vue();place(2,5.8,2,0);pas(60,()=>g.key.avance=1);g.key.avance=0;o.dehors=+v().toFixed(1);pas(2);o.dit=document.getElementById('tip').textContent;
  g.press('agit');pas(40);o.vueOuverte=vue();pas(50,()=>g.key.avance=1);g.key.avance=0;o.dedans=+v().toFixed(1);
  place(2,3.8,2,0);pas(2);o.dansCadre=g.actionner(p,false);place(2,2.4,2,6);pas(3);g.press('agit');pas(40);o.fermee=p.o;
+ {const [x,z]=b.monde(2,7),[a,c]=b.monde(2,0),s=new V3(x,1.2,z),n=()=>g.traces[0].own.filter(e=>p.v.includes(e)).length;
+  g.bullet(m,s,new V3(a-x,0,c-z).normalize(),700,1,s.clone(),g.W[0]);pas(20);o.trous=[n()];g.actionner(p,true);pas(3);o.trous.push(n());pas(40);g.actionner(p,false);pas(40)}
  const q=g.bots[0];q.off=0;q.dead=false;{const [x,z]=b.monde(2,5);q.p.set(x,.1,z);const [a,c]=b.monde(2,0);q.dir.set(a-x,0,c-z).normalize();q.up_=()=>{}}pas(30);o.bot=p.o;delete q.up_;q.off=1;
  g.explode(new V3(p.x,1,p.z),null);pas(5);o.cassee=p.v.every(e=>!e.on);o.dit2=(g.viserPorte(),g.porte_===p);
- g.go('loot');g.soft=true;o.remise=p.v.every(e=>e.on)&&p.o===p.o0;
+ g.go('loot');g.soft=true;o.remise=p.v.every(e=>e.on)&&p.o===p.o0;o.propre=!g.traces.some(t=>t.own.some(Boolean));
  let n=0;const av=g.portes.map(p=>p.but);for(let i=0;i<60*40;i++){m.hp=100;m.dead=false;m.p.set(0,g.H(0,100),100);g.zone.r=400;g.step(1/60)}g.portes.forEach((p,i)=>n+=p.but!==av[i]);o.parBots=n;o.total=g.portes.length;return o})()`);
   console.log('portes', JSON.stringify(r));
   assert.ok(!r.vueFermee && r.vueOuverte && r.dehors > 3.7 && r.dedans < 3 && /ouvrir la porte/.test(r.dit), 'porte : passage');
   assert.ok(!r.dansCadre && r.fermee === 0 && r.bot === 1, 'porte : fermeture ou bots');
+  assert.deepEqual(r.trous, [1, 0], 'le trou d’une balle reste en l’air quand la porte s’ouvre');
+  assert.ok(r.propre, 'les traces de la partie d’avant sont encore là');
   assert.ok(r.cassee && !r.dit2 && r.remise && r.parBots > 5, 'porte : casse, remise en place ou bots');
 }
 // un meuble détruit disparaît avec sa boîte, une maison écroulée emporte son décor, et la partie suivante remet tout en place

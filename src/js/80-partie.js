@@ -52,10 +52,9 @@ function resetWorld() {
   }
   rangerPortes();
   nav();
-  for (const m of [holes, scorch]) {
-    _o.scale.setScalar(0);
-    _o.updateMatrix();
-    for (let i = 0; i < m.count; i++) m.setMatrixAt(i, _o.matrix);
+  for (const m of [holes, scorch, stain]) {
+    for (let i = 0; i < m.count; i++) m.setMatrixAt(i, RIEN_);
+    m.own.length = 0;
     m.instanceMatrix.needsUpdate = true;
   }
 }
@@ -132,6 +131,8 @@ function start(m) {
   }
 }
 function resume() {
+  // la touche Pause reprend la partie même l'inventaire ouvert, et même au milieu d'une caisse
+  while (fermerInventaire());
   state = 'play';
   majAmis();
   $('menu').hidden = true;

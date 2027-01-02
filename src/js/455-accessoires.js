@@ -166,7 +166,7 @@ const PIECES = {
     h: 1,
     n: 'Laser infrarouge',
     t: 'infra',
-    d: 'Toi seul le vois ; un peu moins stable',
+    d: 'Vous seul le voyez ; un peu moins stable',
     j: 0.74,
     col: '#c98bff',
     vu: 1

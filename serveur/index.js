@@ -136,6 +136,31 @@ export class Salle extends DurableObject {
       const f = w.deserializeAttachment();
       if (f) this.fiches.set(w, f);
     }
+    // des joueurs sont déjà là : Cloudflare avait endormi la salle faute de messages. On reprend la partie où elle en était
+    if (this.fiches.size) ctx.blockConcurrencyWhile(async () => this.reprendre(await ctx.storage.get('monde')));
+  }
+  // la partie en cours, gardée un moment après chaque changement. Tant que ce rappel attend, la salle ne peut pas être endormie
+  garder() {
+    this.rappel ||= setTimeout(() => {
+      this.rappel = 0;
+      // sans cette option, tous les messages aux joueurs attendraient que l'écriture soit finie : la partie aurait un hoquet
+      this.ctx.waitUntil(this.ctx.storage.put('monde', this.monde(), {allowUnconfirmed: true}));
+    }, 15e3);
+  }
+  monde() {
+    const {butin, nuit, ville, graine, tour, num} = this;
+    return {
+      ...{butin, nuit, ville, graine, tour, num},
+      portes: [...this.portes],
+      casse: [...this.casse],
+      pris: [...this.pris],
+      poses: [...this.poses]
+    };
+  }
+  reprendre(m) {
+    if (!m) return;
+    const {portes, casse, pris, poses, ...o} = m;
+    Object.assign(this, o, {portes: new Map(portes), casse: new Set(casse), pris: new Set(pris), poses: new Map(poses)});
   }
   async fetch(req) {
     const q = new URL(req.url).searchParams,
@@ -234,7 +259,15 @@ export class Salle extends DurableObject {
     // le nom demandé est à quelqu'un d'autre : on dit sous lequel on joue
     if (q.get('change') === '1') ws.send(JSON.stringify(['nom', nom]));
     if (!ancien) this.dire(['entre', id, nom], id);
-    this.ctx.waitUntil(this.ctx.storage.put({vue: Date.now(), butin: this.butin, nuit: this.nuit, ville: this.ville}));
+    this.ctx.waitUntil(
+      this.ctx.storage.put({
+        vue: Date.now(),
+        butin: this.butin,
+        nuit: this.nuit,
+        ville: this.ville,
+        ...(!la.length && {monde: this.monde()})
+      })
+    );
     return new Response(null, {status: 101, webSocket: client});
   }
   // à tout le monde, sauf à celui qui parle
@@ -282,14 +315,17 @@ export class Salle extends DurableObject {
       f.vie = 100;
       f.mort = f.ar = 0;
       f.abri = ici + ABRI;
+      ws.serializeAttachment(f);
       this.dire(['r', f.id], f.id);
     } else if (quoi === 'c' && a.every(n => numero(n, 1e5)) && this.casse.size < 5000) {
       const neufs = [...new Set(a)].filter(n => !this.casse.has(n));
       if (neufs.length) this.dire(['c', ...neufs], f.id);
       for (const n of neufs) this.casse.add(n);
+      this.garder();
     } else if (quoi === 'p' && a.length === 2 && numero(a[0], 500)) {
       this.portes.set(a[0], a[1] ? 1 : 0);
       this.dire(['p', a[0], a[1] ? 1 : 0], f.id);
+      this.garder();
     } else if (quoi === 'i' && a.length === 1) ws.send(t);
     else if (quoi === 'z' && a.length === 1 && numero(a[0], 100)) {
       if (f.niv === a[0]) return;
@@ -303,6 +339,7 @@ export class Salle extends DurableObject {
     } else if (quoi === 's' && a.length === 1 && !f.mort) {
       if (a[0]) f.ar = Math.min(100, f.ar + 50);
       else if (this.butin) f.vie = Math.min(100, f.vie + 50);
+      ws.serializeAttachment(f);
       ws.send(JSON.stringify(['s', vieDe(f, this.butin), f.ar]));
     } else if (this.butin) this.objets(f, quoi, a);
     if (ici - this.menage > 5000) {
@@ -321,6 +358,7 @@ export class Salle extends DurableObject {
       if (n < NEUFS ? this.pris.has(n) : !this.poses.delete(n)) return;
       if (n < NEUFS) this.pris.add(n);
       this.dire(['q', n, f.id]);
+      this.garder();
     } else if (quoi === 'o' && a.length >= 8 && a.length <= 16) {
       if (this.poses.size >= SOL) {
         const [n] = this.poses.keys();
@@ -329,6 +367,7 @@ export class Salle extends DurableObject {
       }
       this.poses.set(this.num, a);
       this.dire(['o', this.num++, f.id, ...a]);
+      this.garder();
     }
   }
   // un village où personne n'a encore rien pris
@@ -351,6 +390,7 @@ export class Salle extends DurableObject {
     v.vie = vieDe(v, this.butin) - degats + pare;
     v.coup = ici;
     if (v.vie > 0) {
+      l[0].serializeAttachment(v);
       this.dire(['v', v.id, Math.round(v.vie * 10) / 10, auteur.id, tete, arme, Math.round(v.ar * 10) / 10]);
       return;
     }
@@ -374,6 +414,7 @@ export class Salle extends DurableObject {
     this.portes.clear();
     this.casse.clear();
     this.ramener();
+    this.garder();
     for (const [w, f] of this.fiches) {
       Object.assign(f, {vie: 100, coup: 0, mort: 0, abri: Date.now() + ABRI, ar: 0, k: 0, d: 0});
       w.serializeAttachment(f);

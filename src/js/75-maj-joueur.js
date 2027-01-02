@@ -10,8 +10,7 @@ function look(dx, dy) {
     const u = min(me.tp, -y);
     me.tp -= u;
     me.rp -= u;
-    me.pitch -= -y - u;
-    me.pitch += 0;
+    me.pitch += y + u;
   } else me.pitch += y;
   me.pitch = clamp(me.pitch, -1.5, 1.5);
   inp.mx += dx * z;
@@ -33,7 +32,7 @@ function upMe(dt) {
     montre($('cross'), false);
     cam.fov = damp(cam.fov, cfg.fov, 14, dt);
     cam.updateProjectionMatrix();
-    if (me.dt <= 0) jeu.butin && !jeu.multi ? endLoot(false) : spawnMe();
+    if (me.dt <= 0) jeu.butin && !jeu.multi ? endLoot(me.rank === 1) : spawnMe();
     return;
   }
   rig.visible = true;

@@ -157,6 +157,7 @@ function viserPorte() {
 function majPortes(dt) {
   for (const p of portes) {
     if (p.o !== p.but) {
+      p.v.forEach(essuyer);
       p.o = p.but ? min(1, p.o + dt / 0.42) : max(0, p.o - dt / 0.36);
       tourner(p);
       if (!p.o) A.porte(V(p.x, p.y + 1, p.z), false, 1);

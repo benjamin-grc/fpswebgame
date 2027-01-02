@@ -195,7 +195,8 @@ function decal(m, p, n, s, own) {
   m.instanceMatrix.needsUpdate = true;
   _o.up.set(0, 1, 0);
 }
-const _p = V(),
+const RIEN_ = new T.Matrix4().makeScale(0, 0, 0),
+  _p = V(),
   _v = V(),
   _q = V(),
   _n = V();
@@ -274,6 +275,16 @@ function impact(p, n, m, b, big) {
   if (m !== 'dirt') decal(holes, p, n, m === 'metal' ? 0.09 : rnd(0.13, 0.2), b);
   A.mat(p, m);
 }
+// les traces laissées sur une boîte qui disparaît ou qui bouge : sans cela, elles resteraient en l'air
+function essuyer(b) {
+  for (const m of [holes, stain])
+    for (let i = 0; i < m.count; i++)
+      if (m.own[i] === b) {
+        m.setMatrixAt(i, RIEN_);
+        m.own[i] = null;
+        m.instanceMatrix.needsUpdate = true;
+      }
+}
 // ce que ma balle casse est cassé pour tous ; le reste (rangées du dessus, meuble entier) suit pareil chez chacun
 function casser(b, p) {
   const dit = jeu.multi && b.on && b.br;
@@ -288,14 +299,7 @@ function kill1(b, p) {
   // un meuble fait de plusieurs boîtes part d'un bloc
   if (b.avec) for (const o of b.avec) kill1(o, p);
   navDirty = 1;
-  for (let i = 0; i < holes.count; i++)
-    if (holes.own[i] === b) {
-      _o.scale.setScalar(0);
-      _o.updateMatrix();
-      holes.setMatrixAt(i, _o.matrix);
-      holes.own[i] = null;
-    }
-  holes.instanceMatrix.needsUpdate = true;
+  essuyer(b);
   _q.set(b.x, b.y, b.z);
   const k = b.col;
   for (let i = 0; i < 7; i++) {
