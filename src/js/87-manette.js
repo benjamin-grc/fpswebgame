@@ -271,8 +271,8 @@ function cran(dt, dx, dy, vite) {
   return false;
 }
 function menuPad(dt, hit, now, x, y) {
-  const v = voletOuvert(),
-    l = [...(v ? v.querySelector('.volet') : $('menu')).querySelectorAll('button,input,summary,#pied a')].filter(
+  const v = vit.on ? $('casier') : voletOuvert(),
+    l = [...(vit.on ? v : v ? v.querySelector('.volet') : $('menu')).querySelectorAll('button,input,summary,#pied a')].filter(
       e => !e.disabled && (e.checkVisibility ? e.checkVisibility() : e.offsetParent)
     );
   if (v && hit('o')) {
@@ -303,7 +303,8 @@ function menuPad(dt, hit, now, x, y) {
 // du papier froissé sous chaque choix : dès l'appui à la souris ou au doigt, à la validation au clavier et à la manette
 const touche_ = e => {
   const b = e.target.closest?.('button,summary,label,input,select,a,.obj,.tuile');
-  if (!b || b.disabled || !b.closest('#menu,#sacoche')) return;
+  // la caisse a son propre bruit
+  if (!b || b.disabled || !b.closest('#menu,#sacoche,#casier') || b.id === 'kCoup') return;
   // une étiquette et sa case ne font qu'un seul clic
   const t = performance.now(),
     deja = e.type === 'click' && (e.detail || t - touche_.t < 40);

@@ -192,7 +192,7 @@ const RECU = {
     net.but = but;
     net.tour = tour;
     net.fin = fin ? {id: fin[0], nom: fin[1], a: performance.now() + fin[2]} : null;
-    for (const [i, nom, e, kj, dj, mj, niv] of l) {
+    for (const [i, nom, e, kj, dj, mj, niv, hab] of l) {
       // après une coupure, on garde les corps déjà en place
       const j = avant.get(i);
       if (j && j.nom === nom) net.gens.set(i, j);
@@ -201,6 +201,7 @@ const RECU = {
         arrive(i, nom);
       }
       Object.assign(net.gens.get(i), {k: kj, d: dj, mort: !!mj, niv});
+      RECU.k(i, ...(hab || []));
       if (e) RECU.e(i, ...e);
     }
     for (const [i, j] of avant) if (!net.gens.has(i)) debrancher(j);
@@ -215,6 +216,7 @@ const RECU = {
     }
     if (retour) annonce('Connexion rétablie');
     direNiveau();
+    direHabits();
     direA('');
     majAmis();
   },
@@ -233,6 +235,14 @@ const RECU = {
     const j = net.gens.get(id);
     if (j) j.niv = niv;
     majAmis();
+  },
+  // les skins de ses armes : arme, motif, arme, motif…
+  k(id, ...l) {
+    const j = net.gens.get(id);
+    if (!j) return;
+    j.hab = {};
+    for (let n = 0; n + 1 < l.length; n += 2) j.hab[l[n]] = l[n + 1];
+    if (j.b && W[j.b.w]) j.b.arm(j.b.w);
   },
   entre(id, nom) {
     arrive(id, nom);
@@ -370,8 +380,10 @@ const RECU = {
     net.fin = {id, nom, a: performance.now() + reste};
     if (dansLeJeu() && id === net.id) apres(0.5, () => A.kill(true, 4));
     if (dansLeJeu()) {
-      const t = progresser(net.k * XP.ami + (id === net.id ? XP.gagne : XP.fini));
+      const t = progresser(net.k * XP.ami + (id === net.id ? XP.gagne : XP.fini)),
+        q = recolter(net.k * POINTS.ami + POINTS.finAmis, id === net.id);
       if (t) annonce(t);
+      if (q) annonce(q[0].toUpperCase() + q.slice(1));
     }
     majAmis();
   },

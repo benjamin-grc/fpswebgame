@@ -16,10 +16,12 @@ Bot.prototype.arm = function (i) {
   }
   // au butin, les armes trouvées sont nues ; ailleurs (menu, stand) elles ont leur optique d'origine
   const nue = jeu && jeu.butin,
-    k_ = nue ? i : 'o' + i;
+    // un ami montre le skin de son arme
+    hab = this.net && this.net.hab && MOTIFS[this.net.hab[i] - 1],
+    k_ = (nue ? '' : 'o') + i + (hab ? hab.id : '');
   let m = this.arsen[k_];
   if (!m) {
-    m = this.arsen[k_] = gM[i].clone();
+    m = this.arsen[k_] = hab ? armePeinte(i, hab.id) : gM[i].clone();
     if (!nue) garnir(m, i, ORIG[i], 0, enBloc);
     m.scale.setScalar(1.22);
     m.position.set(0.09, 0.36, -0.1);

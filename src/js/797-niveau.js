@@ -37,8 +37,10 @@ async function allerAuCarnet(corps, code = carnet.code) {
     if (!r.ok) throw Object.assign(new Error('niveau : ' + r.status), {refus: r.status === 400});
     const vu = await r.json();
     if (code === carnet.code) {
-      Object.assign(carnet, vu, {lu: true});
+      const {g, ...n} = vu;
+      Object.assign(carnet, n, {lu: true});
       majProfil();
+      if (!corps.efface) recevoirColl(g);
     }
   } finally {
     clearTimeout(t);
@@ -79,6 +81,7 @@ function majProfil() {
   const n = niveauDe(carnet.x);
   $('mProfil').hidden = false;
   $('mProfil').textContent = `Niveau ${n}, ${gradeDe(n)}`;
+  niveauVu(n);
   if (n === niv_) return;
   niv_ = n;
   direNiveau();
@@ -86,5 +89,5 @@ function majProfil() {
 }
 if (enLigne)
   viderAttente()
-    .then(() => allerAuCarnet({}))
+    .then(() => allerAuCarnet({g: coll}))
     .catch(() => {});

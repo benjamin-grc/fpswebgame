@@ -673,6 +673,8 @@ function finir(g, i) {
     if (!o.isMesh || o.geometry.type !== 'BufferGeometry') return;
     for (let q = o; q; q = q.parent) if (q === g.L || q === g.R) return;
     plis(o.geometry, 36);
+    // de quelle matière est la pièce, pour pouvoir la peindre (456-skins.js)
+    if (i !== FIST) o.userData.ro = sorteMat(o.material);
     o.material = teinte(o.material, i);
   });
 }
@@ -710,6 +712,9 @@ const ACC = {
     sa: '#94835d'
   },
   TM = new Map();
+// les matières d'une arme, par leur nom : gm métal, dk sombre, py poignée, tn garniture, br laiton, ou l'une de celles d'AM
+const MATS = {gm, dk, py, tn, br},
+  sorteMat = m => Object.keys(MATS).find(k => MATS[k] === m) || Object.keys(AM).find(k => AM[k] === m) || '';
 function teinte(m, i) {
   const t = TEINTES[i],
     k = [gm, dk, py, tn].indexOf(m);

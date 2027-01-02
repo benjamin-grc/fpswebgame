@@ -19,6 +19,7 @@ for (const d of document.querySelectorAll('#menu details'))
   });
 const voletOuvert = () => document.querySelector('#menu details[open]');
 function fermerVolet() {
+  if (fermerInventaire()) return true;
   const v = voletOuvert();
   if (!v) return false;
   v.open = false;
@@ -187,5 +188,10 @@ function finish_(t, s, xp) {
 }
 function endLoot(win) {
   const xp = progresser(me.k * XP.bot + (win ? XP.victoire : me.rank <= 3 ? XP.podium : 0));
-  finish_(win ? 'Dernier debout' : `${me.rank}e sur ${bots.length + 1}`, win ? 'Vous avez survécu à tous les autres.' : me.by + '.', xp);
+  const q = recolter(me.k * POINTS.bot + (win ? POINTS.victoire : me.rank <= 3 ? POINTS.podium : POINTS.fin), win);
+  finish_(
+    win ? 'Dernier debout' : `${me.rank}e sur ${bots.length + 1}`,
+    win ? 'Vous avez survécu à tous les autres.' : me.by + '.',
+    [xp, q && q[0].toUpperCase() + q.slice(1)].filter(Boolean).join('. ')
+  );
 }

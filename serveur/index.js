@@ -4,6 +4,7 @@
 import {DurableObject} from 'cloudflare:workers';
 import {compte, nomEnPartie, propre} from './compte.js';
 import {compteur} from './compteur.js';
+import {reunir} from './collection.js';
 export {Compte, Nom} from './compte.js';
 
 const PLACES = 6, // joueurs par salle
@@ -51,12 +52,13 @@ const vieDe = (f, butin) => (butin ? f.vie : Math.min(100, f.vie + (Math.max(0, 
   json = (o, status = 200) =>
     new Response(JSON.stringify(o), {status, headers: {'content-type': 'application/json', 'cache-control': 'no-store'}});
 
-// Ce qu'on garde d'un joueur d'une partie à l'autre : son expérience. Pas besoin de compte : qui connaît le code de seize lettres y a accès.
+// Ce qu'on garde d'un joueur d'une partie à l'autre : son expérience, ses skins et ses caisses. Pas besoin de compte : qui connaît le code de seize lettres y a accès.
 // (Ces objets s'appellent « Reserve » depuis l'ancien mode Extraction. Ce que les joueurs y avaient rangé est toujours là, sans servir.)
-// Toujours en POST, et la réponse est toujours {v : numéro de cet état, x : expérience}.
+// Toujours en POST, et la réponse est toujours {v : numéro de cet état, x : expérience, g : collection, s'il y en a une}.
 //   {} : la lire
 //   {efface : 1} : tout oublier
 //   {op, x} : ce qu'on vient de gagner ; op : numéro tiré par le jeu. Une demande répétée, faute de réponse, ne compte qu'une fois
+//   {g} : ma collection (collection.js) ; on la réunit à celle d'ici
 export class Reserve extends DurableObject {
   oublier() {
     return this.ctx.storage.deleteAll();
@@ -66,12 +68,19 @@ export class Reserve extends DurableObject {
     let q;
     try {
       const t = await req.text();
-      q = t.length < 1000 && JSON.parse(t);
+      q = t.length < 40000 && JSON.parse(t);
     } catch {}
     if (!q || typeof q !== 'object') return json({}, 400);
     if (q.efface) await this.oublier();
     const r = {v: 0, x: 0, ops: [], ...(await this.ctx.storage.get('r'))},
-      rend = () => json({v: r.v, x: r.x});
+      rend = () => json({v: r.v, x: r.x, ...(r.g && {g: r.g})});
+    if (q.g && typeof q.g === 'object') {
+      const g = reunir(r.g, q.g);
+      if (JSON.stringify(g) !== JSON.stringify(r.g)) {
+        r.g = g;
+        await this.ctx.storage.put('r', r);
+      }
+    }
     if (q.x === undefined) return rend();
     if (!Number.isFinite(q.x) || q.x < 0 || q.x > 1e4 || typeof q.op !== 'string' || !q.op || q.op.length > 40) return json({}, 400);
     if (r.ops.includes(q.op)) return rend();
@@ -92,14 +101,15 @@ export class Reserve extends DurableObject {
 //   ["z", niveau] : mon niveau ; ["r"] : je reviens dans la partie ; ["c", objet, objet...] : j'ai cassé ça ; ["p", porte, ouverte] ; ["i", heure] : pour mesurer le trajet
 //   au butin : ["q", numéro] : je veux cet objet ; ["o", sorte, objet, balles, rareté, x, y, z, déjà servi, accessoires...] : je pose ça ; ["s", 0] : je me suis soigné
 //   ["s", 1] : j'ai mis une plaque de blindage
+//   ["k", arme, motif, arme, motif...] : les skins de mes armes, toutes celles qui en portent un
 // vers le jeu :
-//   ["bienvenue", id, joueurs, portes, casse, moi, partie, sol], chaque joueur : [id, nom, état, kills, morts, à terre, niveau] ; moi : [kills, morts, vie, à terre, armure]
+//   ["bienvenue", id, joueurs, portes, casse, moi, partie, sol], chaque joueur : [id, nom, état, kills, morts, à terre, niveau, skins] ; moi : [kills, morts, vie, à terre, armure]
 //     partie : [kills à atteindre, tour, fin, sorte, graine du butin, nuit, ville], sorte : 0 toutes les armes, 1 avec butin
 //     fin : 0, ou [id du gagnant, son nom, temps avant la suivante]
 //     sol : [numéros déjà pris, objets posés], chaque objet posé : [numéro, ...comme dans "o"]
 //   ["q", numéro, id] : ce joueur a l'objet (-1 : personne, il a disparu) ; ["o", numéro, id, ...] : il a posé celui-ci ; ["s", vie, armure] : où j'en suis après un soin
 //   ["nom", nom] : le nom demandé appartient à un compte, on joue sous celui-ci
-//   ["z", id, niveau] : il a monté de niveau ; ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "g", "b", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
+//   ["k", id, arme, motif...] : ses skins ; ["z", id, niveau] : il a monté de niveau ; ["entre", id, nom] ; ["sort", id] ; ["non", raison] ; "e", "t", "g", "b", "c", "p", "r" d'un autre joueur, avec son id en premier (sauf "c" et "p")
 //   ["v", id, vie, auteur, tête, arme, armure] : quelqu'un est touché ; ["m", id, auteur, tête, arme, distance, kills de l'auteur, morts de la victime]
 //   ["f", id, nom, temps] : quelqu'un a gagné, la partie suivante commence dans ce temps ; ["n", tour, graine] : elle commence
 export class Salle extends DurableObject {
@@ -205,7 +215,7 @@ export class Salle extends DurableObject {
       JSON.stringify([
         'bienvenue',
         id,
-        autres.map(([, f]) => [f.id, f.nom, this.etats.get(f.id) || null, f.k, f.d, f.mort ? 1 : 0, f.niv]),
+        autres.map(([, f]) => [f.id, f.nom, this.etats.get(f.id) || null, f.k, f.d, f.mort ? 1 : 0, f.niv, f.hab || []]),
         [...this.portes],
         [...this.casse],
         [fiche.k, fiche.d, vieDe(fiche, this.butin), fiche.mort ? 1 : 0, fiche.ar],
@@ -286,6 +296,10 @@ export class Salle extends DurableObject {
       f.niv = a[0];
       ws.serializeAttachment(f);
       this.dire(['z', f.id, f.niv], f.id);
+    } else if (quoi === 'k' && a.length <= 60 && !(a.length % 2) && a.every(n => numero(n, 200))) {
+      f.hab = a;
+      ws.serializeAttachment(f);
+      this.dire(['k', f.id, ...a], f.id);
     } else if (quoi === 's' && a.length === 1 && !f.mort) {
       if (a[0]) f.ar = Math.min(100, f.ar + 50);
       else if (this.butin) f.vie = Math.min(100, f.vie + 50);

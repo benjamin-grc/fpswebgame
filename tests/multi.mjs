@@ -392,6 +392,14 @@ const ecran = p =>
 assert.ok(!/Léo/.test(await ecran(A)), 'son pseudo se lit à l’écran');
 await A.ev('__g.draw()');
 await A.screenshot({path: fileURLToPath(new URL('captures/30-entre-amis.png', import.meta.url)), timeout: 90000});
+// le skin de son arme se voit dans ses mains, qu'il le choisisse en pleine partie ou avant notre arrivée (plus bas, avec C)
+const dansSesMains = (k, i) =>
+  `(b=>Object.entries(b.arsen).filter(([,m])=>m.visible).map(([c])=>c).join()==='o${i}'+(__g.MOTIFS[((b.net.hab||{})[${i}]||0)-1]||{id:''}).id&&b.net.hab&&b.net.hab[${i}])(__g.bots[${k}])`;
+await B.ev("__g.coll.s['4vit']=1;__g.porter(4,'vit')");
+const vitrail = await B.ev("__g.MOTIFS.find(m=>m.id==='vit').num");
+await A.attend(`${dansSesMains(1, 4)}===${vitrail}`, 'le skin de l’ami ne se voit pas');
+await A.ev('__g.draw()');
+await A.screenshot({path: fileURLToPath(new URL('captures/31-skin-ami.png', import.meta.url)), timeout: 90000});
 // la roue : deux explosives, un fumigène, un flash, une fusée ; la refermer ne lance rien
 await A.ev('__g.grenBas()');
 await dors(400);
@@ -415,6 +423,7 @@ await C.attend(
   `__g.portes[7].but===${po}&&__g.bots[0].g.visible&&__g.bots[1].g.visible&&__g.bots[1].ca>.5`,
   'le troisième ne voit pas la partie telle qu’elle est'
 );
+await C.attend(`${dansSesMains(1, 4)}===${vitrail}`, 'celui qui arrive ne voit pas les skins');
 assert.equal(await A.ev("document.getElementById('alv').textContent"), '3 joueurs');
 
 // 4 bis. le combat. face(x, z) : A regarde B, à cette place ; coup : une balle, à la place exacte que l'on vise

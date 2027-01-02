@@ -122,7 +122,7 @@ const oculM = new T.ShaderMaterial({
  // le verre arrondit à peine les bords, et y sépare un peu les couleurs
  vec2 q=p*(.958+.042*r*r);float k=.0018*r*r;
  vec3 c=vec3(texture2D(im,q*(.5+k)+.5).r,texture2D(im,q*.5+.5).g,texture2D(im,q*(.5-k)+.5).b);
- vec2 t=texture2D(re,p*.5+.5).rg;c=mix(c,mix(vec3(.02,.025,.03),vec3(.62,.10,.05),nt*.85),t.r*.94);c=mix(c,vec3(1.,.27,.12),t.g);
+ vec2 t=texture2D(re,p*.5+.5).rg;c=mix(c,mix(vec3(.02,.025,.03),vec3(.44,.08,.045),nt*.85),t.r*.94);c=mix(c,vec3(1.,.27,.12),t.g);
  // l'œil n'est jamais tout à fait derrière : un croissant d'ombre glisse sur le bord, dans le verre seulement
  c*=1.-.86*smoothstep(.90,1.07,length(p-om));
  c+=vec3(.10,.10,.17)*smoothstep(.72,1.,r)*max(0.,dot(p,vec2(-.5,.86)))*.35;

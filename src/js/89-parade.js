@@ -4,8 +4,9 @@ const vig_ = {},
   vigR = {},
   vigM = {}; // longueur de l'arme sur sa photo, en mètres : chez le marchand, un pistolet reste plus petit qu'un fusil
 let cadre_ = 1; // ce que couvre la dernière photo, en mètres
-function vignette(i, at) {
-  const k = i + signe(at);
+// hab : son motif, s'il faut la montrer avec (456-skins.js)
+function vignette(i, at, hab) {
+  const k = i + signe(at) + (hab ? '~' + hab : '');
   if (vig_[k]) return vig_[k];
   if (!W[i].mod) return (vig_[k] = OMBRE_POING.m);
   const g = W[i].mod.clone();
@@ -13,6 +14,7 @@ function vignette(i, at) {
     if (o.userData.mire) o.visible = !(at && at.vis);
     o.castShadow = false;
   });
+  if (hab) peindreArme(g, i, hab);
   if (at) {
     garnir(g, i, at);
     if (at.cha === 'grand')

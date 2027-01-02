@@ -174,6 +174,14 @@ await A.dit('/15 ans/');
 assert.equal(envois, 0);
 // A a déjà joué : il est au niveau 2
 await gagne(A, 'gain', 340);
+// ses skins et ses caisses partent avec son niveau
+await A.ev("__g.coll.s['5coq']=1;__g.coll.o.v=1;__g.recolter(150,true);__g.porter(5,'coq')");
+const surLeServeur = pg =>
+  pg.ev(
+    "fetch('/reserve/'+__g.carnet.code,{method:'POST',body:'{}'}).then(r=>r.json()).then(r=>JSON.stringify(r.g&&[r.g.p,r.g.w,r.g.s,r.g.e[5]&&r.g.e[5][0]]))"
+  );
+for (let i = 0; i < 60 && (await surLeServeur(A)) !== '[150,1,{"5coq":1},"coq"]'; i++) await dors(100);
+assert.equal(await surLeServeur(A), '[150,1,{"5coq":1},"coq"]', 'la collection n’est pas gardée');
 const sienne = await code(A);
 await A.ev("document.getElementById('aNom').value='Léo'");
 await A.check('#cAge', {force: true});
@@ -206,9 +214,17 @@ await entrer(B, 'ben@exemple.fr');
 await B.dit('/^Voici le niveau de votre compte/');
 assert.deepEqual([await code(B), await xp(B), await B.ev("document.getElementById('aNom').value")], [sienne, 340, 'Léo']);
 assert.equal(await B.ev("document.getElementById('mProfil').textContent"), 'Niveau 2, Égaré');
+// les skins du compte arrivent sur ses armes ; une malle pour le niveau 2
+await B.attend("__g.porte_de(5)==='coq'&&__g.W[5].hab==='coq'", 'les skins du compte ne suivent pas');
+assert.deepEqual(await B.ev("['v','m','l'].map(__g.restantes)"), [1, 1, 1]);
 await B.click('#cSortir');
 await B.dit('/déconnecté/');
 assert.deepEqual([await code(B), await xp(B)], [petite, 1]);
+assert.deepEqual(
+  await B.ev("[__g.porte_de(5),__g.W[5].hab,localStorage.getItem('ldr-col-" + sienne + "')||'']"),
+  ['', '', ''],
+  'les skins du compte restent après lui'
+);
 assert.equal((await poste(B, 'moi'))[1].compte, null);
 assert.equal((await poste(B, 'nom', {nom: 'Voleur'}))[0], 401);
 // le nom d'un compte n'est qu'à lui, même écrit autrement ; sans compte, on joue sous un autre
@@ -270,8 +286,10 @@ await gagne(A, 'encore', 500);
 await A.click('#sEffacer');
 assert.deepEqual([await xp(A), /encore/.test(await A.ev("document.getElementById('sEffacer').textContent"))], [500, true]);
 await A.click('#sEffacer');
-await A.dit('/^Niveau effacé/');
+await A.dit('/^Niveau et skins effacés/');
 assert.equal(await xp(A), 0);
+await dors(3500);
+assert.ok(['null', '[0,0,{},null]'].includes(String(await surLeServeur(A))), 'les skins effacés sont revenus : ' + (await surLeServeur(A)));
 // son nom est de nouveau libre
 await entrer(B, 'zoe@exemple.fr');
 await B.fill('#cNom', 'Léo');

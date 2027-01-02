@@ -178,7 +178,7 @@ function dessiner() {
     t.type = 'button';
     t.dataset.c = 'a' + k;
     t.setAttribute('aria-label', w.name);
-    im.src = vignette(i, me.att[i]);
+    im.src = vignette(i, me.att[i], porte_de(i));
     im.alt = '';
     im.draggable = false;
     t.append(im);

@@ -19,13 +19,35 @@ const GRAIN = {
   cuir: [
     'float a=br_(lP*420.),b=br_(lP*70.);diffuseColor.rgb*=.86+.16*a+.12*b;',
     'metalnessFactor=0.;roughnessFactor=max(roughnessFactor,.7);'
+  ],
+  // une pièce peinte d'un motif (456-skins.js) : la peinture s'écaille à peine sur les arêtes
+  peint: [
+    'float a=br_(lP*300.),b=br_(lP*40.+3.);diffuseColor.rgb*=.92+.07*a+.06*b;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.18+vec3(.03),vU*(.25+.5*b));',
+    ''
   ]
 };
-// grain peint, reflets discrets et liseré de lumière ; genre : une des matières ci-dessus, sinon des taches larges
-function brut(m, genre) {
+// le motif d'un skin, plaqué de profil, de dessus ou de face selon la pièce ; hM : ce qui brille (rouge) et ce qui est en métal (vert).
+// sur une arme d'un seul tenant, les pièces à peindre ont une couleur impossible, plus grande que 5
+const HABIT = {
+  tete: 'uniform sampler2D mo,mq;uniform vec4 hk;uniform vec3 lc,an;uniform vec2 fl;uniform float tt;vec3 hT,hM;\n',
+  couleur: `{vec3 d_=cross(dFdx(lP),dFdy(lP)),a_=abs(d_);vec2 q_=a_.x>=max(a_.y,a_.z)?vec2(-lP.z,lP.y):a_.y>=a_.z?vec2(-lP.z,lP.x+.05):vec2(lP.x,lP.y);
+  q_=q_*hk.x+fl*tt;hT=texture2D(mo,q_).rgb*1.32;hM=texture2D(mq,q_).rgb;
+  #ifdef USE_COLOR
+  float h_=step(5.,vColor.r);diffuseColor.rgb=mix(diffuseColor.rgb,hT,h_);hM*=h_;
+  #else
+  diffuseColor.rgb*=hT;
+  #endif
+  }`,
+  metal: 'metalnessFactor=mix(metalnessFactor,.92,hM.g);roughnessFactor=mix(roughnessFactor,.28,hM.g);',
+  // une lueur qui respire, et pour les plus beaux un reflet qui passe de temps en temps
+  eclat: `\n{float p_=1.-an.y*(.5+.5*sin(tt*an.x+lP.z*an.z+lP.y*an.z*.7));totalEmissiveRadiance+=mix(lc,hT,hk.y)*hM.r*p_*hk.w;
+  if(hk.z>0.){float r_=abs(fract(lP.z*.55+lP.y*.35-tt*.16)-.5);totalEmissiveRadiance+=lc*hk.z*smoothstep(.045,.0,r_)*(.25+.75*max(hM.g,1.-step(.001,hM.r)));}}`
+};
+// grain peint, reflets discrets et liseré de lumière ; genre : une des matières ci-dessus, sinon des taches larges ; habit : les réglages d'un motif
+function brut(m, genre, habit) {
   const G = GRAIN[genre];
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, gNuit, gOeil);
+    Object.assign(s.uniforms, gNuit, gOeil, habit);
     s.vertexShader =
       (G ? 'attribute float us;varying float vU;\n' : '') +
       'varying vec3 lP,wP,wN;uniform vec3 oeil;\n' +
@@ -42,22 +64,23 @@ function brut(m, genre) {
       );
     s.fragmentShader =
       (G ? 'varying float vU;\n' : '') +
+      (habit ? HABIT.tete : '') +
       'varying vec3 lP,wP,wN;\n' +
       HASH +
       BRUIT +
       LUEUR +
       s.fragmentShader
-        .replace('#include <emissivemap_fragment>', ECLAT('wP', 'normalize(wN)'))
+        .replace('#include <emissivemap_fragment>', ECLAT('wP', 'normalize(wN)') + (habit ? HABIT.eclat : ''))
         .replace(
           '#include <color_fragment>',
           G
             ? // le dessous reste dans l'ombre
-              `#include <color_fragment>\n{${G[0]}diffuseColor.rgb*=mix(.80,1.05,smoothstep(-.11,.06,lP.y));}`
+              `#include <color_fragment>\n${habit ? HABIT.couleur : ''}{${G[0]}diffuseColor.rgb*=mix(.80,1.05,smoothstep(-.11,.06,lP.y));}`
             : `#include <color_fragment>\n{diffuseColor.rgb*=.84+.27*br_(lP*26.);}`
         )
         .replace(
           '#include <metalnessmap_fragment>',
-          `#include <metalnessmap_fragment>\n${G ? G[1] : 'metalnessFactor*=.1;roughnessFactor=max(roughnessFactor,.58);'}`
+          `#include <metalnessmap_fragment>\n${habit ? HABIT.metal : ''}${G ? G[1] : 'metalnessFactor*=.1;roughnessFactor=max(roughnessFactor,.58);'}`
         )
         .replace(
           '#include <output_fragment>',

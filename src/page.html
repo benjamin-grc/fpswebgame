@@ -78,6 +78,7 @@
         <p id="aAilleurs">Pour jouer entre amis, ouvrez le jeu sur <a href="ADRESSE" target="_blank" rel="noopener">son site</a>.</p>
       </div></details>
     <div><button type="button" id="range">Stand de tir</button><p>Toutes les armes, sans risque.</p></div>
+    <div><button type="button" id="inven">Inventaire<i id="kNb" hidden></i></button><p>Vos skins, et les caisses gagnées en jouant.</p></div>
   </div>
   <div class="hm">
     <div id="mProfil" hidden></div>
@@ -86,7 +87,7 @@
       <div class="volet"><div class="vt"><h2>Compte</h2><button type="button" data-ferme>Retour</button></div>
         <p id="cDit" role="status"></p>
         <div id="cHors">
-          <p>Retrouvez votre niveau et votre nom sur tous vos ordinateurs. Pas de mot de passe : un code arrive par mail. On peut aussi jouer sans compte.</p>
+          <p>Retrouvez votre niveau, vos skins et votre nom sur tous vos ordinateurs. Pas de mot de passe : un code arrive par mail. On peut aussi jouer sans compte.</p>
           <div id="cDemande">
             <label class="ch">Votre e-mail<input type="email" id="cMail" maxlength="200" autocomplete="email" spellcheck="false"></label>
             <div class="ck"><label><input type="checkbox" id="cAge">J’ai 15 ans ou plus</label></div>
@@ -103,12 +104,12 @@
           <p>Vos amis vous voient sous ce nom, et personne d’autre ne peut le prendre.</p>
           <div class="bt"><button type="button" class="go" id="cGarder">Enregistrer</button><button type="button" id="cSortir">Se déconnecter</button></div>
           <h3>Supprimer mon compte</h3>
-          <p>Votre adresse, votre nom et votre niveau sont effacés pour de bon.</p>
+          <p>Votre adresse, votre nom, votre niveau et vos skins sont effacés pour de bon.</p>
           <label class="ch" id="cPreuve" hidden>Code reçu<input type="text" id="cCode2" inputmode="numeric" maxlength="12" autocomplete="one-time-code"></label>
           <div class="bt"><button type="button" id="cEffacer">Supprimer mon compte</button></div>
         </div>
         <h3>Repartir de zéro</h3>
-        <div class="bt"><button type="button" id="sEffacer">Effacer mon niveau</button></div>
+        <div class="bt"><button type="button" id="sEffacer">Effacer mon niveau et mes skins</button></div>
         <p><a href="vie-privee.html" target="_blank" rel="noopener">Ce que Tetrazz garde sur vous</a></p>
       </div></details>
       <button id="ville" type="button" aria-pressed="false">Jouer en ville</button>
@@ -153,6 +154,21 @@
   </div>
   <p id="ecranDit" role="status" hidden></p>
   <nav id="pied"><span>© 2026 Tetrazz</span><a href="a-propos.html">À propos</a><a href="mentions-legales.html">Mentions légales</a><a href="vie-privee.html">Vie privée</a></nav>
+</div>
+<div id="casier" role="dialog" aria-label="Inventaire" hidden>
+  <div id="kCote">
+    <h1>Inventaire</h1>
+    <div class="ong"><button type="button" id="kSkins">Skins</button><button type="button" id="kCaisses">Caisses</button></div>
+    <div id="kListe"></div>
+  </div>
+  <div id="kScene">
+    <i class="kb" aria-hidden="true"></i><i class="kb z" aria-hidden="true"></i>
+    <button type="button" id="kCoup" aria-label="Frapper la caisse" hidden></button>
+    <button type="button" id="kFermer">Retour</button>
+    <div id="kCarton" role="status"><b id="kNom"></b><span id="kSous"></span><em id="kPlus"></em></div>
+    <div id="kDroite"><p id="kDit" role="status"></p><div id="kActes"></div></div>
+  </div>
+  <div id="kBas"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>

@@ -159,11 +159,14 @@ function toutPreparer() {
   prepare = true;
   const f = braise(V(0, 2, 0)),
     c = cercle(0, 0),
-    l = ['rouge', 'holo', 'x3', 'lrouge'].map(id => piece(id, true));
+    l = ['rouge', 'holo', 'x3', 'lrouge'].map(id => piece(id, true)),
+    // le skin d'un ami : la matière est la même pour tous les motifs
+    s = enLigne && armePeinte(0, 'vic');
+  if (s) scene.add(s);
   vs.add(...l);
   ren.compile(scene, cam);
   ren.compile(vs, vc);
-  scene.remove(f, c);
+  scene.remove(f, c, ...(s ? [s] : []));
   vs.remove(...l);
   c.geometry.dispose();
   // et la lunette, pour que la première visée ne bute pas
@@ -283,7 +286,11 @@ function image(t) {
   if (SV && !prepare) toutPreparer();
   // en pause, seul, rien ne bouge : une image de temps en temps suffit
   fige = state === 'pause' && !jeu.multi ? fige + 1 : 0;
-  if ((chauffe += max(1, raw * 40)) < 120 && (fige < 3 || fige % 20 === 0)) draw();
+  if (vit.on) {
+    if (state === 'pause' && !jeu.multi) gU.value += dt;
+    tickVitrine(dt);
+    dessinerVitrine();
+  } else if ((chauffe += max(1, raw * 40)) < 120 && (fige < 3 || fige % 20 === 0)) draw();
   cadence(raw);
 }
 bots.forEach((b, i) => {
@@ -401,6 +408,32 @@ window.__g = {
   lean,
   lun,
   axeLunette,
+  vit,
+  inven,
+  get coll() {
+    return coll;
+  },
+  set coll(v) {
+    coll = v;
+  },
+  reunir,
+  recolter,
+  tirerSkin,
+  ouvrirCaisse,
+  copeaux,
+  restantes,
+  CAISSES,
+  porter,
+  porte_de,
+  fabriquer,
+  frapper,
+  tickVitrine,
+  dessinerVitrine,
+  recevoirColl,
+  MOTIFS,
+  vetir,
+  peindre,
+  armePeinte,
   castWorld,
   hitR,
   bullet,

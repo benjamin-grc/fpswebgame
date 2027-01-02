@@ -44,7 +44,9 @@ function majCompte() {
 // prendre un autre niveau que celui d'ici ; ce qu'on a gagné et qui attend encore garde le code du sien
 function changerNiveau(code) {
   carnet.code = code;
+  carnet.lu = false;
   memoire('ldr-reserve', code);
+  lireColl();
   allerAuCarnet({}).catch(() => {});
 }
 function connecter(m) {
@@ -63,6 +65,7 @@ function connecter(m) {
 // après soi, l'appareil ne garde pas la clé du niveau du compte
 function deconnecter() {
   const c = memoire('ldr-reserve-ici');
+  memoire(cleC(), '');
   cpt.moi = null;
   $('aNom').value = memoire('ldr-nom') || '';
   memoire('ldr-reserve-ici', '');
@@ -150,7 +153,7 @@ let sur_ = 0;
 const doute = oui => {
   clearTimeout(sur_);
   sur_ = oui ? setTimeout(() => doute(), 5000) : 0;
-  $('sEffacer').textContent = oui ? 'Appuyez encore pour tout perdre' : 'Effacer mon niveau';
+  $('sEffacer').textContent = oui ? 'Appuyez encore pour tout perdre' : 'Effacer mon niveau et mes skins';
 };
 $('sEffacer').onclick = async () => {
   if (!sur_) return doute(true);
@@ -158,7 +161,9 @@ $('sEffacer').onclick = async () => {
   try {
     await viderAttente();
     await allerAuCarnet({efface: 1});
-    direC('Niveau effacé. Vous repartez de zéro.');
+    memoire(cleC(), '');
+    lireColl();
+    direC('Niveau et skins effacés. Vous repartez de zéro.');
   } catch (e) {
     direC(NON_C.panne);
   }
