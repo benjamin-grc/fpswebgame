@@ -13,7 +13,7 @@
   <div id="feed"></div><div id="pts"></div><div id="tip"></div>
   <div id="carte"><canvas id="map" width="336" height="336"></canvas></div>
   <div id="ammo"><div id="inv" hidden></div><div id="wn"></div>
-    <div id="vie"><svg id="pos" class="p0" viewBox="0 0 20 20" aria-hidden="true"><g><circle cx="10" cy="3" r="2.3"/><path d="M10 7v5.5M10 12.5 7.6 18.6M10 12.5l2.4 6.1M6.4 11 8 7.6h4l1.6 3.4"/></g><g><circle cx="11" cy="6.2" r="2.3"/><path d="M10.4 10 8.6 14h4.2v4.6M8.6 14 6 18.6M11.6 11.4l3 1"/></g><g><circle cx="3.6" cy="12.4" r="2.3"/><path d="M7.4 14.4 18 16.4M7.4 14.4l-1 3.4"/></g></svg>
+    <b id="mun"></b><div id="vie"><svg id="pos" class="p0" viewBox="0 0 20 20" aria-hidden="true"><g><circle cx="10" cy="3" r="2.3"/><path d="M10 7v5.5M10 12.5 7.6 18.6M10 12.5l2.4 6.1M6.4 11 8 7.6h4l1.6 3.4"/></g><g><circle cx="11" cy="6.2" r="2.3"/><path d="M10.4 10 8.6 14h4.2v4.6M8.6 14 6 18.6M11.6 11.4l3 1"/></g><g><circle cx="3.6" cy="12.4" r="2.3"/><path d="M7.4 14.4 18 16.4M7.4 14.4l-1 3.4"/></g></svg>
       <div><div id="arb" hidden><i></i></div><div id="hpb"><i></i></div></div></div>
     <div id="wo"></div></div>
   <div id="roue" hidden><p id="rdes"></p><i id="rpt"></i></div>
@@ -35,16 +35,19 @@
 <div id="fps" hidden></div>
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
-  <button data-k="tir" style="right:26px;bottom:120px;width:84px;height:84px">Tir</button>
-  <button data-k="vise" style="right:122px;bottom:110px">Visée</button>
-  <button data-k="recharge" style="right:122px;bottom:180px">Rech.</button>
-  <button data-k="saut" style="right:34px;bottom:46px">Saut</button>
-  <button data-k="accroupi" style="right:104px;bottom:38px">Accr.</button>
-  <button data-k="grenade" style="right:174px;bottom:58px">Gren.</button>
-  <button data-k="suivante" style="right:36px;bottom:216px">Arme</button>
-  <button data-k="agit" class="lo" style="right:104px;bottom:250px">Agir</button>
-  <button data-k="soin" class="lo" style="right:174px;bottom:226px">Soin</button>
-  <button data-k="sac" style="left:128px;top:99px">Sac</button>
+  <p id="tTourne" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8v11H7z"/><path class="t" d="M18 9c2 3 1 8-4 10M14 16v3.6h3.6"/></svg>Couchez le téléphone pour voir plus large</p>
+  <div id="tLecon" hidden><p>Pouce gauche : marcher</p><p>Pouce droit : regarder. L’arme tire toute seule.</p></div>
+  <button type="button" data-k="pause" id="tPause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l4-1v16l-4-.6zM13.4 4.4l4 .4-.3 15-3.7.4z"/></svg></button>
+  <button type="button" data-k="sac" id="tSac" aria-label="Sac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 12.4 7.4 7l9.4-.3 2.8 5.5zM4.4 14.2h5.4v3.2h4.4v-3.2h5.4l.4 7-16 .3z"/><path class="t" d="M9.4 6.6V3.6l5.2-.2v3"/></svg></button>
+  <button type="button" data-k="suivante" id="tArme" aria-label="Changer d’arme"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="t" d="M4 9h14M14 4.6 18.6 9 14 13M20 16H6M10 11.8 5.4 16 10 20.2"/></svg></button>
+  <button type="button" data-k="agit" id="tAgir" hidden><span></span></button>
+  <button type="button" data-k="soin" id="tSoin" aria-label="Se soigner" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.4 15 3v6l6 .2-.3 6L15 15l-.2 6-6-.3.2-5.7-6 .2.2-6.2H9z"/></svg><b></b></button>
+  <button type="button" data-k="grenade" id="tGren" aria-label="Grenade" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.4 9.6 15 9l3 4.6-1.2 6L12 22l-5-1.8-1.4-6z"/><path class="t" d="M10 9V5.6l5-.4 3.6 3"/></svg><b></b></button>
+  <button type="button" data-k="recharge" id="tRech" aria-label="Recharger"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="t" d="M18.8 13.4A7 7 0 1 1 16.6 7"/><path d="M19.6 2.8 19 10l-6-3z"/></svg></button>
+  <button type="button" data-k="vise" id="tVise" aria-label="Viser"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="t" d="M12 2.6v5M12 16.4v5M2.6 12h5M16.4 12h5"/><path d="M10.6 10.6h2.8v2.8h-2.8z"/></svg></button>
+  <button type="button" data-k="saut" id="tSaut" aria-label="Sauter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 20 13l-4.6-.2.4 7.4-7.4.2.2-7.6L4 13z"/></svg></button>
+  <button type="button" data-k="accroupi" id="tAccr" aria-label="S’accroupir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15 4.4 6.6l4.4.2L8.6 3h6.6l-.2 3.8 4.6-.2zM4 18l16-.4v3L4 21z"/></svg></button>
+  <button type="button" data-k="tir" id="tTir" aria-label="Tirer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.4 2 3.6 4.4 3.8 7.4L8.2 9.6C8.4 6.6 9.6 4 12 2zM8 11.4l8-.2v6L8 17.4zM7.4 19.2l9.2-.2v3l-9.2.2z"/></svg></button>
 </div>
 <div id="menu" class="accueil">
   <div id="toile" aria-hidden="true"><i class="vil"></i><i class="grain"></i><i class="fo f1"></i><i class="b b1"></i><i class="b b1 z"></i><i class="sld"></i><i class="fo f2"></i><i class="b b2"></i><i class="b b2 z"></i><i class="fo f3"></i><i class="b b3"></i><i class="b b3 z"></i><i class="fo f4"></i></div>
@@ -123,11 +126,11 @@
           <label>Champ de vision<input type="range" id="sFov" min="60" max="105" step="1"><output></output></label>
           <label>Qualité de l'image<input type="range" id="sQ" min="0" max="2" step="1"><output></output></label>
         </div>
+        <div class="ck" id="aides" hidden><label hidden><input type="checkbox" id="sAuto">Tirer tout seul quand un ennemi est dans le viseur</label><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>
         <div class="ck"><label><input type="checkbox" id="sLean">Se pencher en visant près d'une ouverture</label><label><input type="checkbox" id="sFps">Afficher les images par seconde : à l'écran, et possibles sans sa limite</label><label><input type="checkbox" id="sMesure">Compter mes visites, sans savoir qui je suis</label></div>
         <div id="pads" hidden>
           <h3>Manette</h3>
           <p id="padn"></p>
-          <div class="ck"><label><input type="checkbox" id="sAide">Aide à la visée</label><label><input type="checkbox" id="sVib">Vibrations</label></div>
         </div>
         <p id="ver">Version NUMERO</p>
       </div></details>

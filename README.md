@@ -38,6 +38,15 @@ Le jeu et le site existent en français (`/`) et en anglais (`/en/`) ; c'est le 
 À sa première visite, chacun reçoit la langue de son navigateur ; le lien en bas du menu en change, et ce choix est retenu (`localStorage`, `ldr-langue`). Un lien d'ami garde son code en passant d'une langue à l'autre, et l'on joue ensemble quelle que soit la langue.
 Les pages du site ont leur version dans `src/site/en/`. Une langue de plus : un dictionnaire, un dossier de pages, une ligne dans `LANGUES` (`build.mjs`).
 
+## Téléphone
+Dès que le pointeur principal est un doigt (`isT`), `src/js/86-tactile.js` prend la main ; sur un ordinateur à écran tactile, le premier qui sert, du doigt ou de la souris, l'emporte.
+- **Pouce gauche** : le manche naît où l'on pose le doigt ; à fond vers le haut, on court. **Pouce droit** : toute la partie droite de l'écran tourne la tête, boutons de tir, de visée et de saut compris.
+- **L'arme tire seule** quand un ennemi à découvert est dans le viseur (réglage « auto », qu'on peut couper), se recharge seule, et l'on ramasse en passant ce qui sert. Le reste (changer d'arme, porte, marchand) passe par un seul bouton, `aFaire`, qui dit ce qu'il fait.
+- **Plus doux** : un aimant léger vers l'ennemi (moitié moins entre amis), moins de recul (`DOIGT`), un pistolet au départ, et en solo des ennemis qui visent un peu moins bien.
+- **Image** : on compte en points à dessiner (`nettete`), sans lissage, et la qualité baisse d'elle-même si le téléphone peine encore.
+- Plein écran et écran couché tout seuls là où le navigateur le permet (Android) ; sur iPhone, ajouter le jeu à l'écran d'accueil (`jeu.webmanifest`). Debout, tout reste jouable : c'est ainsi que s'ouvrent les liens dans TikTok ou Instagram.
+- `npm run test:mobile` vérifie sur neuf tailles d'écran que rien ne se chevauche, puis joue avec de vrais gestes.
+
 ## Comptes
 Facultatifs : on joue sans, et le compte relie une adresse mail à un niveau et à un nom. Supabase envoie un code et le vérifie ; le reste (nom, niveau, connexions) est dans `serveur/compte.js`, chez Cloudflare. Tant que `SUPABASE_URL` et `SUPABASE_KEY` sont vides dans `wrangler.jsonc`, le jeu ne propose pas de compte.
 Réglages du projet Supabase, une fois pour toutes :
@@ -127,7 +136,8 @@ Pour essayer à distance sans toucher au vrai site : `npx wrangler deploy --name
 | `src/js/797-niveau.js` | **niveau** d'un joueur, gardé par le serveur |
 | `src/js/05-reglages.js` | réglages gardés dans le navigateur, relus entre des bornes |
 | `src/js/06-touches.js` | **touches** : actions et touches d'origine (tables `CLAVIER` et `MANETTE`), menu pour les changer, noms affichés (`K('agit')` donne la touche à montrer) |
-| `src/js/85-commandes.js` | clavier, souris, écran tactile, plein écran ; ce que fait chaque action (tables `APPUI` et `RELACHE`) |
+| `src/js/86-tactile.js` | **jouer au doigt** (voir « Téléphone ») : manche, regard, tir automatique, aimant, ramassage, première leçon |
+| `src/js/85-commandes.js` | clavier, souris, plein écran ; ce que fait chaque action (tables `APPUI` et `RELACHE`) |
 | `src/js/80-partie.js`, `90-boucle.js` | **modes de jeu** (tableau `MODES`), débuts et fins de partie, boucle principale ; `cadence` : la taille à laquelle le décor est calculé suit la machine, pour rester fluide |
 
 Les fichiers de `src/js` sont mis bout à bout dans l'ordre de leur numéro et partagent la même portée :
@@ -150,6 +160,7 @@ ce ne sont pas des modules ES. Une constante doit être déclarée dans un fichi
 - **Un skin de plus** : une fiche dans `MOTIFS` (`446-motifs.js`), avec trois lettres à lui qui ne changeront jamais. On ajoute, on ne retire pas : des joueurs l'ont peut-être. Pas de dessin d'une marque ou d'un personnage connu.
 - **Les caisses ne se vendent pas** : on les gagne en jouant, leurs chances sont affichées et `npm test` vérifie que ce sont les vraies. Les vendre ferait tomber le jeu sous les règles des jeux d'argent dans plusieurs pays.
 - **Une nouvelle arme** : une fiche dans `W` avant les mains nues, un modèle fait avec `Forge`, puis une ligne à la même place dans chaque tableau cité au-dessus de `W` (`45-armes.js`). `npm test` signale celle qui manque. Les pièces que les gestes font bouger portent toujours le même nom : `g.mag` (chargeur), `g.bolt` (culasse), `g.lvr` (levier d'armement), `g.lev`, `g.cyl`, `g.cap`.
+- **Rien ne parle de touches ni de souris sur téléphone** : tout texte d'aide a sa version `isT`, ou se tait ; un bouton de plus s'ajoute dans `#touch` (`page.html`), avec son icône, et `tests/mobile.mjs` dit s'il gêne.
 - **Une action de plus** : une ligne dans `CLAVIER` (et dans `MANETTE` si elle a un bouton), son effet dans `APPUI`. Le code demande `key.avance` ou `press('agit')`, jamais une touche ; un texte à l'écran passe par `K('agit')`.
 - **Une grenade de plus** : une ligne dans `GREN`, un modèle dans `LM` (`72-butin.js`), son effet dans `upNades`, sa place sur la roue (`ANG`), et le nombre de sortes accepté par `serveur/index.js`.
 - **Ce que voient les ennemis** passe par `los` (murs) et `voile` (fumée) : toute nouvelle façon de repérer quelqu'un doit demander les deux.

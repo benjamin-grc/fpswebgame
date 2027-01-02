@@ -198,7 +198,8 @@ function hud() {
   const mode = w.auto || w.raf ? (me.semi ? 'coup par coup' : w.raf ? 'par ' + w.raf : 'rafale') : '';
   $('wn').replaceChildren(el('b', '', w.name), mode);
   $('wo').replaceChildren(
-    ...[jeu.butin && me.med ? nb(me.med, 'soin') : '', texteGren(), me.fric ? francs(me.fric) : '']
+    // au doigt, les soins et les grenades sont comptés sur leurs boutons
+    ...[isT ? '' : jeu.butin && me.med ? nb(me.med, 'soin') : '', isT ? '' : texteGren(), me.fric ? francs(me.fric) : '']
       .filter(Boolean)
       .map(t => el('span', '', t))
   );
@@ -207,6 +208,7 @@ function hud() {
 // version anglaise ait la sienne (src/langues/en.mjs)
 const TOUCHE_DITE = new RegExp('^(Maintenir )?([^:]{1,16}?)( pour .*)$');
 function astuce(t) {
+  if (isT) t = aFaire(t);
   const e = $('tip');
   if (e.textContent === t) return;
   const m = !isT && TOUCHE_DITE.exec(t);

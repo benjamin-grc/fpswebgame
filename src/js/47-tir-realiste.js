@@ -28,6 +28,7 @@ const RL = [
 // pas : gêne en marchant ; inertie : retard sur le regard ; fatigue : bras qui tremblent après une longue visée
 // paral : décalage entre l'œil et l'arme, donc entre le cran et le guidon
 // zoom : grossissement restant sur les viseurs sans lunette ; esquive : réaction des ennemis visés ; aide : aide à la visée manette
+// (au doigt, 86-tactile.js en adoucit quelques-uns)
 const TIR = {
   recul: 1.25,
   retour: 0.68,

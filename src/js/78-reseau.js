@@ -818,6 +818,8 @@ const propre = t => t.trim().slice(0, 14) || 'Joueur';
       if (e.key === 'Enter' && $('aCode').value) joindre();
     };
   $('aCopier').onclick = async () => {
+    // sur téléphone, la feuille d'envoi du système : un message, et l'ami est là
+    if (isT && navigator.share) return navigator.share({text: 'Viens jouer à Tetrazz avec moi', url: lien()}).catch(() => {});
     try {
       await navigator.clipboard.writeText(lien());
       direA('Lien copié. Envoyez-le à vos amis.');

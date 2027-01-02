@@ -399,7 +399,7 @@ const aideRoue = () =>
   roue.vu || tm - roue.aide > 11 || !SORTES.some(id => stock(id) > 0)
     ? ''
     : isT
-      ? 'Garder le doigt sur « Gren. » pour choisir la grenade'
+      ? 'Gardez le doigt sur la grenade pour choisir laquelle'
       : `Maintenir ${K('grenade')} pour choisir la grenade`;
 
 /* ---------- sons ---------- */

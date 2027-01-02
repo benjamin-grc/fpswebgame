@@ -16,6 +16,9 @@ function look(dx, dy) {
   inp.mx += dx * z;
   inp.my += dy * z;
 }
+// un écran debout est étroit : on ouvre la vue, et l'arme se fait plus petite
+const champ = () => (cam.aspect < 1 ? max(cfg.fov, (2 * Math.atan(0.47 / cam.aspect)) / deg) : cfg.fov),
+  etroit = () => (cam.aspect < 1 ? 1 / sqrt(cam.aspect) : 1);
 function upMe(dt) {
   const w = w_(),
     g = w.g,
@@ -30,7 +33,7 @@ function upMe(dt) {
     // on lâche l'arme : la vue reprend sa largeur, sinon on resterait l'œil au viseur jusqu'au retour
     me.ads = lun.al = 0;
     montre($('cross'), false);
-    cam.fov = damp(cam.fov, cfg.fov, 14, dt);
+    cam.fov = damp(cam.fov, champ(), 14, dt);
     cam.updateProjectionMatrix();
     if (me.dt <= 0) jeu.butin && !jeu.multi ? endLoot(me.rank === 1) : spawnMe();
     return;
@@ -188,11 +191,11 @@ function upMe(dt) {
   }
   /* caméra */
   const zz = lerp(1, zoomR(w), ad),
-    bf = (2 * Math.atan(tan(((cfg.fov + me.spr * 5) * deg) / 2) / (w.scope ? lerp(1, 1.12, ad) : zz))) / deg;
+    bf = (2 * Math.atan(tan(((champ() + me.spr * 5) * deg) / 2) / (w.scope ? lerp(1, 1.12, ad) : zz))) / deg;
   me.punch = damp(me.punch || 0, 0, 16, dt);
   cam.fov = bf * (1 - me.punch * 0.012 - slo.a * slo.i * 0.09);
   cam.updateProjectionMatrix();
-  vc.fov = 52;
+  vc.fov = (2 * Math.atan(tan(26 * deg) * etroit())) / deg;
   vc.updateProjectionMatrix();
   me.trauma = max(0, me.trauma - dt * 2.1);
   const tq = me.trauma ** 2,
@@ -394,7 +397,7 @@ function upMe(dt) {
     // où est le verre devant l'œil : décentré, un croissant d'ombre en mange le bord
     const o = oculM.uniforms;
     _v.copy(w.ocu).applyEuler(g.rotation).add(g.position);
-    lun.f = w.ocu.f;
+    lun.f = w.ocu.f / etroit();
     lun.zoom = w.zoom;
     lun.ex = -rY * 0.3 * ad;
     lun.ey = rX * 0.3 * ad;

@@ -553,10 +553,10 @@ function lootTip() {
   if (m && (!look_ || etal_)) return m;
   if (look_)
     return `${isT ? 'Prendre' : K('agit') + ' pour prendre'} : ${look_.k === 'x' ? PIECES[look_.id].n : W[look_.i].name} (${RAR[look_.rar].n})`;
-  if (tm - lootT < 14) return isT ? 'Le sac s’ouvre avec le bouton Sac' : K('sac') + ' pour ouvrir le sac';
+  if (!isT && tm - lootT < 14) return K('sac') + ' pour ouvrir le sac';
   const g = aideRoue();
   if (g) return g;
-  if (me.hp < 55 && me.med > 0) return isT ? 'Soin disponible' : K('soin') + ' pour se soigner';
+  if (!isT && me.hp < 55 && me.med > 0) return K('soin') + ' pour se soigner';
   return '';
 }
 function hudLoot() {
@@ -637,6 +637,8 @@ function startLoot() {
   me.wi = FIST;
   me.sac = [];
   me.am = W.map(w => ({m: w.melee ? 1 : 0, r: 0}));
+  // au doigt, on part avec un pistolet : chercher une arme les mains vides est déjà assez dur avec une souris
+  if (isT) kitDeBase();
   bots.forEach((b, i) => {
     b.off = 0;
     b.spawn(P[i + 1].x, P[i + 1].z);

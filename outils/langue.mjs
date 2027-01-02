@@ -104,7 +104,7 @@ export function traduirePage(html, dico, manque = () => {}, servi = new Set()) {
     html.slice(0, tete) +
     html
       .slice(tete)
-      .replace(/(<script[^]*?<\/script>|<!--[^]*?-->|<svg[^]*?<\/svg>)|>([^<]+)</g, (q, saut, t) => (saut ? q : `>${dire(t)}<`))
+      .replace(/(<script[^]*?<\/script>|<!--[^]*?-->|<svg[^]*?<\/svg>)|(?<=>)([^<]+)(?=<)/g, (q, saut, t) => (saut ? q : dire(t)))
       .replace(/ (placeholder|aria-label|title)="([^"]+)"/g, (q, a, t) => ` ${a}="${dire(t)}"`)
   );
 }

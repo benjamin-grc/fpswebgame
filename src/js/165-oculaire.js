@@ -152,7 +152,7 @@ function tailleOculaire() {
     lun.im.dispose();
   }
   lun.n = n;
-  lun.rt = toile(n, n, {samples: cfg.q ? 4 : 0, depthTexture: new T.DepthTexture(n, n, T.UnsignedIntType)});
+  lun.rt = toile(n, n, {samples: cfg.q > (isT ? 1 : 0) ? 4 : 0, depthTexture: new T.DepthTexture(n, n, T.UnsignedIntType)});
   lun.im = toile(n, n, {depthBuffer: false});
   oculM.uniforms.im.value = lun.im.texture;
   return n;
@@ -167,7 +167,7 @@ function imageOculaire() {
     avant = [cam.fov, cam.aspect, lasF.visible, lasP.scale.x],
     garde = ['a', 'd', 'oc', 'w', 'ne'].map(k => [k, U[k].value]),
     px = U.px.value.clone(),
-    demi = (tan((cfg.fov * deg) / 2) / lun.zoom) * lun.f * (1 - (me.punch || 0) * 0.03);
+    demi = (tan((champ() * deg) / 2) / lun.zoom) * lun.f * (1 - (me.punch || 0) * 0.03);
   cam.fov = (2 * Math.atan(demi)) / deg;
   cam.aspect = 1;
   cam.rotateX(lun.ey);

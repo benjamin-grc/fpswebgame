@@ -131,7 +131,8 @@ function postSize() {
     post.rt.dispose();
   }
   const r = (post.rt = toile(v.x, v.y, {
-    samples: cfg.q ? 4 : 0,
+    // au doigt, l'écran est si fin que les bords se lissent seuls
+    samples: cfg.q > (isT ? 1 : 0) ? 4 : 0,
     depthTexture: new T.DepthTexture(v.x, v.y, T.UnsignedIntType)
   }));
   post.m.uniforms.a.value = r.texture;

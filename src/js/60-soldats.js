@@ -370,7 +370,9 @@ class Bot {
       ),
       ld = d / 560;
     const B = BW[this.w],
-      e = B.e * max(0.013, 0.05 - this.ag * 0.016) * (t === me ? 1.15 + hypot(me.vel.x, me.vel.z) * 0.09 : 1);
+      // seul contre eux sur un téléphone, on riposte moins vite : ils visent moins bien
+      doux = t === me && isT && !jeu.multi,
+      e = B.e * max(0.013, 0.05 - this.ag * 0.016) * (t === me ? 1.15 + hypot(me.vel.x, me.vel.z) * 0.09 : 1) * (doux ? 1.5 : 1);
     const hd = t === me && leaning(),
       q = V(
         (hd ? cam.position.x : t.p.x) + (t.vel || t.v).x * ld,
@@ -384,7 +386,7 @@ class Bot {
       u.x += sr() * e;
       u.y += sr() * e;
       u.z += sr() * e;
-      bullet(this, o.clone(), u.normalize(), 560, B.d * (t === me ? 0.72 : 0.46) * (1 + 0.09 * this.rar), o, null);
+      bullet(this, o.clone(), u.normalize(), 560, B.d * (t === me ? (doux ? 0.6 : 0.72) : 0.46) * (1 + 0.09 * this.rar), o, null);
     }
     fire.add(o, 0, 0, 0, 0.05, rnd(0.5, 0.9), 0.3, [1, 0.7, 0.35], 1.3);
     A.far(o, 0, this.w);

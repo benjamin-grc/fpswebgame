@@ -1,10 +1,4 @@
 /* ---------- commandes ---------- */
-const isT = matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches;
-if (isT) {
-  document.body.classList.add('tch');
-  $('touches').hidden = true;
-  for (const b of document.querySelectorAll('[data-volet=touches]')) b.hidden = true;
-}
 let soft = false,
   rendue = 0; // quand la souris a été rendue exprès, pour le sac : ce n'est pas une pause
 function rendre() {
@@ -41,23 +35,25 @@ function refusPlein(non) {
       ? 'Cette page ne permet pas le plein écran. Ouvrez le jeu directement, sur son site ou depuis votre ordinateur.'
       : 'Votre navigateur refuse le plein écran.';
 }
-function pleinEcran(on) {
+// doux : le jeu l'a demandé de lui-même ; un refus ne se dit pas
+function pleinEcran(on, doux) {
   plein.veut = on;
   if (on === enPlein()) return;
   plein.t = performance.now();
   const p = on ? document.documentElement.requestFullscreen({navigationUI: 'hide'}) : document.exitFullscreen();
-  if (p && p.catch)
-    p.catch(() => {
-      plein.veut = enPlein();
-      refusPlein(on && !plein.veut);
-    });
+  if (p && p.then)
+    p.then(
+      () => on && isT && coucher(),
+      () => {
+        plein.veut = enPlein();
+        if (!doux) refusPlein(on && !plein.veut);
+      }
+    );
 }
 const basculePlein = () => (document.fullscreenEnabled ? pleinEcran(!enPlein()) : refusPlein(true));
 function reprendreSouris() {
   if (state === 'play' && !sacO && !isT && !pad.on && document.pointerLockElement !== cv) lock();
 }
-// les téléphones qui n'ont pas de plein écran du tout
-$('ecran').hidden = isT && !document.fullscreenEnabled;
 $('ecran').onclick = basculePlein;
 document.addEventListener('fullscreenchange', () => {
   refusPlein(false);
@@ -236,76 +232,3 @@ addEventListener('keydown', e => {
   if (!e.repeat) enfonce(e.code);
 });
 addEventListener('keyup', e => relache(e.code));
-{
-  let id = null,
-    lx = 0,
-    ly = 0;
-  cv.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'mouse') {
-      id = e.pointerId;
-      lx = e.clientX;
-      ly = e.clientY;
-    }
-  });
-  cv.addEventListener('pointermove', e => {
-    if (e.pointerId === id && state === 'play') {
-      look((e.clientX - lx) * 2.6, (e.clientY - ly) * 2.6);
-      lx = e.clientX;
-      ly = e.clientY;
-    }
-  });
-  cv.addEventListener('pointerup', () => (id = null));
-  const s = $('stick'),
-    n = s.firstElementChild,
-    m = e => {
-      const r = s.getBoundingClientRect();
-      let x = (e.clientX - r.left - 60) / 48,
-        y = (e.clientY - r.top - 60) / 48;
-      const l = max(1, hypot(x, y));
-      x /= l;
-      y /= l;
-      inp.jx = x;
-      inp.jy = -y;
-      n.style.transform = `translate(${x * 36}px,${y * 36}px)`;
-    };
-  s.onpointerdown = e => {
-    s.setPointerCapture(e.pointerId);
-    m(e);
-  };
-  s.onpointermove = e => {
-    if (s.hasPointerCapture(e.pointerId)) m(e);
-  };
-  s.onpointerup = s.onpointercancel = () => {
-    inp.jx = inp.jy = 0;
-    n.style.transform = '';
-  };
-  for (const b of document.querySelectorAll('#touch button')) {
-    const k = b.dataset.k;
-    let x = 0,
-      y = 0;
-    b.onpointerdown = e => {
-      e.preventDefault();
-      b.setPointerCapture(e.pointerId);
-      x = e.clientX;
-      y = e.clientY;
-      if (k === 'vise') inp.ads = !inp.ads;
-      else {
-        const o = me.co;
-        press(k);
-        if (k === 'accroupi' && !o) b.tenu = setTimeout(() => poser(2), 380);
-      }
-    };
-    b.onpointermove = e => {
-      if (k === 'grenade' && roue.o) viserRoue(e.clientX - x, e.clientY - y);
-      if (k === 'tir' && b.hasPointerCapture(e.pointerId)) {
-        look((e.clientX - x) * 2.6, (e.clientY - y) * 2.6);
-        x = e.clientX;
-        y = e.clientY;
-      }
-    };
-    b.onpointerup = b.onpointercancel = () => {
-      clearTimeout(b.tenu);
-      if (k !== 'vise' && RELACHE[k]) RELACHE[k]();
-    };
-  }
-}

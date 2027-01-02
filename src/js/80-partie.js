@@ -141,7 +141,8 @@ function resume() {
   $('touch').hidden = !isT;
   hud();
   lock();
-  if (plein.veut) pleinEcran(true);
+  if (isT) tact.tourne = 6;
+  if (plein.veut) pleinEcran(true, isT);
 }
 // l'affiche de l'accueil ; en pause, le blé seul, devant la partie ; à la fin, l'affiche avec le résultat à la place du nom
 function menu(t, s, res) {

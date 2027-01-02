@@ -1,13 +1,17 @@
 /* ---------- réglages ---------- */
 // valeur de départ, minimum, maximum ; ce qui est gardé dans le navigateur est relu à travers ces bornes,
 // donc un vieux réglage ou une valeur abîmée ne peut pas empêcher le jeu de démarrer
+// un doigt plutôt qu'une souris. Un stylet, un autre appareil branché : c'est le pointeur principal qui compte,
+// et si l'on s'est trompé, 86-tactile.js corrige au premier geste
+let isT = matchMedia('(pointer:coarse)').matches;
 const BORNES = {
   sens: [1, 0.2, 3],
-  fov: [78, 60, 105],
+  fov: [isT ? 66 : 78, 55, 105], // de près et en petit, une vue trop large rend tout minuscule
   vol: [0.7, 0, 1],
   pad: [1, 0.3, 2.5],
   aide: [1, 0, 1],
   vib: [1, 0, 1],
+  auto: [1, 0, 1], // au doigt : l'arme tire seule quand un ennemi est dans le viseur
   lean: [1, 0, 1],
   q: [1, 0, 2],
   fps: [0, 0, 1],
@@ -59,7 +63,8 @@ for (const [id, k] of [
   ['sFps', 'fps'],
   ['sMesure', 'mesure'],
   ['sAide', 'aide'],
-  ['sVib', 'vib']
+  ['sVib', 'vib'],
+  ['sAuto', 'auto']
 ]) {
   const e = $(id);
   e.checked = !!cfg[k];

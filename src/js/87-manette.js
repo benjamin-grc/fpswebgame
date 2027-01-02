@@ -38,6 +38,11 @@ function enOrdre(g) {
   };
 }
 function rumble(s, w, ms) {
+  // un téléphone n'a qu'un moteur, et il bourdonne vite : de petits coups brefs
+  if (isT && !pad.on) {
+    if (cfg.vib && navigator.vibrate) navigator.vibrate(clamp(ms * max(s, w) * 0.28, 6, 45));
+    return;
+  }
   if (!pad.on || !cfg.vib || !pad.gp) return;
   const v = pad.gp.vibrationActuator;
   if (v && v.playEffect)
@@ -55,6 +60,8 @@ function padInfo(g) {
     pad.der = '';
     pad.b = [];
     $('pads').hidden = $('tManette').hidden = $('tMan').hidden = !ok;
+    $('aides').hidden = !ok && !isT;
+    $('sPad').parentNode.hidden = isT && !ok;
     if (!ok) {
       pad.on = false;
       if (saisie && saisie.m) finSaisie();
@@ -81,6 +88,7 @@ const stick = (x, y, dz) => {
   const m = min(1, (l - dz) / (0.96 - dz));
   return [x / l, y / l, m];
 };
+const aide_ = () => (isT && !pad.on ? 0.95 : TIR.aide);
 /* aide à la visée : ralentit près d'une cible visible et suit une partie de son mouvement */
 function assist(dt) {
   if (!cfg.aide || me.dead || me.av > 1 || w_().melee) {
@@ -102,7 +110,8 @@ function assist(dt) {
       tp = atan2(e.p.y + (e.cr ? 0.85 : 1.2) - o.y, d),
       a = atan2(sin(ty - vy), cos(ty - vy)),
       b = tp - vp,
-      cone = max(1.1 * deg * lerp(1, 0.5, me.ads), 0.95 / d),
+      // au doigt, on vise moins finement qu'au stick
+      cone = max(1.1 * deg * lerp(1, 0.5, me.ads), 0.95 / d) * (isT && !pad.on ? 1.6 : 1),
       s = hypot(a, b * 0.75) / cone;
     if (s < bs) {
       bs = s;
@@ -121,7 +130,7 @@ function assist(dt) {
   if (pad.tg === best.e && (me.ads > 0.3 || inp.fire) && (pad.act || hypot(me.vel.x, me.vel.z) > 0.5)) {
     const a = atan2(sin(best.ty - pad.ty), cos(best.ty - pad.ty)),
       b = best.tp - pad.tp,
-      k = 0.42 * (1 - bs * 0.6) * TIR.aide;
+      k = 0.42 * (1 - bs * 0.6) * aide_();
     if (abs(a) < 0.2) {
       me.yaw += a * k;
       me.pitch = clamp(me.pitch + b * k * 0.6, -1.5, 1.5);
@@ -130,7 +139,7 @@ function assist(dt) {
   pad.tg = best.e;
   pad.ty = best.ty;
   pad.tp = best.tp;
-  return lerp(1 - 0.55 * TIR.aide, 1, bs * bs);
+  return lerp(1 - 0.55 * aide_(), 1, bs * bs);
 }
 function pads(dt) {
   let brut = null,

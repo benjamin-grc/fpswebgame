@@ -179,11 +179,36 @@ ${tete}<meta name="description" content="${L.phrase}">
 <link rel="canonical" href="${ici}">
 ${alternes('', '')}<link rel="icon" type="image/svg+xml" href="${L.racine}icone.svg">
 <link rel="apple-touch-icon" href="${L.racine}icone.png">
+<link rel="manifest" href="jeu.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tetrazz">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
 ${corps}</body>
 </html>
 `
+  );
+  // posé sur l'écran d'accueil d'un téléphone, le jeu s'ouvre en plein écran, comme une application
+  fichier(
+    L.dossier + 'jeu.webmanifest',
+    JSON.stringify({
+      name: 'Tetrazz',
+      short_name: 'Tetrazz',
+      description: L.phrase,
+      lang: code,
+      start_url: './',
+      scope: './',
+      display: 'fullscreen',
+      orientation: 'landscape',
+      background_color: '#93ada7',
+      theme_color: '#93ada7',
+      icons: [
+        {src: L.racine + 'icone.svg', sizes: 'any', type: 'image/svg+xml'},
+        {src: L.racine + 'icone.png', sizes: '180x180', type: 'image/png'}
+      ]
+    })
   );
   // Les autres pages du site : de simples pages, qui s'ouvrent sans charger le jeu
   const logo = /<svg id="logo"[^]*?<\/svg>/.exec(html)[0].replace(' id="logo"', ''),
