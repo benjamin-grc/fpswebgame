@@ -116,7 +116,13 @@ const OMBRE_GREN = trait_(
 let ombI = 0,
   ombT = 0;
 function preparerOmbres(dt) {
-  if (ombI >= W.length || (ombT += dt) < 0.2) return;
+  if (ombI >= W.length) {
+    // et celle du couteau que l'on porte, s'il vient de changer
+    const h = W[FIST].hab;
+    if (h && !silh_[FIST + '~' + h]) ombre(FIST, null, h);
+    return;
+  }
+  if ((ombT += dt) < 0.2) return;
   ombT = 0;
   ombre(ombI);
   ombI++;
