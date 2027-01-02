@@ -50,8 +50,15 @@ const run = (n, js = '') =>
     [n, js]
   );
 const snap = n => pg.screenshot({path: new URL(n + '.png', out).pathname, timeout: 90000});
+// On simule des minutes de jeu d'un bloc : le navigateur, qui fait son ménage entre deux images, n'en a jamais l'occasion
+// et finit par manquer de mémoire. On le lui demande à chaque nouvelle partie.
+const outil = await pg.context().newCDPSession(pg),
+  menage = () => outil.send('HeapProfiler.collectGarbage');
 const ev = js => pg.evaluate(js),
-  go = m => ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
+  go = async m => {
+    await menage();
+    await ev(`(()=>{__g.soft=true;__g.go('${m}');__g.soft=true})()`);
+  };
 
 const visibles = () => ev(`[...document.querySelectorAll('[hidden]')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.id).join()`);
 assert.equal(await visibles(), '', 'éléments cachés qui restent à l’écran');
@@ -83,13 +90,19 @@ for (let i = 0; i < NA; i++) {
   );
 }
 // gestes fluides : entre deux images, ni l'arme ni une main ne saute, quels que soient l'arme et le geste
-const sauts = await ev(`(()=>{const g=__g,m=g.me,o=[];
- for(let i=0;i<${NA};i++)for(const v of ['vide','entamé','chargeur']){m.wi=i;m.rel=m.sw=g.gun.mc=0;m.am[i].m=v==='vide'?0:g.W[i].mag-1;m.am[i].r=99;for(let k=0;k<100;k++)g.step(1/120);
+const sauts = [];
+for (let i = 0; i < NA; i++) {
+  await menage();
+  sauts.push(
+    ...(await ev(`(()=>{const g=__g,m=g.me,o=[],i=${i};
+ for(const v of ['vide','entamé','chargeur']){m.wi=i;m.rel=m.sw=g.gun.mc=0;m.am[i].m=v==='vide'?0:g.W[i].mag-1;m.am[i].r=99;for(let k=0;k<100;k++)g.step(1/120);
   const L=[g.MAIN.D,g.MAIN.G,g.W[i].g],pose=()=>L.map(q=>[q.position.clone(),q.quaternion.clone()]);let a=pose(),d=0,r=0,n=0,fin=0;
   if(v==='chargeur')g.gun.mc=2.1;else g.press('recharge');
   while(n++<900&&fin<40){g.step(1/120);if(!m.rel&&g.gun.mc<=0)fin++;const c=pose();c.forEach((q,j)=>{d=Math.max(d,q[0].distanceTo(a[j][0]));r=Math.max(r,q[1].angleTo(a[j][1]))});a=c}
   if(d>.035||r>.2||fin<40)o.push(g.W[i].name+', '+v+' : '+(d*100).toFixed(1)+' cm, '+(r*57.3).toFixed(0)+'°')}
- return o})()`);
+ return o})()`))
+  );
+}
 assert.deepEqual(sauts, [], 'geste saccadé');
 // signature de chaque arme : montée, dérive, temps de retour, délai de visée
 const sig = [];

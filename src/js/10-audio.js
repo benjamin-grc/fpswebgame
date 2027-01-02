@@ -25,6 +25,12 @@ function pan51(az) {
   }
   return o;
 }
+// règle un son en continu : n'écrit que si la valeur a bougé de plus que e, ce qui ne s'entend pas.
+// Chaque écriture réveille le fil du son ; à soixante images par seconde, ça compte
+function doser(p, v, e = 0) {
+  if (p.dit !== undefined && abs(p.dit - v) <= e) return;
+  p.value = p.dit = v;
+}
 const A = {
   c: null,
   last: 0,
@@ -822,24 +828,24 @@ const A = {
       fz = -cos(y);
     if (this.mode === 'casque') {
       if (L.positionX) {
-        L.positionX.value = q.x;
-        L.positionY.value = q.y;
-        L.positionZ.value = q.z;
-        L.forwardX.value = fx;
-        L.forwardY.value = 0;
-        L.forwardZ.value = fz;
-        L.upX.value = 0;
-        L.upY.value = 1;
-        L.upZ.value = 0;
+        doser(L.positionX, q.x, 0.01);
+        doser(L.positionY, q.y, 0.01);
+        doser(L.positionZ, q.z, 0.01);
+        doser(L.forwardX, fx, 0.002);
+        doser(L.forwardY, 0);
+        doser(L.forwardZ, fz, 0.002);
+        doser(L.upX, 0);
+        doser(L.upY, 1);
+        doser(L.upZ, 0);
       } else {
         L.setPosition(q.x, q.y, q.z);
         L.setOrientation(fx, 0, fz, 0, 1, 0);
       }
     }
-    this.rv.piece.g.gain.value = E.piece;
-    this.rv.tunnel.g.gain.value = E.tunnel;
-    this.rv.dehors.g.gain.value = E.champ * 0.55 + E.rue;
-    this.fil.frequency.value = lerp(18000, E.vt ? 380 : 950, me.indoor);
+    doser(this.rv.piece.g.gain, E.piece, 0.002);
+    doser(this.rv.tunnel.g.gain, E.tunnel, 0.002);
+    doser(this.rv.dehors.g.gain, E.champ * 0.55 + E.rue, 0.002);
+    doser(this.fil.frequency, lerp(18000, E.vt ? 380 : 950, me.indoor), 2);
     this.vie(dt);
     // le cœur s'entend quand la vie est basse
     if (state === 'play' && !me.dead && me.hp < 38 && (this.hb = (this.hb || 0) - dt) < 0) {
@@ -874,6 +880,7 @@ const A = {
       b,
       g,
       az,
+      v: 0,
       n: [],
       place: () => {
         for (const n of o.n) n.disconnect();
@@ -946,14 +953,16 @@ const A = {
       ex = 1 - In * 0.6;
     this.w.forEach((a, i) => {
       const g = max(0.12, gu + 0.22 * sin(tm * 0.53 + i * 1.9));
-      a.g.gain.value += (g * (vl ? 0.052 : 0.045) * ex - a.g.gain.value) * min(1, dt * 2);
-      a.b.frequency.value = 260 + 240 * g;
+      a.v += (g * (vl ? 0.052 : 0.045) * ex - a.v) * min(1, dt * 2);
+      doser(a.g.gain, a.v, 1e-4);
+      doser(a.b.frequency, 260 + 240 * g, 0.5);
     });
     let bd = 0;
     if (vl && q.y < 9) for (let i = 0; i < 6; i++) if (cur.ble(q.x + cos(i * 1.05) * 7, q.z + sin(i * 1.05) * 7) > 0.5) bd += 1 / 6;
     if (vl && cur.ble(q.x, q.z) > 0.5) bd = 1;
     this.bl.forEach((a, i) => {
-      a.g.gain.value += (bd * max(0.1, gu + 0.3 * sin(tm * 0.9 + i * 2.1)) * 0.03 * ex - a.g.gain.value) * min(1, dt * 2);
+      a.v += (bd * max(0.1, gu + 0.3 * sin(tm * 0.9 + i * 2.1)) * 0.03 * ex - a.v) * min(1, dt * 2);
+      doser(a.g.gain, a.v, 1e-4);
     });
     this.tir = max(0, this.tir - dt);
     const N = this.nx;
