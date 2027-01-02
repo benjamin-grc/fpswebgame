@@ -211,8 +211,8 @@ addEventListener('keydown', e => {
   const a = acte(e.code);
   if (state !== 'play') {
     if (e.code === 'Escape' && !e.repeat) fermerVolet();
-    // on écrit son nom ou un code : les lettres ne commandent rien
-    if (e.repeat || e.metaKey || e.ctrlKey || e.target.matches('input[type=text]')) return;
+    // on écrit son nom, son adresse ou un code : les lettres ne commandent rien
+    if (e.repeat || e.metaKey || e.ctrlKey || /^(text|email)$/.test(e.target.type)) return;
     if (a === 'plein') basculePlein();
     else if (a === 'pause' && state === 'pause') $('res').click();
     return;

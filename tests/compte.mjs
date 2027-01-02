@@ -98,6 +98,12 @@ async function ordinateur(nom) {
       await dors(100);
     }
   };
+  // touche après touche, comme un joueur : remplir le champ d'un coup ne dirait pas que le clavier est bloqué
+  pg.taper = async (champ, texte) => {
+    await pg.fill(champ, '');
+    await pg.locator(champ).pressSequentially(texte);
+    assert.equal(await pg.inputValue(champ), texte, `${nom} : ce qu’on tape dans ${champ} ne s’écrit pas`);
+  };
   pg.dit = re => pg.attend(`${re}.test(document.getElementById('cDit').textContent)`, 'on attend ' + re);
   await pg.waitForFunction('window.__g&&__g.carnet.lu', null, {timeout: 180000, polling: 200});
   await pg.attend("!document.getElementById('compte').hidden", 'le compte n’est pas proposé');
@@ -110,11 +116,11 @@ const poste = (pg, quoi, o = {}) =>
   );
 async function entrer(pg, mail) {
   await pg.ev("document.getElementById('compte').open=true");
-  await pg.fill('#cMail', mail);
+  await pg.taper('#cMail', mail);
   await pg.check('#cAge', {force: true});
   await pg.click('#cEnvoyer');
   await pg.dit('/^Un code est parti/');
-  await pg.fill('#cCode', codes.get(mail.toLowerCase()));
+  await pg.taper('#cCode', codes.get(mail.toLowerCase()));
   await pg.click('#cEntrer');
   await pg.attend("!document.getElementById('cDans').hidden", 'pas connecté');
 }
@@ -163,12 +169,18 @@ const A = await ordinateur('A');
   await A.attend("!document.getElementById('compte').hidden", 'le compte n’est pas proposé');
 }
 assert.ok(await A.ev("document.getElementById('cSuite').hidden"));
+// aucune lettre tapée ne commande le jeu : ni plein écran, ni reprise de la partie
+await A.ev(
+  "document.getElementById('compte').open=true;window.plein_=0;Element.prototype.requestFullscreen=()=>{plein_++;return Promise.resolve()}"
+);
+await A.taper('#cMail', 'azertyuiopqsdfghjklmwxcvbn.0123@poste.fr');
+assert.deepEqual(await A.ev('[plein_,__g.state]'), [0, 'menu'], 'écrire son adresse commande le jeu');
 // il faut une vraie adresse, et avoir quinze ans
 await A.ev("document.getElementById('compte').open=true");
-await A.fill('#cMail', 'ben@');
+await A.taper('#cMail', 'ben@');
 await A.click('#cEnvoyer');
 await A.dit('/pas complète/');
-await A.fill('#cMail', 'Ben@Exemple.fr');
+await A.taper('#cMail', 'Ben@Exemple.fr');
 await A.click('#cEnvoyer');
 await A.dit('/15 ans/');
 assert.equal(envois, 0);
@@ -187,10 +199,10 @@ await A.ev("document.getElementById('aNom').value='Léo'");
 await A.check('#cAge', {force: true});
 await A.click('#cEnvoyer');
 await A.dit('/^Un code est parti/');
-await A.fill('#cCode', codes.get('ben@exemple.fr') === '123456' ? '654321' : '123456');
+await A.taper('#cCode', codes.get('ben@exemple.fr') === '123456' ? '654321' : '123456');
 await A.click('#cEntrer');
 await A.dit('/pas le bon/');
-await A.fill('#cCode', codes.get('ben@exemple.fr'));
+await A.taper('#cCode', codes.get('ben@exemple.fr'));
 await A.screenshot({path: fileURLToPath(new URL('captures/40-compte-code.png', import.meta.url))});
 await A.click('#cEntrer');
 await A.dit('/^Compte créé/');
@@ -235,7 +247,7 @@ for (const [n, re] of [
   ['Joueur 7', '/au moins deux lettres/'],
   ['Zoé', '/^Nom enregistré/']
 ]) {
-  await B.fill('#cNom', n);
+  await B.taper('#cNom', n);
   await B.click('#cGarder');
   await B.dit(re);
 }
@@ -256,7 +268,7 @@ await A.ev("document.getElementById('aQuitter').click()");
 panne = true;
 await dors(61000); // le frein des demandes par minute
 await B.ev("document.getElementById('compte').open=true");
-await B.fill('#cMail', 'nouveau@exemple.fr');
+await B.taper('#cMail', 'nouveau@exemple.fr');
 await B.check('#cAge', {force: true});
 await B.click('#cEnvoyer');
 await B.dit('/ne répond pas/');
@@ -266,11 +278,11 @@ panne = false;
 await A.ev("document.getElementById('compte').open=true");
 await A.click('#cEffacer');
 await A.dit('/^Pour confirmer/');
-await A.fill('#cCode2', '000000');
+await A.taper('#cCode2', '000000');
 await A.click('#cEffacer');
 await A.dit('/pas le bon/');
 assert.equal(await xp(A), 340);
-await A.fill('#cCode2', codes.get('ben@exemple.fr'));
+await A.taper('#cCode2', codes.get('ben@exemple.fr'));
 await A.click('#cEffacer');
 await A.dit('/est supprimé/');
 assert.ok(!inscrits.has('ben@exemple.fr') && inscrits.has('zoe@exemple.fr'));
@@ -292,7 +304,7 @@ await dors(3500);
 assert.ok(['null', '[0,0,{},null]'].includes(String(await surLeServeur(A))), 'les skins effacés sont revenus : ' + (await surLeServeur(A)));
 // son nom est de nouveau libre
 await entrer(B, 'zoe@exemple.fr');
-await B.fill('#cNom', 'Léo');
+await B.taper('#cNom', 'Léo');
 await B.click('#cGarder');
 await B.dit('/^Nom enregistré/');
 // pas plus de quelques codes par heure à une même adresse, ni de quelques demandes par minute

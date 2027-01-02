@@ -149,7 +149,10 @@ for (const [champ, bouton] of [
   ['cNom', 'cGarder'],
   ['cCode2', 'cEffacer']
 ])
-  $(champ).onkeydown = e => e.key === 'Enter' && $(bouton).click();
+  // entre accolades : un « on… » qui rend false annule la touche, et plus rien ne s'écrit
+  $(champ).onkeydown = e => {
+    if (e.key === 'Enter') $(bouton).click();
+  };
 // tout effacer, ici et sur le serveur : il faut appuyer deux fois
 let sur_ = 0;
 const doute = oui => {
